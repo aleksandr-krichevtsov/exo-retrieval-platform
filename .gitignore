@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# dependencies and build output
+node_modules/
+dist/
+coverage/
+__pycache__/
+*.pyc
+
+# data and models are never stored in the repository
+data/
+*.h5
+*.hdf5
+*.npy
+*.npz
+*.pt
+*.ckpt
+
+# editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
