@@ -1,0 +1,14 @@
+{
+  "name": "exo-retrieval-db",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Database migrations for the exo-retrieval-platform",
+  "scripts": {
+    "migrate": "node-pg-migrate up --migrations-dir migrations --migrations-table schema_migrations --migrations-schema public",
+    "migrate:down": "node-pg-migrate down --migrations-dir migrations --migrations-table schema_migrations --migrations-schema public"
+  },
+  "dependencies": {
+    "node-pg-migrate": "^7.9.1",
+    "pg": "^8.13.1"
+  }
+}
