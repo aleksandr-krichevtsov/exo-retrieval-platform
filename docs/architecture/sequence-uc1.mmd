@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    actor R as Researcher
+    participant G as gateway
+    participant RT as retrieval
+    participant C as catalog
+    participant I as inference
+    participant RG as registry
+    R->>G: POST /api/retrieval/spectra (CSV, Bearer JWT)
+    G->>G: check JWT, rate limit, add correlation ID
+    G->>RT: POST /spectra
+    RT->>RT: validate against the wavelength grid
+    alt file invalid
+        RT-->>R: 422 with what is wrong and what is expected
+    else file valid
+        RT->>RT: store spectrum and points (one transaction)
+        RT-->>R: 201 spectrum
+    end
+    R->>G: POST /api/retrieval/jobs
+    G->>RT: POST /jobs
+    RT->>C: GET /model-versions/{id} (2 s, retries)
+    C-->>RT: active, calibrated, parameters
+    RT-->>R: 201 job queued
+    RT->>I: POST /infer (5 s, 1 retry)
+    I-->>RT: medians, intervals, OOD score
+    RT->>RG: POST /internal/results (internal token)
+    RG->>RG: result + values + provenance (one transaction)
+    RG-->>RT: 201 result id
+    RT->>RT: job succeeded
+    R->>G: GET /api/retrieval/jobs/{id}
+    G-->>R: status succeeded

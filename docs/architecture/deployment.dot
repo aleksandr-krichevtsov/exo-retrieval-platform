@@ -1,0 +1,23 @@
+digraph deploy {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.35, ranksep=0.8, bgcolor="white", label="Deployment: Docker Compose on one host (development and demonstration)", labelloc=t, fontsize=18];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#EEF1F7", color="#6B7392"];
+  edge [fontname="Helvetica", fontsize=9, color="#4A5470", arrowsize=0.7];
+  user [label="Browser / API client", fillcolor="white"];
+  subgraph cluster_host { label="Host with Docker Engine"; style="rounded"; color="#5236D9"; fontsize=12;
+    port [label="127.0.0.1:8080\n(GATEWAY_PORT)", shape=note, fillcolor="#FFFFFF"];
+    subgraph cluster_net { label="Compose network (internal DNS names)"; style="rounded,dashed"; color="#8A93AB"; fontsize=11;
+      gw [label="container gateway\nimage exo/gateway\nport 8080", fillcolor="#E4DEFB"];
+      id [label="container identity\nport 3000"]; cat [label="container catalog\nport 3000"];
+      ret [label="container retrieval\nport 3000"]; reg [label="container registry\nport 3000"];
+      inf [label="container inference\nport 8000", fillcolor="#FCEFCF"];
+      db [label="container db\npostgres:16\nport 5432", shape=cylinder, fillcolor="#DDF5E4"];
+      mig [label="one-off: migrate\n(node-pg-migrate)", style="rounded,dashed,filled", fillcolor="white"]; }
+    vol [label="volume exo-db-data", shape=folder, fillcolor="#F6F7FB"];
+    env [label=".env (not in Git)\npasswords, JWT_SECRET,\nINTERNAL_TOKEN", shape=note, fillcolor="#FBE5E3"]; }
+  user -> port -> gw;
+  gw -> id; gw -> cat; gw -> ret; gw -> reg;
+  ret -> inf; ret -> cat; ret -> reg; reg -> cat;
+  id -> db; cat -> db; ret -> db; reg -> db; mig -> db [style=dashed];
+  db -> vol [style=dashed, arrowhead=none];
+  env -> gw [style=dotted, arrowhead=none]; env -> db [style=dotted, arrowhead=none];
+}

@@ -1,0 +1,26 @@
+digraph arch {
+  graph [rankdir=LR, fontname="Helvetica", nodesep=0.45, ranksep=0.9, bgcolor="white", label="exo-retrieval-platform: services and their communication", labelloc=t, fontsize=18];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#EEF1F7", color="#6B7392", margin="0.15,0.08"];
+  edge [fontname="Helvetica", fontsize=9, color="#4A5470", arrowsize=0.7];
+  client [label="Web interface / API client", shape=box, fillcolor="#FFFFFF"];
+  gateway [label="gateway\n(Express)\nrouting · JWT check\nrate limit · correlation ID", fillcolor="#E4DEFB", color="#5236D9"];
+  subgraph cluster_svc { label="Business services (NestJS, TypeScript)"; style="rounded"; color="#8A93AB"; fontsize=12;
+    identity [label="identity\naccounts, roles, sign-in"];
+    catalog [label="catalog\ndatasets, licences,\nmodel versions"];
+    retrieval [label="retrieval\nspectrum upload, validation,\njobs and batches"];
+    registry [label="registry\nresults, provenance,\nsharing, export"]; }
+  inference [label="inference (Python)\nSTUB until the model\nis trained", fillcolor="#FCEFCF", color="#B07D12"];
+  subgraph cluster_db { label="PostgreSQL 16, one database, one schema and one role per service"; style="rounded,filled"; fillcolor="#F6F7FB"; color="#8A93AB"; fontsize=12;
+    s_id [label="schema identity\nrole identity_app", shape=cylinder, fillcolor="#E8E1FF"];
+    s_cat [label="schema catalog\nrole catalog_app", shape=cylinder, fillcolor="#DCEBFF"];
+    s_ret [label="schema retrieval\nrole retrieval_app", shape=cylinder, fillcolor="#DDF5E4"];
+    s_reg [label="schema registry\nrole registry_app", shape=cylinder, fillcolor="#FFE9D6"]; }
+  client -> gateway [label="HTTP (HTTPS in production), JSON\nBearer JWT"];
+  gateway -> identity [label="/api/identity/*"]; gateway -> catalog [label="/api/catalog/*"];
+  gateway -> retrieval [label="/api/retrieval/*"]; gateway -> registry [label="/api/registry/*"];
+  retrieval -> catalog [label="GET /model-versions/{id}\n2 s timeout, 2 retries", color="#1D5FD1", fontcolor="#1D5FD1"];
+  retrieval -> inference [label="POST /infer\n5 s timeout, 1 retry", color="#1D5FD1", fontcolor="#1D5FD1"];
+  retrieval -> registry [label="POST /internal/results\ninternal token, idempotent", color="#1D5FD1", fontcolor="#1D5FD1"];
+  registry -> catalog [label="GET /model-versions/{id}\n(terms of the training data)", color="#1D5FD1", fontcolor="#1D5FD1"];
+  identity -> s_id; catalog -> s_cat; retrieval -> s_ret; registry -> s_reg;
+}

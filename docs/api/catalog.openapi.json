@@ -1,0 +1,322 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/datasets": {
+      "get": {
+        "operationId": "CatalogController_datasets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DatasetDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/parameters": {
+      "get": {
+        "operationId": "CatalogController_parameters",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ParameterDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/model-versions": {
+      "get": {
+        "operationId": "CatalogController_modelVersions",
+        "parameters": [
+          {
+            "name": "usable",
+            "required": false,
+            "in": "query",
+            "description": "true: only versions that may be used for retrieval",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelVersionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/model-versions/{id}": {
+      "get": {
+        "operationId": "CatalogController_modelVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelVersionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No model version with this ID"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalog"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Catalog service",
+    "description": "Datasets with licences and terms, model versions and their parameters (BA: US-1.1, US-1.3).",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      },
+      "internal": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-internal-token"
+      }
+    },
+    "schemas": {
+      "LicenceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CC-BY-4.0"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "commercialUseAllowed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "url",
+          "commercialUseAllowed"
+        ]
+      },
+      "DatasetDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "abc"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "licence": {
+            "$ref": "#/components/schemas/LicenceDto"
+          },
+          "redistributionAllowed": {
+            "type": "boolean"
+          },
+          "derivedExportAllowed": {
+            "type": "boolean",
+            "description": "Whether results derived from this dataset may be exported (US-1.3)"
+          },
+          "termsNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "sourceUrl",
+          "licence",
+          "redistributionAllowed",
+          "derivedExportAllowed"
+        ]
+      },
+      "ParameterDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "code": {
+            "type": "string",
+            "example": "temperature"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string",
+            "example": "K"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "unit"
+        ]
+      },
+      "ModelVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model": {
+            "type": "string",
+            "example": "surrogate"
+          },
+          "stage": {
+            "type": "number",
+            "example": 2,
+            "description": "1 = signal extraction, 2 = atmospheric retrieval"
+          },
+          "version": {
+            "type": "string",
+            "example": "0.1.0"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "active",
+              "retired"
+            ]
+          },
+          "calibrationPassed": {
+            "type": "boolean",
+            "description": "Passed its calibration report; only such versions may be used (UC-1 precondition)"
+          },
+          "artifactSha256": {
+            "type": "string",
+            "description": "SHA-256 of the model file"
+          },
+          "trainedOn": {
+            "description": "Training data; its terms decide whether results may be exported",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DatasetDto"
+              }
+            ]
+          },
+          "trainedOnDatasetVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParameterDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "model",
+          "stage",
+          "version",
+          "status",
+          "calibrationPassed",
+          "artifactSha256",
+          "trainedOn",
+          "trainedOnDatasetVersionId",
+          "parameters"
+        ]
+      }
+    }
+  }
+}
