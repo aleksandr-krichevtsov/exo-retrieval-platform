@@ -1,0 +1,24 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { toCsv, toJson } from './export-format';
+
+const r: any = {
+  id: 'r1', modelVersionId: 'mv', isInDistribution: true, oodScore: 1.1,
+  parameters: [{ parameterId: 1, median: 1250, ci68Low: 1160, ci68High: 1340, ci95Low: 1080, ci95High: 1430 }],
+  provenance: { spectrumSha256: 'a'.repeat(64), modelArtifactSha256: 'b'.repeat(64), datasetVersionId: 'dv', softwareVersion: 's',
+    activityStartedAt: 't0', activityEndedAt: 't1', agentUserId: 'u', agentService: 'retrieval-service' },
+};
+const meta = new Map([['mv', { model: 'surrogate', version: '0.1.0', dataset: 'ABC, "test"', licence: 'CC-BY-4.0', parameterCodes: new Map([[1, 'temperature']]) }]]);
+
+test('CSV has a header, one row per parameter and quotes cells with commas', () => {
+  const lines = toCsv([r], meta).trim().split('\n');
+  assert.equal(lines.length, 2);
+  assert.match(lines[1], /^r1,,temperature,1250,1160,1340,1080,1430,true,model-derived \(neural surrogate\),surrogate 0\.1\.0,"ABC, ""test""",/);
+});
+
+test('JSON keeps the provenance as entity, activity and agent', () => {
+  const [doc] = JSON.parse(toJson([r], meta));
+  assert.equal(doc.method, 'model-derived (neural surrogate)');
+  assert.deepEqual(Object.keys(doc.provenance), ['entity', 'activity', 'agent']);
+  assert.deepEqual(doc.parameters[0].ci95, [1080, 1430]);
+});

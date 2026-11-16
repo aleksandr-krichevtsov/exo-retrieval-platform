@@ -1,0 +1,100 @@
+import express, { NextFunction, Request, Response } from 'express';
+import { createProxyMiddleware } from 'http-proxy-middleware';
+import { CORRELATION_HEADER, JsonLogger, correlationIdFrom, required, verifyToken } from '@exo/common';
+import { RateLimiter } from './rate-limiter';
+
+const logger = new JsonLogger('gateway');
+const routes: Record<string, string> = {
+  identity: required('IDENTITY_URL'),
+  catalog: required('CATALOG_URL'),
+  retrieval: required('RETRIEVAL_URL'),
+  registry: required('REGISTRY_URL'),
+};
+/** Paths that need no token: sign-in, registration, public result pages and the API descriptions. */
+const PUBLIC = [/^\/api\/identity\/auth\//, /^\/api\/registry\/public\//, /^\/api\/[a-z]+\/(docs|openapi\.json)/];
+const limiter = new RateLimiter(Number(process.env.RATE_LIMIT_PER_MINUTE ?? 120), Number(process.env.RATE_LIMIT_BURST ?? 30));
+setInterval(() => limiter.sweep(), 60_000).unref();
+
+const app = express();
+app.disable('x-powered-by');
+
+const error = (res: Response, status: number, message: string) =>
+  res.status(status).json({ statusCode: status, message, correlationId: res.getHeader(CORRELATION_HEADER) });
+
+// 1. Correlation ID: created here if the client sent none, passed to every service, returned to the client.
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const id = correlationIdFrom(req.headers[CORRELATION_HEADER]);
+  req.headers[CORRELATION_HEADER] = id;
+  res.setHeader(CORRELATION_HEADER, id);
+  const started = Date.now();
+  res.on('finish', () => {
+    if (!req.path.startsWith('/health')) {
+      logger.write(res.statusCode >= 500 ? 'error' : 'info', 'request',
+        { correlationId: id, method: req.method, path: req.originalUrl, status: res.statusCode, durationMs: Date.now() - started });
+    }
+  });
+  next();
+});
+
+// 2. Health of the gateway and, for readiness, of every service behind it.
+app.get('/health/live', (_req, res) => res.json({ status: 'ok' }));
+app.get('/health/ready', async (_req, res) => {
+  const checks = await Promise.all(Object.entries(routes).map(async ([name, url]) => {
+    try {
+      const r = await fetch(`${url}/health/ready`, { signal: AbortSignal.timeout(1500) });
+      return [name, r.ok ? 'ok' : 'down'];
+    } catch { return [name, 'down']; }
+  }));
+  const services = Object.fromEntries(checks);
+  const ok = Object.values(services).every((s) => s === 'ok');
+  res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'degraded', services });
+});
+
+// 3. Internal endpoints of the services are never reachable from outside.
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (/^\/api\/[a-z]+\/internal(\/|$)/i.test(req.path)) return error(res, 404, 'Not found');
+  next();
+});
+
+// 4. Authentication: every request except the public paths needs a valid token.
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  if (PUBLIC.some((p) => p.test(req.originalUrl))) return next();
+  try {
+    const user = verifyToken(req.headers.authorization, required('JWT_SECRET'));
+    (req as Request & { clientId?: string }).clientId = `user:${user.userId}`;
+    next();
+  } catch (e) {
+    error(res, 401, (e as Error).message);
+  }
+});
+
+// 5. Rate limiting per signed-in user, or per IP address for anonymous requests.
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  const client = (req as Request & { clientId?: string }).clientId ?? `ip:${req.ip}`;
+  const wait = limiter.take(client);
+  if (!wait) return next();
+  res.setHeader('Retry-After', String(wait));
+  error(res, 429, `Too many requests. Try again in ${wait} s.`);
+});
+
+// 6. Routing: /api/<service>/<path> → <service>/<path>, with timeouts and a clear answer when a service is down.
+for (const [name, target] of Object.entries(routes)) {
+  app.use(`/api/${name}`, createProxyMiddleware({
+    target,
+    changeOrigin: true,
+    proxyTimeout: 10_000,
+    timeout: 10_000,
+    on: {
+      error: (err, _req, res) => {
+        logger.write('error', `${name} unavailable`, { reason: err.message });
+        const r = res as Response;
+        if (!r.headersSent) error(r, 503, `The ${name} service is temporarily unavailable. Try again in a minute.`);
+      },
+    },
+  }));
+}
+
+app.use((_req, res) => error(res, 404, 'Not found'));
+
+const port = Number(process.env.PORT ?? 8080);
+app.listen(port, () => logger.log(`gateway listening on port ${port}`));

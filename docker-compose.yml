@@ -1,11 +1,26 @@
-# Local development stack. At this stage: the database and its migrations.
-# The services (gateway, identity, catalog, retrieval, registry) are added step by step.
+# Local stack: database, migrations, five services and the gateway.
 #
-#   cp .env.example .env            # then set your own passwords
+#   cp .env.example .env            # then set your own passwords and secrets
 #   docker compose up -d db         # start PostgreSQL (first start runs db/bootstrap)
 #   docker compose run --rm migrate # apply the migrations
 #   docker compose run --rm dbtools bash db/scripts/load-test-data.sh
 #   docker compose run --rm dbtools bash db/scripts/verify.sh
+#   docker compose up -d --build    # build and start the services; API at http://localhost:8080/api/...
+#   bash scripts/e2e.sh http://localhost:8080   # end-to-end check through the gateway
+
+x-service: &service
+  build: { context: ./services }
+  restart: unless-stopped
+  environment: &service-env
+    JWT_SECRET: ${JWT_SECRET:?set in .env}
+    INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set in .env}
+    PORT: "3000"
+    CATALOG_URL: http://catalog:3000
+    INFERENCE_URL: http://inference:8000
+    REGISTRY_URL: http://registry:3000
+  depends_on:
+    db:
+      condition: service_healthy
 
 services:
   db:
@@ -62,6 +77,54 @@ services:
       db:
         condition: service_healthy
     profiles: ["tools"]
+
+  identity:
+    <<: *service
+    build: { context: ./services, args: { SERVICE: identity } }
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgres://identity_app:${IDENTITY_APP_PASSWORD}@db:5432/exo
+
+  catalog:
+    <<: *service
+    build: { context: ./services, args: { SERVICE: catalog } }
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgres://catalog_app:${CATALOG_APP_PASSWORD}@db:5432/exo
+
+  retrieval:
+    <<: *service
+    build: { context: ./services, args: { SERVICE: retrieval } }
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgres://retrieval_app:${RETRIEVAL_APP_PASSWORD}@db:5432/exo
+
+  registry:
+    <<: *service
+    build: { context: ./services, args: { SERVICE: registry } }
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgres://registry_app:${REGISTRY_APP_PASSWORD}@db:5432/exo
+
+  inference:
+    build: { context: ./services/inference }
+    restart: unless-stopped
+
+  gateway:
+    build: { context: ./services, args: { SERVICE: gateway } }
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      IDENTITY_URL: http://identity:3000
+      CATALOG_URL: http://catalog:3000
+      RETRIEVAL_URL: http://retrieval:3000
+      REGISTRY_URL: http://registry:3000
+      RATE_LIMIT_PER_MINUTE: "120"
+      RATE_LIMIT_BURST: "30"
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    depends_on: [identity, catalog, retrieval, registry]
 
 volumes:
   exo-db-data:

@@ -1,0 +1,49 @@
+import { INestApplication, Type, ValidationPipe } from '@nestjs/common';
+import { APP_GUARD, NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { writeFileSync } from 'node:fs';
+import { AllExceptionsFilter } from './errors';
+import { JsonLogger } from './logger';
+import { requestLogging } from './middleware';
+
+export function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Environment variable ${name} is not set`);
+  return value;
+}
+
+/** TypeORM options for a service: its own database role, its own schema, no automatic schema changes. */
+export function databaseOptions(schema: string, entities: Type<unknown>[]) {
+  return {
+    type: 'postgres' as const,
+    url: required('DATABASE_URL'),
+    schema,
+    entities,
+    synchronize: false,
+    migrationsRun: false,
+    extra: { max: 10, connectionTimeoutMillis: 3000, statement_timeout: 5000 },
+  };
+}
+
+export const authGuardProvider = (guard: Type<unknown>) => ({ provide: APP_GUARD, useClass: guard });
+
+/** Starts a service the same way everywhere: logger, correlation ID, validation, errors, OpenAPI. */
+export async function startService(module: Type<unknown>, service: string, title: string, description: string): Promise<INestApplication> {
+  const logger = new JsonLogger(service);
+  const app = await NestFactory.create(module, { logger });
+  app.use(requestLogging(logger));
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalFilters(new AllExceptionsFilter(logger));
+  app.enableShutdownHooks();
+
+  const config = new DocumentBuilder().setTitle(title).setDescription(description).setVersion('1.0.0')
+    .addBearerAuth().addApiKey({ type: 'apiKey', in: 'header', name: 'x-internal-token' }, 'internal').build();
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: 'openapi.json' });
+  if (process.env.OPENAPI_OUT) writeFileSync(process.env.OPENAPI_OUT, JSON.stringify(document, null, 2));
+
+  const port = Number(process.env.PORT ?? 3000);
+  await app.listen(port);
+  logger.log(`${service} listening on port ${port}`);
+  return app;
+}

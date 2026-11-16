@@ -24,10 +24,11 @@ Work in progress. This table is kept up to date.
 | Part | State |
 |---|---|
 | Database: schemas, migrations, roles, test data, checks | Done, see [db/README.md](db/README.md) |
-| Services: gateway, identity, catalog, retrieval, registry | Next |
-| Inference service (Python) and the surrogate model | Planned |
+| Services: gateway, identity, catalog, retrieval, registry | Working; tests partly done, see [docs/architecture](docs/architecture/README.md) |
+| Inference service | Stub with the final interface; the surrogate model is not trained yet |
 | Evaluation service (calibration reports) | Planned |
-| Web interface | Planned |
+| UX design specification | Done, see [docs/ux](docs/ux/ux-specification.pdf) |
+| Web interface | Designed, not built yet |
 
 ## Architecture in short
 
@@ -36,7 +37,7 @@ Work in progress. This table is kept up to date.
 - **catalog**: datasets with licences and fixed splits; models and model versions.
 - **retrieval**: spectrum upload and validation; retrieval jobs and batches.
 - **registry**: results with provenance; search, sharing, export.
-- **inference** (Python): runs the model.
+- **inference** (Python): runs the model; at present a stub that returns marked placeholders.
 
 Each service owns one PostgreSQL schema and logs in with its own database role.
 Stack: Node.js and TypeScript (NestJS) for the services, Python for the model, PostgreSQL 16, Docker Compose.
@@ -45,23 +46,32 @@ Stack: Node.js and TypeScript (NestJS) for the services, Python for the model, P
 
 ```
 db/                  database: bootstrap, migrations, test data, checks, documentation
-docker-compose.yml   local development stack
+services/            gateway, identity, catalog, retrieval, registry, inference stub, shared infrastructure code
+docs/architecture/   architecture, decomposition, communication, deployment, test state
+docs/api/            OpenAPI contracts of the services
+docs/ux/             UX design specification and design tokens
+scripts/e2e.sh       end-to-end check through the gateway
+docker-compose.yml   local stack
 .env.example         names of the required environment variables (no real values)
 ```
 
-## Quick start (database)
+## Quick start
 
-Requirements: Docker Desktop, Git.
+Requirements: Docker Desktop, Git, Node.js (for the end-to-end script).
 
 ```bash
-cp .env.example .env                 # set your own passwords
+cp .env.example .env                 # set your own passwords and secrets
 docker compose up -d db
 docker compose run --rm migrate
 docker compose run --rm dbtools bash db/scripts/load-test-data.sh
-docker compose run --rm dbtools bash db/scripts/verify.sh
+docker compose run --rm dbtools bash db/scripts/verify.sh       # expected: Passed: 39   Failed: 0
+docker compose up -d --build
+bash scripts/e2e.sh http://localhost:8080                       # expected: Passed: 28   Failed: 0
 ```
 
-Expected last line: `Passed: 39   Failed: 0`.
+The API is then available at `http://localhost:8080/api/<service>/...`; each service's API description is at
+`http://localhost:8080/api/<service>/docs`. Test users (password `Test-password-1`): `tom.novak@example.org`
+(researcher), `anna.weber@example.org` (curator), `admin@example.org` (administrator).
 
 ## Data and secrets
 
