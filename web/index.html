@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="description" content="Fast, traceable retrieval of exoplanet atmospheric parameters" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Exo Retrieval</title>
+    <script>
+      // Apply the saved theme and text size before the first paint, so the page does not flash or jump. Without a
+      // saved choice, or when storage is blocked, the theme follows the device (as the store does).
+      (function () {
+        let t = null;
+        let size = null;
+        try {
+          t = localStorage.getItem('exo-theme');
+          size = { large: 1.125, larger: 1.25 }[localStorage.getItem('exo-text-size')];
+        } catch {
+          /* storage unavailable: keep the defaults */
+        }
+        const system = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : system;
+        if (size) document.documentElement.style.setProperty('--text-scale', String(size));
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,163 @@
+import { expect, test } from '@playwright/test';
+import { csv, GRID, mockApi, R1, signIn } from './mock-api';
+
+test('UC-1 / S1: an invalid file is caught at once, a valid one is retrieved and the result page opens', async ({
+  page,
+}) => {
+  const api = await mockApi(page);
+  await signIn(page);
+  await expect(page).toHaveURL(/\/results$/); // S3 step 1: researchers start on My results
+  await page.getByRole('link', { name: 'New retrieval' }).first().click();
+  await expect(page.getByRole('heading', { name: 'New retrieval' })).toBeVisible();
+
+  // A1: checked when chosen, before any upload; nothing is sent and Run retrieval stays disabled.
+  await page.getByLabel('Spectrum file').setInputFiles(
+    csv(
+      'short.csv',
+      GRID.slice(0, 6).map((w) => `${w},0.0145,0.00004`),
+    ),
+  );
+  await expect(page.getByTestId('dropzone').getByRole('alert')).toHaveText(
+    'This file has 6 wavelength bins. The model needs 8 bins on the demo-8 grid, from 1 to 7.3 µm.',
+  );
+  await expect(page.getByRole('list', { name: 'Progress' })).toContainText('Validate (failed)');
+  await expect(page.getByRole('button', { name: 'Run retrieval' })).toBeDisabled();
+  await expect(page.getByText('Nothing was stored. Fix the file to continue.')).toBeVisible();
+  expect(api.calls.filter((c) => c.startsWith('POST /retrieval/spectra'))).toHaveLength(0);
+
+  // A valid file: Run retrieval → running → result page with values, spectrum plot and reliability.
+  await page.getByLabel('Spectrum file').setInputFiles(csv('planet.csv'));
+  await expect(page.getByText('8 wavelength bins on the demo-8 grid. The file is ready.')).toBeVisible();
+  await page.getByRole('button', { name: 'Run retrieval' }).click();
+  await expect(page).toHaveURL(new RegExp(`/results/${R1}$`));
+  await expect(page.getByRole('heading', { name: 'planet.csv', level: 1 })).toBeVisible();
+  await expect(page.getByText('Retrieval finished')).toBeVisible();
+  await expect(page.getByText('1040 to 1400').filter({ visible: true })).toBeVisible();
+  // Phones and small tablets show the result in tabs (Parameters / Spectrum / Provenance).
+  const spectrumTab = page.getByRole('tab', { name: 'Spectrum' });
+  if (await spectrumTab.isVisible()) await spectrumTab.click();
+  await expect(page.getByRole('img', { name: /Input spectrum planet.csv/ })).toBeVisible();
+  if (await spectrumTab.isVisible()) await page.getByRole('tab', { name: 'Parameters' }).click();
+  await expect(page.getByText(/Distance score 0.8, threshold 3.0/).filter({ visible: true })).toBeVisible();
+
+  // S3 steps 3–4: sharing states the consequence before the confirmation; Cancel changes nothing (A2).
+  await page.getByRole('button', { name: 'Share with registry' }).click();
+  await expect(page.getByRole('dialog')).toContainText('A shared result cannot be changed or deleted.');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('S1-E2: an expired session opens a sign-in dialog over the page; the chosen file stays', async ({ page }) => {
+  await mockApi(page, { expireAfter: 5 });
+  await signIn(page);
+  await page.goto('/retrieve');
+  await page.getByLabel('Spectrum file').setInputFiles(csv('planet.csv'));
+  await page.getByRole('button', { name: 'Run retrieval' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Your session has expired' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel('E-mail')).toHaveValue('tom.novak@example.org');
+  await expect(page.getByTestId('dropzone')).toContainText('planet.csv');
+  await expect(page).toHaveURL(/\/retrieve$/);
+});
+
+test('Validation: the sign-in form explains empty fields without calling the API', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/api/**', (r) => {
+    calls += 1;
+    return r.abort();
+  });
+  await page.goto('/sign-in');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Enter your e-mail address.')).toBeVisible();
+  await expect(page.getByLabel('E-mail')).toHaveAttribute('aria-invalid', 'true');
+  expect(calls).toBe(0);
+});
+
+test('Network failure: a clear message instead of a blank page', async ({ page }) => {
+  await page.route('**/api/**', (r) => r.abort('connectionrefused'));
+  await page.goto('/sign-in');
+  await page.getByLabel('E-mail').fill('tom.novak@example.org');
+  await page.getByLabel('Password', { exact: true }).fill('Test-password-1');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'The server cannot be reached' })).toBeVisible();
+});
+
+test('404: an unknown result and an unknown address explain what happened', async ({ page }) => {
+  await mockApi(page);
+  await signIn(page);
+  await page.goto('/results/cccccccc-0000-4000-8000-000000000009');
+  await expect(page.getByRole('heading', { name: 'Result not found' })).toBeVisible();
+  await page.goto('/results/not-an-id');
+  await expect(page.getByRole('heading', { name: 'Result not found' })).toBeVisible();
+  await page.goto('/no-such-page');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+});
+
+test('Batches: every file is checked (in a Web Worker), files with errors are left out, the batch runs', async ({
+  page,
+}) => {
+  const api = await mockApi(page);
+  await signIn(page);
+  await page.goto('/batches/new');
+  await page.getByLabel('Spectrum files').setInputFiles([
+    csv('a.csv'),
+    csv(
+      'short.csv',
+      GRID.slice(0, 3).map((w) => `${w},0.0145,0.00004`),
+    ),
+  ]);
+  await expect(page.getByText('1 file ready, 1 with errors (left out).')).toBeVisible();
+  await expect(page.getByRole('row', { name: /short.csv/ })).toContainText('This file has 3 wavelength bins');
+  await page.getByLabel('Batch name').fill('Survey');
+  await page.getByRole('button', { name: 'Run batch of 1' }).click();
+  await expect(page).toHaveURL(/\/batches\/b0b0b0b0-/);
+  await expect(page.getByRole('heading', { name: 'Survey', level: 1 })).toBeVisible();
+  await expect(page.getByText('Batch finished')).toBeVisible();
+  expect(api.batchBody).toEqual({
+    label: 'Survey',
+    spectrumIds: ['sp-1'],
+    modelVersionId: '00000000-0000-4000-8000-000000000211',
+  });
+});
+
+test('S1-E1: the service does not answer; Retry keeps the file and the model and runs again', async ({ page }) => {
+  const api = await mockApi(page, { failFirstJob: true });
+  await signIn(page);
+  await page.goto('/retrieve');
+  await page.getByLabel('Spectrum file').setInputFiles(csv('planet.csv'));
+  await page.getByRole('button', { name: 'Run retrieval' }).click();
+  const alert = page.getByRole('alert').filter({ hasText: 'The retrieval could not start' });
+  await expect(alert).toContainText('The service did not answer. Try again in a minute.');
+  await expect(page.getByTestId('dropzone')).toContainText('planet.csv');
+  await alert.getByRole('button', { name: 'Retry' }).click();
+  await expect(page).toHaveURL(new RegExp(`/results/${R1}$`));
+  // The file was uploaded once; Retry only created the job again.
+  expect(api.calls.filter((c) => c.startsWith('POST /retrieval/spectra'))).toHaveLength(1);
+  expect(api.calls.filter((c) => c.startsWith('POST /retrieval/jobs'))).toHaveLength(2);
+});
+
+test('Dialogs return the focus to the button that opened them', async ({ page }) => {
+  await mockApi(page);
+  await signIn(page);
+  await page.goto(`/results/${R1}`);
+  const share = page.getByRole('button', { name: 'Share with registry' });
+  await share.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await expect(share).toBeFocused();
+});
+
+test('S1-E1: the job fails while it runs (inference down); Retry queues it again and the result opens', async ({
+  page,
+}) => {
+  const api = await mockApi(page, { failFirstRun: true });
+  await signIn(page);
+  await page.goto('/retrieve');
+  await page.getByLabel('Spectrum file').setInputFiles(csv('planet.csv'));
+  await page.getByRole('button', { name: 'Run retrieval' }).click();
+  const alert = page.getByRole('alert').filter({ hasText: 'The retrieval could not start' });
+  await expect(alert).toContainText('The service did not answer. Try again in a minute.');
+  await alert.getByRole('button', { name: 'Retry' }).click();
+  await expect(page).toHaveURL(new RegExp(`/results/${R1}$`));
+  expect(api.jobPosts).toBe(2);
+  expect(api.calls.filter((c) => c.startsWith('POST /retrieval/spectra'))).toHaveLength(1);
+});

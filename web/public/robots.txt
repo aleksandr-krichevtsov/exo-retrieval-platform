@@ -1,0 +1,3 @@
+# Pages behind sign-in show only the sign-in form to a crawler; public result pages may be indexed.
+User-agent: *
+Allow: /

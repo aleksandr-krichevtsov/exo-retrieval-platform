@@ -1,0 +1,199 @@
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/600.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens of the two themes (UX specification, section 5). Values are "r g b" so Tailwind can add opacity. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: 11 16 32;
+  --surface: 17 24 48;
+  --surface2: 24 33 63;
+  --border: 42 53 100;
+  --control-border: 111 124 184;
+  --text: 233 236 248;
+  --muted: 167 175 207;
+  --primary: 184 163 255;
+  --primary-solid: 98 67 232;
+  --on-primary: 255 255 255;
+  --focus: 143 184 255;
+  --info: 125 179 255;
+  --info-bg: 19 38 77;
+  --success: 94 224 160;
+  --success-bg: 15 46 36;
+  --warning: 247 197 102;
+  --warning-bg: 51 39 13;
+  --danger: 255 138 147;
+  --danger-bg: 58 22 32;
+  --plot-line: 125 179 255;
+  --plot-band: 42 63 122;
+  --plot-grid: 35 45 85;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: 246 247 251;
+  --surface: 255 255 255;
+  --surface2: 237 240 247;
+  --border: 211 217 230;
+  --control-border: 133 142 168;
+  --text: 19 26 48;
+  --muted: 74 84 112;
+  --primary: 82 54 217;
+  --primary-solid: 82 54 217;
+  --on-primary: 255 255 255;
+  --focus: 29 95 209;
+  --info: 29 95 209;
+  --info-bg: 228 237 252;
+  --success: 20 115 74;
+  --success-bg: 225 244 234;
+  --warning: 122 79 0;
+  --warning-bg: 252 239 207;
+  --danger: 179 38 30;
+  --danger-bg: 251 229 227;
+  --plot-line: 29 95 209;
+  --plot-band: 201 218 248;
+  --plot-grid: 221 226 238;
+}
+
+@layer components {
+  /* Side padding of the page that also keeps clear of a notch or rounded corner in landscape (viewport-fit=cover). */
+  .safe-px {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+  @media (min-width: 40em) {
+    .safe-px {
+      padding-left: max(1.5rem, env(safe-area-inset-left));
+      padding-right: max(1.5rem, env(safe-area-inset-right));
+    }
+  }
+}
+
+@layer base {
+  html {
+    /* Relative units everywhere: 1rem follows the browser's text size, times the user's choice in Display settings. */
+    font-size: calc(100% * var(--text-scale, 1));
+    -webkit-text-size-adjust: 100%;
+  }
+  /* Large and very large screens (2560 px, 4K, ultrawide): everything grows a little, so text stays readable from
+     a normal viewing distance. The breakpoints are in em of the browser's text size, like the rest of the layout. */
+  /* A watch-sized screen (narrower than 22em) cannot hold larger text: the Display settings choice is not applied
+     there (the dialog says so); browser zoom still works. */
+  @media (max-width: 21.99em) {
+    html {
+      font-size: 100%;
+    }
+  }
+  @media (min-width: 160em) {
+    html {
+      font-size: calc(112.5% * var(--text-scale, 1));
+    }
+  }
+  @media (min-width: 210em) {
+    html {
+      font-size: calc(125% * var(--text-scale, 1));
+    }
+  }
+  /* Touch screens: every link and button is at least 44 by 44 px (Adaptive UI). A link inside a sentence becomes
+     an inline block with vertical padding, so its line grows to 44 px instead of the target overlapping its
+     neighbours. */
+  @media (pointer: coarse) {
+    a,
+    button {
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+    }
+    a {
+      display: inline-flex;
+      align-items: center;
+    }
+    :is(p, li, td) > a,
+    p a {
+      display: inline-block;
+      padding-block: calc((2.75rem - 1.5em) / 2);
+      line-height: 1.5;
+    }
+  }
+  body {
+    @apply bg-bg text-text font-sans antialiased;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  h1 {
+    @apply font-display font-semibold tracking-tight;
+    font-size: clamp(1.375rem, 1.1rem + 1vw, 1.625rem);
+    line-height: 1.2;
+  }
+  h2 {
+    @apply font-display font-semibold;
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+  a {
+    @apply text-primary underline underline-offset-2;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--focus));
+    outline-offset: 2px;
+  }
+  .num {
+    @apply font-mono;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* No movement and no pulsing: animations end at once and do not repeat (WCAG 2.3.3, UX spec Section 5). */
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Foldable screens opened flat (Viewport Segments API): one column on each segment, with a gap the width of the
+   fold, so nothing is drawn across the hinge. */
+.fold-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  column-gap: max(1.25rem, calc(env(viewport-segment-left 1 0, 0px) - env(viewport-segment-right 0 0, 0px)));
+}
+.fold-split > * {
+  min-width: 0;
+}
+
+/* Foldable screen opened flat: the sidebar would push the content off the middle, so the phone navigation is used and
+   the content spans both segments, with its two columns one per segment (.fold-split). */
+@media (horizontal-viewport-segments: 2) {
+  .app-layout {
+    display: block !important;
+  }
+  .app-sidebar {
+    display: none !important;
+  }
+  .app-topbar {
+    display: flex !important;
+  }
+  .app-tabbar {
+    display: grid !important;
+  }
+  .app-main {
+    padding-bottom: 7rem !important;
+  }
+  /* The keyboard fallback still hides the tab bar here (the rule above would otherwise keep it on top). */
+  [data-keyboard='open'] .app-tabbar {
+    display: none !important;
+  }
+}

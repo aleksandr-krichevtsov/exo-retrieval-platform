@@ -1,0 +1,41 @@
+flowchart TD
+  %% Main user flows of the interface (UX spec S1, S2, S3). Render with mmdc.
+  S([Open the app]) --> A{Signed in?}
+  A -- no --> L[Sign in] --> LV{Fields valid when left?}
+  LV -- no --> LE[Field errors, nothing sent] --> L
+  LV -- yes --> LR{Credentials correct?}
+  LR -- no --> LX[Message above the form, e-mail kept, password cleared, link to reset] --> L
+  LX -.-> RP[Reset password: link by e-mail] -.-> L
+  LR -- yes --> R{Role}
+  A -- yes --> R
+
+  R -- researcher --> MR[My results] --> U1[New retrieval: choose a file]
+  MR --> BT[Batches: many files, one model version]
+  U1 --> U2{File checked at once in the browser\ncolumns, bins, grid, ranges}
+  U2 -- no --> U2E[Dropzone error says what is wrong; Run disabled; nothing stored] --> U1
+  U2 -- yes --> U3[Run retrieval: upload, the service checks again]
+  U3 -- 422 --> U2E
+  U3 -- same file uploaded before --> U3R[Stored copy reused]
+  U3 -- 201 --> U4[Job queued → running, polled every 1.5 s]
+  U3R --> U4
+  U4 -- failed or no answer --> U4E[Message with Retry; file and model kept] --> U4
+  U4 -- token expired --> SE[Sign-in dialog over the page; work continues] --> U4
+  U4 -- succeeded --> U5[Result page: values, intervals, spectrum plot, reliability, provenance]
+  MR --> U5
+  U5 --> U6{Share with registry?}
+  U6 -- yes --> U7[Dialog: cannot be undone] --> U8[Chip Shared, date, confirmation]
+  U6 -- no --> U9[Stays private]
+  U5 --> DL[Download CSV]
+
+  R -- curator --> C1[Registry: search ID or checksum, model, reliability, parameter range]
+  C1 --> C2{Matches?}
+  C2 -- no --> C2E[Empty state repeats the filters; Clear filters] --> C1
+  C2 -- yes --> C3[Tick results; counter; Export selected]
+  C3 --> C4[Export dialog lists each result with its training data]
+  C4 --> C5{Terms allow export?}
+  C5 -- all or some --> C6[Export N results: CSV + JSON downloaded; blocked ones named]
+  C5 -- none --> C8[Only Cancel]
+  C6 -- download fails --> C6E[Message with Retry; selection kept] --> C4
+
+  R -- administrator --> AD[Registry, Reports, Models and data]
+  R -- any role --> RE[Reports: calibration outcome per model version]

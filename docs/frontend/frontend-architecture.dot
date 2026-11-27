@@ -1,0 +1,28 @@
+// Frontend architecture: layers of the single-page application and how they reach the API.
+// Render: dot -Tpng -Gdpi=150 frontend-architecture.dot -o frontend-architecture.png
+digraph G {
+  rankdir=TB; newrank=true;
+  graph [fontname="Helvetica", fontsize=12, nodesep=0.35, ranksep=0.45, bgcolor="white"];
+  node  [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#EDF0F7", color="#858EA8"];
+  edge  [fontname="Helvetica", fontsize=10, color="#4A5470"];
+
+  subgraph cluster_browser {
+    label="Browser: React 18 single-page application (Vite build)"; style="rounded"; color="#5236D9"; fontcolor="#5236D9";
+    router [label="Router (React Router 6), one lazy-loaded chunk per page\n/sign-in · /register · /reset-password · /public/:id\nresearcher: /retrieve · /results · /batches · /batches/new · /batches/:id\n/results/:id · /reports · curator, admin: /registry · admin: /admin/models · 404\nRequireAuth: session and role guard", fillcolor="#E4EDFC"];
+    shell [label="Layout (src/components/layout)\nAppShell: sidebar (≥ 64em) / top bar + bottom tabs\nSessionDialog (expired session) · ErrorBoundary · PageHeader"];
+    pages  [label="Pages (src/pages), 14\nsign-in · register · reset-password · retrieve · results · result-detail\nbatches · batch-new · batch-detail · registry · reports\nmodels-and-data · public-result · not-found"];
+    features [label="Features (src/features)\nauth: zod schemas, sign-in form, guard, session timer and dialog\nretrieval: CSV check in the browser, upload → job → poll, batch upload queue\nresults: queries, parameter table, reliability, provenance, share, CSV\nregistry: filter schema, export dialog with terms check"];
+    ui [label="UI kit (src/components/ui)\nshadcn/ui pattern + Radix + Tailwind tokens\nbutton · field · dialog · table · chip · alert · tabs · tooltip · pagination\nstepper · dropzone · interval bar · spectrum plot (SVG) · skeleton · toaster"];
+    state [label="State\nserver data: TanStack Query cache (cleared when the user changes)\nclient state: Zustand (session, theme, toasts)\nlocal state: useState / react-hook-form", fillcolor="#E1F4EA"];
+    api [label="API layer (src/api)\nendpoints.ts: one function per operation\nclient.ts: base path, token, timeout,\none ApiError type, 401 → session dialog", fillcolor="#FCEFCF"];
+    errors [label="Global error handling\nQueryCache / MutationCache → toast\nErrorBoundary → recovery screen", fillcolor="#FBE5E3"];
+    router -> shell -> pages; pages -> features; pages -> ui; features -> ui;
+    features -> state; state -> api; errors -> state [dir=back, style=dashed, label=" errors"];
+  }
+
+  nginx [label="nginx (web container)\nstatic files + security headers\n/api/* → gateway", fillcolor="#FFFFFF"];
+  gw [label="API gateway :8080\nJWT check · rate limit · routing", fillcolor="#FFFFFF"];
+  svcs [label="identity · catalog · retrieval · registry\n(see docs/architecture)", fillcolor="#FFFFFF"];
+  api -> nginx [label=" fetch /api/... (JSON, multipart)\n Authorization: Bearer"];
+  nginx -> gw -> svcs;
+}

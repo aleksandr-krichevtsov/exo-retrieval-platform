@@ -1,4 +1,4 @@
-# Local stack: database, migrations, five services and the gateway.
+# Local stack: database, migrations, five services, the gateway, the web interface and Mailpit (local mail inbox).
 #
 #   cp .env.example .env            # then set your own passwords and secrets
 #   docker compose up -d db         # start PostgreSQL (first start runs db/bootstrap)
@@ -6,6 +6,7 @@
 #   docker compose run --rm dbtools bash db/scripts/load-test-data.sh
 #   docker compose run --rm dbtools bash db/scripts/verify.sh
 #   docker compose up -d --build    # build and start the services; API at http://localhost:8080/api/...
+#                                   # web interface at http://localhost:8081, mail inbox at http://localhost:8025
 #   bash scripts/e2e.sh http://localhost:8080   # end-to-end check through the gateway
 
 x-service: &service
@@ -84,6 +85,10 @@ services:
     environment:
       <<: *service-env
       DATABASE_URL: postgres://identity_app:${IDENTITY_APP_PASSWORD}@db:5432/exo
+      SMTP_HOST: mailpit              # local mail catcher: reset e-mails are shown at http://localhost:8025
+      SMTP_PORT: "1025"
+      MAIL_FROM: Exo Retrieval <no-reply@exo.local>
+      APP_URL: http://localhost:${WEB_PORT:-8081}
 
   catalog:
     <<: *service
@@ -122,9 +127,23 @@ services:
       REGISTRY_URL: http://registry:3000
       RATE_LIMIT_PER_MINUTE: "120"
       RATE_LIMIT_BURST: "30"
+      TRUST_PROXY: uniquelocal        # the web container (nginx) is a trusted proxy on the internal network
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
     depends_on: [identity, catalog, retrieval, registry]
+
+  mailpit:
+    image: axllent/mailpit:v1.21.8   # local SMTP server with a web inbox; nothing is delivered outside this machine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+
+  web:
+    build: { context: ./web }
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8081}:8080"
+    depends_on: [gateway]           # nginx finds the gateway by name at request time (web/nginx.conf, resolver)
 
 volumes:
   exo-db-data:

@@ -1,0 +1,290 @@
+import type { Page, Route } from '@playwright/test';
+
+/**
+ * Mocked API for the interface tests: invented data in the shape of the real API (docs/api). The tests need no
+ * backend; the services are checked by scripts/e2e.sh. Unknown calls answer 501, so a missing mock fails the test.
+ */
+const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+export const tokenFor = (roles: string[], sub = 'u-1') =>
+  `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, roles, exp: Math.floor(Date.now() / 1000) + 3600 })}.signature`;
+
+export const MV = '00000000-0000-4000-8000-000000000211';
+export const MV_NC = '00000000-0000-4000-8000-000000000212';
+export const R1 = 'aaaaaaaa-0000-4000-8000-000000000001';
+export const R2 = 'bbbbbbbb-0000-4000-8000-000000000002';
+export const GRID = [1.0, 1.9, 2.8, 3.7, 4.6, 5.5, 6.4, 7.3];
+
+const USERS: Record<string, { sub: string; fullName: string; roles: string[] }> = {
+  'tom.novak@example.org': { sub: 'u-tom', fullName: 'Tom Novak', roles: ['researcher'] },
+  'anna.weber@example.org': { sub: 'u-anna', fullName: 'Anna Weber', roles: ['curator'] },
+  'admin@example.org': { sub: 'u-admin', fullName: 'Ada Admin', roles: ['admin'] },
+};
+const parameters = [
+  { id: 1, code: 'temperature', name: 'Atmospheric temperature', unit: 'K' },
+  { id: 2, code: 'log_h2o', name: 'Water abundance', unit: 'log10 mixing ratio' },
+];
+const dataset = (name: string, licence: string, allowed: boolean) => ({
+  id: `d-${licence}`,
+  code: licence.toLowerCase(),
+  name,
+  sourceUrl: 'https://example.org/dataset',
+  licence: { code: licence, name: licence, url: 'https://example.org/licence', commercialUseAllowed: false },
+  redistributionAllowed: allowed,
+  derivedExportAllowed: allowed,
+});
+const model = (id: string, name: string, ds: ReturnType<typeof dataset>) => ({
+  id,
+  model: name,
+  stage: 2,
+  version: '0.1.0',
+  status: 'active',
+  calibrationPassed: true,
+  artifactSha256: 'c'.repeat(64),
+  trainedOn: ds,
+  trainedOnDatasetVersionId: '00000000-0000-4000-8000-000000000111',
+  trainedOnDatasetVersionLabel: 'test-1',
+  parameters,
+});
+const MODELS = [
+  model(MV, 'surrogate', dataset('ABC database', 'CC-BY-4.0', true)),
+  model(MV_NC, 'pipeline', dataset('ADC 2025', 'CC-BY-NC-4.0', false)),
+];
+
+export const result = (
+  id: string,
+  visibility: string,
+  inDistribution = true,
+  modelVersionId = MV,
+  owner = 'u-tom',
+) => ({
+  id,
+  jobId: 'job-1',
+  modelVersionId,
+  isInDistribution: inDistribution,
+  oodScore: inDistribution ? 0.8 : 9.4,
+  oodThreshold: 3,
+  oodReason: inDistribution ? undefined : 'transit depth outside the training range',
+  visibility,
+  createdAt: '2026-11-20T10:00:00Z',
+  sharedAt: visibility === 'private' ? undefined : '2026-11-21T10:00:00Z',
+  parameters: [
+    { parameterId: 1, median: 1220, ci68Low: 1130, ci68High: 1310, ci95Low: 1040, ci95High: 1400 },
+    { parameterId: 2, median: -3.6, ci68Low: -4, ci68High: -3.2, ci95Low: -4.4, ci95High: -2.8 },
+  ],
+  provenance: {
+    spectrumSha256: 'a'.repeat(64),
+    modelArtifactSha256: 'c'.repeat(64),
+    datasetVersionId: '00000000-0000-4000-8000-000000000111',
+    softwareVersion: 'stub-0.1.0',
+    activityStartedAt: '2026-11-20T10:00:00Z',
+    activityEndedAt: '2026-11-20T10:00:00.400Z',
+    agentUserId: owner,
+    agentService: 'retrieval-service',
+  },
+});
+
+export interface MockOptions {
+  /** Answer every authenticated call with 401 after the first n calls (expired session). */
+  expireAfter?: number;
+  /** The first POST /retrieval/jobs answers 503 (inference service not available). */
+  failFirstJob?: boolean;
+  /** The first run of the job ends as failed (inference down while it runs); after Retry it succeeds. */
+  failFirstRun?: boolean;
+  /** Shared results in the registry. */
+  registry?: ReturnType<typeof result>[];
+}
+export interface MockState {
+  jobPolls: number;
+  exportBodies: unknown[];
+  batchBody?: unknown;
+  failedOnce?: boolean;
+  jobPosts: number;
+  calls: string[];
+}
+
+/** Routes every /api call of the page to the mock. */
+export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockState> {
+  const state: MockState = { jobPolls: 0, jobPosts: 0, exportBodies: [], calls: [] };
+  let authed = 0;
+  const json = (route: Route, body: unknown, status = 200) =>
+    route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  const registry = opts.registry ?? [result(R1, 'shared'), result(R2, 'public', false, MV_NC, 'u-lea')];
+  await page.route('**/api/**', async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname.replace(/^\/api/, '');
+    const m = req.method();
+    state.calls.push(`${m} ${path}${url.search}`);
+    const token = (req.headers()['authorization'] ?? '').replace('Bearer ', '');
+    const sub = token ? JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).sub : undefined;
+    const user = Object.values(USERS).find((u) => u.sub === sub);
+
+    if (m === 'POST' && path === '/identity/auth/login') {
+      const { email } = req.postDataJSON();
+      const u = USERS[email];
+      if (!u)
+        return json(
+          route,
+          { statusCode: 401, error: 'UNAUTHORIZED', message: 'E-mail or password is not correct' },
+          401,
+        );
+      return json(route, { accessToken: tokenFor(u.roles, u.sub), expiresIn: 3600 });
+    }
+    if (path === '/catalog/parameters') return json(route, parameters);
+    if (path.startsWith('/registry/public/results/'))
+      return json(route, { ...registry[1], provenance: { ...registry[1].provenance, agentUserId: undefined } });
+    if (opts.expireAfter !== undefined && token && ++authed > opts.expireAfter)
+      return json(route, { statusCode: 401, error: 'UNAUTHORIZED', message: 'The token has expired' }, 401);
+
+    if (path === '/identity/users/me' && user)
+      return json(route, {
+        id: user.sub,
+        email: Object.keys(USERS).find((e) => USERS[e] === user),
+        fullName: user.fullName,
+        roles: user.roles,
+        createdAt: '2026-11-01T00:00:00Z',
+      });
+    if (path === '/catalog/model-versions') return json(route, MODELS);
+    const mv = MODELS.find((x) => path === `/catalog/model-versions/${x.id}`);
+    if (mv) return json(route, mv);
+    if (path === '/catalog/datasets')
+      return json(
+        route,
+        MODELS.map((x) => x.trainedOn),
+      );
+    if (path === '/retrieval/grid')
+      return json(route, {
+        code: 'demo-8',
+        bins: GRID.map((w, i) => ({ binIndex: i, wavelengthUm: w })),
+        maxFileBytes: 1048576,
+      });
+    if (m === 'POST' && path === '/retrieval/spectra') {
+      const body = req.postDataBuffer()?.toString('utf8') ?? '';
+      if (body.includes('server_rejects.csv'))
+        return json(
+          route,
+          { statusCode: 422, error: 'UNPROCESSABLE_ENTITY', message: 'Row 4: depth must be between 0 and 1.' },
+          422,
+        );
+      return json(
+        route,
+        {
+          id: 'sp-1',
+          fileName: 'planet.csv',
+          checksumSha256: 'a'.repeat(64),
+          grid: 'demo-8',
+          bins: 8,
+          uploadedAt: '2026-11-20T10:00:00Z',
+        },
+        201,
+      );
+    }
+    if (m === 'POST' && path === '/retrieval/jobs' && opts.failFirstJob && !state.failedOnce) {
+      state.failedOnce = true;
+      return json(route, { statusCode: 503, error: 'SERVICE_UNAVAILABLE', message: 'inference answered 503' }, 503);
+    }
+    if (m === 'POST' && path === '/retrieval/jobs') {
+      state.jobPosts += 1;
+      state.jobPolls = 0;
+    }
+    if (m === 'POST' && path === '/retrieval/jobs')
+      return json(
+        route,
+        { id: 'job-1', spectrumId: 'sp-1', modelVersionId: MV, status: 'queued', submittedAt: '2026-11-20T10:00:00Z' },
+        201,
+      );
+    if (path === '/retrieval/jobs/job-1') {
+      state.jobPolls += 1;
+      return json(route, {
+        id: 'job-1',
+        spectrumId: 'sp-1',
+        modelVersionId: MV,
+        status:
+          opts.failFirstRun && state.jobPosts === 1
+            ? state.jobPolls < 2
+              ? 'running'
+              : 'failed'
+            : state.jobPolls < 2
+              ? 'running'
+              : 'succeeded',
+        ...(opts.failFirstRun && state.jobPosts === 1 && state.jobPolls >= 2
+          ? { error: 'inference answered 503', finishedAt: '2026-11-20T10:00:02Z' }
+          : {}),
+        submittedAt: '2026-11-20T10:00:00Z',
+      });
+    }
+    if (path === '/retrieval/jobs/job-1/spectrum')
+      return json(route, {
+        id: 'sp-1',
+        fileName: 'planet.csv',
+        checksumSha256: 'a'.repeat(64),
+        grid: 'demo-8',
+        bins: 8,
+        uploadedAt: '2026-11-20T10:00:00Z',
+        points: GRID.map((w, i) => ({ wavelengthUm: w, depth: 0.0145 + i * 1e-4, depthErr: 4e-5 })),
+      });
+    const batch = {
+      id: 'b0b0b0b0-0000-4000-8000-000000000001',
+      label: 'Survey',
+      submittedAt: '2026-11-20T10:00:00Z',
+      jobsTotal: 1,
+      jobsSucceeded: 1,
+      jobsFailed: 0,
+      jobsOpen: 0,
+    };
+    if (m === 'POST' && path === '/retrieval/batches') {
+      state.batchBody = req.postDataJSON();
+      return json(
+        route,
+        { ...batch, label: (state.batchBody as { label: string }).label, jobsOpen: 1, jobsSucceeded: 0 },
+        201,
+      );
+    }
+    if (path === `/retrieval/batches/${batch.id}`) return json(route, batch);
+    if (path === '/retrieval/batches') return json(route, [batch]);
+    if (path === '/registry/results')
+      return json(
+        route,
+        user?.roles.includes('researcher') ? { total: 1, items: [result(R1, 'private')] } : { total: 0, items: [] },
+      );
+    if (path === `/registry/results/${R1}`)
+      return json(route, result(R1, user?.roles.includes('researcher') ? 'private' : 'shared'));
+    if (path.startsWith('/registry/results/'))
+      return json(route, { statusCode: 404, error: 'NOT_FOUND', message: 'No such result' }, 404);
+    if (path === '/registry/registry/results') {
+      const q = url.searchParams.get('q');
+      const items = q ? registry.filter((r) => r.id.startsWith(q)) : registry;
+      return json(route, { total: items.length, items });
+    }
+    if (m === 'POST' && path === '/registry/exports') {
+      const body = req.postDataJSON();
+      state.exportBodies.push(body);
+      return json(
+        route,
+        {
+          id: `ex-${body.format}`,
+          included: [R1],
+          refused: [{ resultId: R2, reason: 'The terms of ADC 2025 do not allow export of derived results' }],
+          mediaType: 'text/plain',
+          content: 'x\n',
+        },
+        201,
+      );
+    }
+    return json(route, { statusCode: 501, message: `Not mocked: ${m} ${path}` }, 501);
+  });
+  return state;
+}
+
+export async function signIn(page: Page, email = 'tom.novak@example.org') {
+  await page.goto('/sign-in');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill('Test-password-1');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+export const csv = (name: string, rows = GRID.map((w) => `${w},0.0145,0.00004`)) => ({
+  name,
+  mimeType: 'text/csv',
+  buffer: Buffer.from(['wavelength_um,depth,depth_err', ...rows].join('\n')),
+});

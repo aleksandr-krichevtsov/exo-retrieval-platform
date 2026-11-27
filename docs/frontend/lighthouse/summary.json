@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-27T09:52:01.449Z",
+  "base": "http://localhost:8090",
+  "lighthouse": "12.2.1",
+  "summary": [
+    {
+      "page": "sign-in",
+      "formFactor": "desktop",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "lcpMs": 566,
+      "cls": 0
+    },
+    {
+      "page": "my-results",
+      "formFactor": "desktop",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "lcpMs": 419,
+      "cls": 0
+    },
+    {
+      "page": "new-retrieval",
+      "formFactor": "desktop",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "lcpMs": 469,
+      "cls": 0.007746758894434228
+    },
+    {
+      "page": "result",
+      "formFactor": "desktop",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "lcpMs": 426,
+      "cls": 0
+    },
+    {
+      "page": "registry",
+      "formFactor": "desktop",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "lcpMs": 558,
+      "cls": 0
+    },
+    {
+      "page": "sign-in",
+      "formFactor": "mobile",
+      "performance": 95,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "lcpMs": 2391,
+      "cls": 0
+    },
+    {
+      "page": "my-results",
+      "formFactor": "mobile",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "lcpMs": 1571,
+      "cls": 0
+    },
+    {
+      "page": "new-retrieval",
+      "formFactor": "mobile",
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "lcpMs": 1748,
+      "cls": 0.02205808775982107
+    },
+    {
+      "page": "result",
+      "formFactor": "mobile",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "lcpMs": 1622,
+      "cls": 0
+    },
+    {
+      "page": "registry",
+      "formFactor": "mobile",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "lcpMs": 1483,
+      "cls": 0
+    }
+  ]
+}
