@@ -1,4 +1,5 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata, UnauthorizedException, createParamDecorator } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, SetMetadata, UnauthorizedException, applyDecorators, createParamDecorator } from '@nestjs/common';
+import { ApiExtension } from '@nestjs/swagger';
 import { Reflector } from '@nestjs/core';
 import { timingSafeEqual } from 'node:crypto';
 import * as jwt from 'jsonwebtoken';
@@ -11,14 +12,14 @@ export interface AuthUser {
 }
 
 export const ROLES_KEY = 'roles';
-/** Restricts an endpoint to the listed roles. */
-export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
+/** Restricts an endpoint to the listed roles; the roles are also written into the OpenAPI description (`x-roles`). */
+export const Roles = (...roles: Role[]) => applyDecorators(SetMetadata(ROLES_KEY, roles), ApiExtension('x-roles', roles));
 export const INTERNAL_KEY = 'internal';
 /** Marks an endpoint that only other services may call (checked by the internal token). */
 export const InternalOnly = () => SetMetadata(INTERNAL_KEY, true);
 export const PUBLIC_KEY = 'public';
-/** Marks an endpoint that needs no token. */
-export const Public = () => SetMetadata(PUBLIC_KEY, true);
+/** Marks an endpoint that needs no token; the OpenAPI description then lists it without security (see bootstrap). */
+export const Public = () => applyDecorators(SetMetadata(PUBLIC_KEY, true), ApiExtension('x-public', true));
 
 export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionContext): AuthUser => ctx.switchToHttp().getRequest().user);
 

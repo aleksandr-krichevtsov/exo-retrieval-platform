@@ -35,10 +35,11 @@ export class CatalogRepository {
   async modelVersions(filter: { id?: string; usable?: boolean }): Promise<ModelVersionDto[]> {
     const where: string[] = []; const args: unknown[] = [];
     if (filter.id) { args.push(filter.id); where.push(`mv.model_version_id = $${args.length}`); }
-    if (filter.usable) where.push(`s.code = 'active' AND mv.calibration_passed`);
+    // Usable for a retrieval: active, calibration report passed, and an atmospheric retrieval model (stage 2).
+    if (filter.usable) where.push(`s.code = 'active' AND mv.calibration_passed AND m.stage = 2`);
     const rows: Row[] = await this.db.query(`
       SELECT mv.model_version_id, m.code AS model, m.stage, mv.version_label, s.code AS status, mv.calibration_passed,
-             mv.artifact_sha256, mv.trained_on_dataset_version_id, dv.dataset_id
+             mv.artifact_sha256, mv.trained_on_dataset_version_id, dv.dataset_id, dv.version_label AS dataset_version_label
       FROM catalog.model_versions mv
       JOIN catalog.models m ON m.model_id = mv.model_id
       JOIN catalog.model_statuses s ON s.model_status_id = mv.model_status_id
@@ -55,6 +56,7 @@ export class CatalogRepository {
       id: r.model_version_id, model: r.model, stage: r.stage, version: r.version_label, status: r.status,
       calibrationPassed: r.calibration_passed, artifactSha256: r.artifact_sha256,
       trainedOn: datasets.get(r.dataset_id)!, trainedOnDatasetVersionId: r.trained_on_dataset_version_id,
+      trainedOnDatasetVersionLabel: r.dataset_version_label,
       parameters: params.filter((p) => p.model_version_id === r.model_version_id)
         .map((p) => ({ id: p.parameter_id, code: p.code, name: p.name, unit: p.unit })),
     }));

@@ -36,7 +36,7 @@ The platform is built from services, and each service owns its data:
 
 | Schema | Service | Content |
 |---|---|---|
-| `identity` | identity | users, roles, erasure requests, action log |
+| `identity` | identity | users, roles, erasure requests, password-reset tokens, action log |
 | `catalog` | catalog | datasets, licences, fixed splits, models and model versions |
 | `retrieval` | retrieval | uploaded spectra, batches, retrieval jobs |
 | `registry` | registry | results, provenance records, visibility, exports |
@@ -114,6 +114,8 @@ Rules:
 The only personal data are in `identity.users` (e-mail, full name) and `identity.action_log`.
 
 - Passwords are stored only as Argon2id hashes; a `CHECK` rejects anything else.
+- Password reset: only the SHA-256 of a one-time token is stored (`identity.password_reset_tokens`); a token is
+  valid for at most one hour and only once. Erasure removes the account's tokens.
 - The read-only role cannot read `identity.users`; it gets the view `identity.users_masked`
   (`t***@example.org`, `T.`).
 - Erasure: `CALL identity.anonymize_user(<user_id>)` replaces the e-mail and the name, disables the account,
@@ -132,7 +134,8 @@ Primary keys and unique constraints create their indexes. The additional ones ex
 | `spectra_owner_time_idx`, `batches_owner_time_idx` | "My uploads" and "my batches", newest first |
 | `jobs_status_time_idx` | The worker takes the oldest queued job |
 | `jobs_batch_idx` (partial) | Progress of a batch |
-| `results_owner_time_idx` | "My results", newest first |
+| `results_owner_time_idx` | "My results", newest or oldest first |
+| `password_reset_tokens_user_idx` | At most one reset e-mail per minute per account |
 | `results_shared_idx` (partial) | Registry search over shared results only |
 | `results_model_version_idx`, `provenance_dataset_version_idx` | All results of a model version or of a dataset version (export checks) |
 | `result_parameters_param_idx` | Search by parameter value (US-5.2) |
@@ -161,6 +164,8 @@ with three or four distinct values would not be used.
 - A released migration is never edited. A change is a new file, so the Git history of `migrations/` is the
   history of the database structure.
 - Reference data are part of the structure (migration `0005`); test data are not, and live in `test-data/`.
+- Changes after the first release, as new files: `0008` password-reset tokens (and two action types),
+  `0009` the out-of-distribution threshold stored with each result.
 - The `Down` part of `0005` removes the reference data and therefore works only while the data tables are empty.
 
 ## Test data

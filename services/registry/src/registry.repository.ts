@@ -17,9 +17,9 @@ export class RegistryRepository {
       const existing = await tx.query('SELECT result_id FROM registry.results WHERE job_id = $1', [dto.jobId]);
       if (existing.length) return existing[0].result_id as string;
       const [r] = await tx.query(
-        `INSERT INTO registry.results (job_id, owner_user_id, model_version_id, is_in_distribution, ood_score, ood_reason)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING result_id`,
-        [dto.jobId, dto.ownerUserId, dto.modelVersionId, dto.isInDistribution, dto.oodScore, dto.oodReason ?? null]);
+        `INSERT INTO registry.results (job_id, owner_user_id, model_version_id, is_in_distribution, ood_score, ood_threshold, ood_reason)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING result_id`,
+        [dto.jobId, dto.ownerUserId, dto.modelVersionId, dto.isInDistribution, dto.oodScore, dto.oodThreshold ?? null, dto.oodReason ?? null]);
       for (const p of dto.parameters) {
         await tx.query(
           `INSERT INTO registry.result_parameters (result_id, parameter_id, median, ci68_low, ci68_high, ci95_low, ci95_high)
@@ -46,7 +46,7 @@ export class RegistryRepository {
       const r: any = byId.get(id); const p: any = prov.find((x: any) => x.result_id === id);
       return {
         id, jobId: r.job_id, ownerUserId: r.owner_user_id, modelVersionId: r.model_version_id,
-        isInDistribution: r.is_in_distribution, oodScore: r.ood_score, oodReason: r.ood_reason ?? undefined,
+        isInDistribution: r.is_in_distribution, oodScore: r.ood_score, oodThreshold: r.ood_threshold ?? undefined, oodReason: r.ood_reason ?? undefined,
         visibility: VIS_NAME[r.visibility_id], publicIdentifier: r.public_identifier ?? undefined,
         createdAt: r.created_at, sharedAt: r.shared_at ?? undefined,
         parameters: params.filter((x: any) => x.result_id === id).map((x: any) => ({
@@ -59,17 +59,33 @@ export class RegistryRepository {
     });
   }
 
-  async idsOfOwner(ownerId: string, limit: number, offset: number): Promise<{ total: number; ids: string[] }> {
-    const [{ total }] = await this.db.query('SELECT count(*)::int AS total FROM registry.results WHERE owner_user_id = $1', [ownerId]);
+  /** Own results with an optional reliability filter, newest or oldest first (server-side, so counts cover all results). */
+  async idsOfOwner(ownerId: string, f: { inDistribution?: boolean; order: 'newest' | 'oldest'; limit: number; offset: number }) {
+    const args: unknown[] = [ownerId]; let where = 'owner_user_id = $1';
+    if (f.inDistribution !== undefined) { args.push(f.inDistribution); where += ` AND is_in_distribution = $${args.length}`; }
+    const [{ total }] = await this.db.query(`SELECT count(*)::int AS total FROM registry.results WHERE ${where}`, args);
+    const dir = f.order === 'oldest' ? 'ASC' : 'DESC';
     const rows = await this.db.query(
-      'SELECT result_id FROM registry.results WHERE owner_user_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3', [ownerId, limit, offset]);
-    return { total, ids: rows.map((r: any) => r.result_id) };
+      `SELECT result_id FROM registry.results WHERE ${where} ORDER BY created_at ${dir}, result_id LIMIT ${f.limit} OFFSET ${f.offset}`, args);
+    return { total, ids: rows.map((r: any) => r.result_id as string) };
+  }
+
+  async visibilityOfJob(jobId: string): Promise<string | undefined> {
+    const rows = await this.db.query('SELECT visibility_id FROM registry.results WHERE job_id = $1', [jobId]);
+    return rows[0] ? VIS_NAME[rows[0].visibility_id] : undefined;
   }
 
   /** Search over shared and public results only (US-5.2). */
-  async searchShared(f: { modelVersionId?: string; inDistribution?: boolean; parameterId?: number; min?: number; max?: number; limit: number; offset: number }) {
+  async searchShared(f: { q?: string; modelVersionId?: string; inDistribution?: boolean; parameterId?: number; min?: number; max?: number; limit: number; offset: number }) {
     const where = ['r.visibility_id > 1']; const args: unknown[] = [];
     const add = (sql: string, v: unknown) => { args.push(v); where.push(sql.replace('?', `$${args.length}`)); };
+    if (f.q) {
+      // Prefix search: result ID, public identifier or checksum of the input spectrum (UX spec S2 step 1).
+      args.push(`${f.q.trim().toLowerCase().replace(/[%_\\]/g, '')}%`);
+      const n = `$${args.length}`;
+      where.push(`(r.result_id::text LIKE ${n} OR lower(r.public_identifier) LIKE ${n}
+        OR EXISTS (SELECT 1 FROM registry.provenance_records v WHERE v.result_id = r.result_id AND v.spectrum_sha256 LIKE ${n}))`);
+    }
     if (f.modelVersionId) add('r.model_version_id = ?', f.modelVersionId);
     if (f.inDistribution !== undefined) add('r.is_in_distribution = ?', f.inDistribution);
     if (f.parameterId !== undefined) {

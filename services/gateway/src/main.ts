@@ -10,16 +10,27 @@ const routes: Record<string, string> = {
   retrieval: required('RETRIEVAL_URL'),
   registry: required('REGISTRY_URL'),
 };
-/** Paths that need no token: sign-in, registration, public result pages and the API descriptions. */
-const PUBLIC = [/^\/api\/identity\/auth\//, /^\/api\/registry\/public\//, /^\/api\/[a-z]+\/(docs|openapi\.json)/];
+/** Paths that need no token: sign-in, registration, public result pages, the parameter list, single model versions and the API descriptions. */
+const PUBLIC = [/^\/api\/identity\/auth\//, /^\/api\/registry\/public\//, /^\/api\/catalog\/parameters(\?|$)/, /^\/api\/catalog\/model-versions\/[0-9a-f-]{36}$/i, /^\/api\/[a-z]+\/(docs|openapi\.json)/];
 const limiter = new RateLimiter(Number(process.env.RATE_LIMIT_PER_MINUTE ?? 120), Number(process.env.RATE_LIMIT_BURST ?? 30));
 setInterval(() => limiter.sweep(), 60_000).unref();
 
 const app = express();
+// Behind the web container (nginx) every request comes from nginx; TRUST_PROXY lets req.ip use X-Forwarded-For,
+// so the rate limit for requests without a token is per client, not shared (docker-compose sets it to "uniquelocal").
+if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY);
 app.disable('x-powered-by');
 
+/** Names of the statuses the gateway itself answers with; the same names the services use (HttpStatus of NestJS). */
+const STATUS_NAME: Record<number, string> = {
+  401: 'UNAUTHORIZED',
+  404: 'NOT_FOUND',
+  429: 'TOO_MANY_REQUESTS',
+  503: 'SERVICE_UNAVAILABLE',
+};
+/** Same error format as the services (common/src/errors.ts), so a client handles every error in one way. */
 const error = (res: Response, status: number, message: string) =>
-  res.status(status).json({ statusCode: status, message, correlationId: res.getHeader(CORRELATION_HEADER) });
+  res.status(status).json({ statusCode: status, error: STATUS_NAME[status] ?? 'ERROR', message, correlationId: res.getHeader(CORRELATION_HEADER) });
 
 // 1. Correlation ID: created here if the client sent none, passed to every service, returned to the client.
 app.use((req: Request, res: Response, next: NextFunction) => {

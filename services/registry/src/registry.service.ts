@@ -1,7 +1,7 @@
-import { ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { AuthUser } from '@exo/common';
 import { CatalogClient, ModelVersionTerms } from './clients';
-import { CreateExportDto, CreateResultDto, ExportDto, RegistrySearchDto, ResultDto, ResultPageDto } from './dto';
+import { CreateExportDto, CreateResultDto, ExportDto, MyResultsQueryDto, RegistrySearchDto, ResultDto, ResultPageDto, VisibilityDto } from './dto';
 import { ExportMeta, toCsv, toJson } from './export-format';
 import { RegistryRepository } from './registry.repository';
 
@@ -15,8 +15,8 @@ export class RegistryService {
     return { id: await this.repo.create(dto) };
   }
 
-  async mine(user: AuthUser, limit = 20, offset = 0): Promise<ResultPageDto> {
-    const { total, ids } = await this.repo.idsOfOwner(user.userId, limit, offset);
+  async mine(user: AuthUser, q: MyResultsQueryDto): Promise<ResultPageDto> {
+    const { total, ids } = await this.repo.idsOfOwner(user.userId, q);
     return { total, items: (await this.repo.load(ids)).map(strip) };
   }
 
@@ -30,7 +30,14 @@ export class RegistryService {
   async getPublic(publicIdentifier: string): Promise<ResultDto> {
     const id = await this.repo.idByPublicIdentifier(publicIdentifier);
     if (!id) throw new NotFoundException('No public result with this identifier');
-    return strip((await this.repo.load([id]))[0]);
+    return stripPublic((await this.repo.load([id]))[0]);
+  }
+
+  /** Internal: lets the retrieval service decide whether a curator may see the input spectrum of a result. */
+  async visibilityOfJob(jobId: string): Promise<VisibilityDto> {
+    const visibility = await this.repo.visibilityOfJob(jobId);
+    if (!visibility) throw new NotFoundException('No result for this job');
+    return { visibility };
   }
 
   /** Sharing cannot be undone: from now on the database freezes the result (trigger results_protect_shared). */
@@ -54,9 +61,10 @@ export class RegistryService {
   async export(user: AuthUser, dto: CreateExportDto): Promise<ExportDto> {
     const ids = [...new Set(dto.resultIds)];
     const results = await this.repo.load(ids);
-    if (results.length !== ids.length) throw new NotFoundException('One or more results do not exist');
-    const notShared = results.filter((r) => r.visibility === 'private');
-    if (notShared.length) throw new ForbiddenException(`Only shared results can be exported: ${notShared.map((r) => r.id).join(', ')}`);
+    // Unknown and private IDs get one and the same answer, so a curator cannot learn that a private result exists.
+    if (results.length !== ids.length || results.some((r) => r.visibility === 'private')) {
+      throw new NotFoundException('Some of the selected results do not exist or are not shared.');
+    }
 
     const versions = new Map<string, ModelVersionTerms>();
     try {
@@ -74,7 +82,7 @@ export class RegistryService {
     if (!included.length) return { id: exportId, included: [], refused };
 
     const meta = new Map<string, ExportMeta>([...versions].map(([id, v]) => [id, {
-      model: v.model, version: v.version, dataset: v.trainedOn.name, licence: v.trainedOn.licence.code,
+      model: v.model, version: v.version, dataset: v.trainedOn.name, licence: v.trainedOn.licence.code, calibrationPassed: v.calibrationPassed,
       parameterCodes: new Map(v.parameters.map((p) => [p.id, p.code])),
     }]));
     const items = included.map(strip);
@@ -84,8 +92,15 @@ export class RegistryService {
   }
 }
 
-/** The owner's user ID is not part of the public answer. */
+/** The owner's user ID is not part of any answer of the public API. */
 function strip(r: ResultDto & { ownerUserId?: string }): ResultDto {
   const { ownerUserId, ...rest } = r;
   return rest;
+}
+
+/** Public result pages are read without an account: the provenance keeps the service, not the user ID. */
+function stripPublic(r: ResultDto & { ownerUserId?: string }): ResultDto {
+  const rest = strip(r);
+  const { agentUserId, ...provenance } = rest.provenance;
+  return { ...rest, provenance: provenance as ResultDto['provenance'] };
 }

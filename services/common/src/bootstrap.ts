@@ -36,9 +36,22 @@ export async function startService(module: Type<unknown>, service: string, title
   app.useGlobalFilters(new AllExceptionsFilter(logger));
   app.enableShutdownHooks();
 
+  // The services are reached through the gateway at /api/<service>; with this server "Try it out" in the Swagger UI
+  // at /api/<service>/docs sends requests to the right path.
   const config = new DocumentBuilder().setTitle(title).setDescription(description).setVersion('1.0.0')
+    .addServer(`/api/${service}`, 'Through the API gateway')
     .addBearerAuth().addApiKey({ type: 'apiKey', in: 'header', name: 'x-internal-token' }, 'internal').build();
   const document = SwaggerModule.createDocument(app, config);
+  // Endpoints marked @Public() need no token: their operations get an empty security list instead of the bearer
+  // scheme of their controller, so the description matches what the gateway and the guard do.
+  for (const item of Object.values(document.paths)) {
+    for (const op of Object.values(item) as { security?: unknown[]; 'x-public'?: boolean }[]) {
+      if (op && typeof op === 'object' && op['x-public']) {
+        op.security = [];
+        delete op['x-public'];
+      }
+    }
+  }
   SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: 'openapi.json' });
   if (process.env.OPENAPI_OUT) writeFileSync(process.env.OPENAPI_OUT, JSON.stringify(document, null, 2));
 

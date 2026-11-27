@@ -8,12 +8,12 @@ const r: any = {
   provenance: { spectrumSha256: 'a'.repeat(64), modelArtifactSha256: 'b'.repeat(64), datasetVersionId: 'dv', softwareVersion: 's',
     activityStartedAt: 't0', activityEndedAt: 't1', agentUserId: 'u', agentService: 'retrieval-service' },
 };
-const meta = new Map([['mv', { model: 'surrogate', version: '0.1.0', dataset: 'ABC, "test"', licence: 'CC-BY-4.0', parameterCodes: new Map([[1, 'temperature']]) }]]);
+const meta = new Map([['mv', { model: 'surrogate', version: '0.1.0', dataset: 'ABC, "test"', licence: 'CC-BY-4.0', calibrationPassed: true, parameterCodes: new Map([[1, 'temperature']]) }]]);
 
 test('CSV has a header, one row per parameter and quotes cells with commas', () => {
   const lines = toCsv([r], meta).trim().split('\n');
   assert.equal(lines.length, 2);
-  assert.match(lines[1], /^r1,,temperature,1250,1160,1340,1080,1430,true,model-derived \(neural surrogate\),surrogate 0\.1\.0,"ABC, ""test""",/);
+  assert.match(lines[1], /^r1,,temperature,1250,1160,1340,1080,1430,true,model-derived \(neural surrogate\),surrogate 0\.1\.0,passed,"ABC, ""test""",/);
 });
 
 test('JSON keeps the provenance as entity, activity and agent', () => {
@@ -21,4 +21,10 @@ test('JSON keeps the provenance as entity, activity and agent', () => {
   assert.equal(doc.method, 'model-derived (neural surrogate)');
   assert.deepEqual(Object.keys(doc.provenance), ['entity', 'activity', 'agent']);
   assert.deepEqual(doc.parameters[0].ci95, [1080, 1430]);
+});
+
+test('CSV writes times in ISO 8601 (UTC), not in the server locale', () => {
+  const dated = { ...r, provenance: { ...r.provenance, activityEndedAt: new Date('2026-11-24T17:08:29.587Z') } };
+  const row = toCsv([dated], meta).trim().split('\n')[1];
+  assert.ok(row.endsWith(',2026-11-24T17:08:29.587Z'), row);
 });

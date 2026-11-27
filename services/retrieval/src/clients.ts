@@ -36,4 +36,11 @@ export class Dependencies {
       method: 'POST', body, timeoutMs: 3000, retries: 2, headers: { 'x-internal-token': required('INTERNAL_TOKEN') },
     });
   }
+
+  /** Visibility of the result of a job (registry is the system of record for sharing). */
+  resultVisibility(jobId: string): Promise<{ visibility: string }> {
+    return this.registry.call<{ visibility: string }>(`/internal/results/by-job/${jobId}/visibility`, {
+      timeoutMs: 2000, retries: 1, headers: { 'x-internal-token': required('INTERNAL_TOKEN') },
+    });
+  }
 }

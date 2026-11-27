@@ -20,7 +20,7 @@ TRUNCATE registry.export_items, registry.exports, registry.provenance_records,
          catalog.model_version_parameters, catalog.model_versions, catalog.models,
          catalog.parameters, catalog.split_instances, catalog.dataset_splits,
          catalog.dataset_versions, catalog.datasets,
-         identity.action_log, identity.deletion_requests, identity.user_roles, identity.users;
+         identity.password_reset_tokens, identity.action_log, identity.deletion_requests, identity.user_roles, identity.users;
 ALTER TABLE registry.results ENABLE TRIGGER results_protect_shared;
 ALTER TABLE registry.result_parameters ENABLE TRIGGER result_parameters_protect_shared;
 ALTER TABLE registry.provenance_records ENABLE TRIGGER provenance_protect_shared;
@@ -188,9 +188,9 @@ FROM (SELECT spectrum_id, row_number() OVER (ORDER BY original_filename) AS n
 -- ---------------------------------------------------------------- registry
 -- Results of the two single jobs + the 180 succeeded batch jobs (every 9th is flagged).
 INSERT INTO registry.results (result_id, job_id, owner_user_id, model_version_id,
-                              is_in_distribution, ood_score, ood_reason, created_at)
+                              is_in_distribution, ood_score, ood_threshold, ood_reason, created_at)
 SELECT gen_random_uuid(), j.job_id, s.owner_user_id, j.model_version_id,
-       NOT flagged, CASE WHEN flagged THEN 9.4 ELSE 1.1 END,
+       NOT flagged, CASE WHEN flagged THEN 9.4 ELSE 1.1 END, 3.0,
        CASE WHEN flagged THEN 'Noise level outside the training range' END,
        j.finished_at
 FROM retrieval.jobs AS j

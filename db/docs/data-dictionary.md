@@ -41,7 +41,7 @@ Privileges: `identity_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Reference table: kinds of user actions that are logged.
 
-Rows in the test data: 6.
+Rows in the test data: 8.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -81,6 +81,36 @@ Constraints:
 Indexes (besides those of the keys):
 
 - `deletion_requests_open_uq`: `btree (user_id) WHERE (completed_at IS NULL)` (unique)
+
+Privileges: `identity_rw`: DELETE, INSERT, SELECT, UPDATE.
+
+### Table `identity.password_reset_tokens`
+
+One-time tokens for resetting a forgotten password; valid for at most one hour, usable once.
+
+Rows in the test data: 0.
+
+| Column | Type | Null | Default | Key | Description |
+|---|---|---|---|---|---|
+| `token_id` | uuid | no | gen_random_uuid() | PK | Token record identifier. |
+| `user_id` | uuid | no |  | FK | Account whose password may be reset. |
+| `token_sha256` | text | no |  | UQ | SHA-256 of the token sent by e-mail; the token itself is never stored. |
+| `created_at` | timestamp with time zone | no | now() |  | When the reset was requested. |
+| `expires_at` | timestamp with time zone | no | (now() + '00:30:00'::interval) |  | After this time the token is refused (default 30 minutes, at most 1 hour). |
+| `used_at` | timestamp with time zone | yes |  |  | When the token was used; a used token is refused. |
+
+Constraints:
+
+- `password_reset_tokens_pkey`: `PRIMARY KEY (token_id)`
+- `password_reset_tokens_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES identity.users(user_id) ON DELETE CASCADE`
+- `password_reset_tokens_token_sha256_key`: `UNIQUE (token_sha256)`
+- `password_reset_tokens_check`: `CHECK (((expires_at > created_at) AND ((expires_at - created_at) <= '01:00:00'::interval)))`
+- `password_reset_tokens_check1`: `CHECK (((used_at IS NULL) OR (used_at >= created_at)))`
+- `password_reset_tokens_token_sha256_check`: `CHECK ((token_sha256 ~ '^[0-9a-f]{64}$'::text))`
+
+Indexes (besides those of the keys):
+
+- `password_reset_tokens_user_idx`: `btree (user_id, created_at DESC)`
 
 Privileges: `identity_rw`: DELETE, INSERT, SELECT, UPDATE.
 
@@ -181,7 +211,7 @@ Privileges: `app_read`: SELECT; `identity_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 ### Functions and procedures of `identity`
 
-- procedure `identity.anonymize_user(IN p_user_id uuid)`: Erases the personal data of an account and closes its deletion request.
+- procedure `identity.anonymize_user(IN p_user_id uuid)`: Erases the personal data of an account, removes its reset tokens and closes its deletion request.
 - function `identity.purge_action_log()`: Deletes action-log entries older than 12 months; returns how many were deleted.
 - function `identity.touch_updated_at()`
 
@@ -824,6 +854,7 @@ Rows in the test data: 182.
 | `public_identifier` | text | yes |  | UQ | Stable public identifier (US-5.3); required for public results. |
 | `created_at` | timestamp with time zone | no | now() |  | When the result was stored. |
 | `shared_at` | timestamp with time zone | yes |  |  | When the owner shared it; NULL exactly when the result is private. |
+| `ood_threshold` | double precision | yes |  |  | Threshold of the out-of-distribution score used for this run; the result is flagged when ood_score is above it. NULL for results stored before this column existed. |
 
 Constraints:
 
@@ -835,6 +866,7 @@ Constraints:
 - `results_check1`: `CHECK (((visibility_id = 1) = (shared_at IS NULL)))`
 - `results_check2`: `CHECK (((visibility_id <> 3) OR (public_identifier IS NOT NULL)))`
 - `results_ood_score_check`: `CHECK ((ood_score >= (0)::double precision))`
+- `results_ood_threshold_check`: `CHECK ((ood_threshold > (0)::double precision))`
 - `results_public_identifier_check`: `CHECK ((public_identifier ~ '^[a-z0-9][a-z0-9.-]{5,60}$'::text))`
 
 Indexes (besides those of the keys):
