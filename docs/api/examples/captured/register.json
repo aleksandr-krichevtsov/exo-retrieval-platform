@@ -1,0 +1,90 @@
+[
+  {
+    "name": "created",
+    "summary": "A new account (role researcher)",
+    "request": {
+      "method": "POST",
+      "path": "/api/identity/auth/register",
+      "headers": {},
+      "body": {
+        "email": "example.20261127050350@example.org",
+        "fullName": "Example Researcher",
+        "password": "Correct-horse-7"
+      }
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "5a57b282-9d96-4eef-a65d-2767920aa25c"
+      },
+      "body": {
+        "id": "cdeed9b9-9ccb-458f-b673-ea150f9dc567",
+        "email": "example.20261127050350@example.org",
+        "fullName": "Example Researcher",
+        "roles": [
+          "researcher"
+        ],
+        "createdAt": "2026-11-27T05:03:51.211Z"
+      }
+    }
+  },
+  {
+    "name": "exists",
+    "summary": "The e-mail is already used",
+    "request": {
+      "method": "POST",
+      "path": "/api/identity/auth/register",
+      "headers": {},
+      "body": {
+        "email": "tom.novak@example.org",
+        "fullName": "Tom Novak",
+        "password": "Correct-horse-7"
+      }
+    },
+    "response": {
+      "status": 409,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "17676ce6-ddb5-47e7-beb1-e1e42accca7c"
+      },
+      "body": {
+        "statusCode": 409,
+        "error": "CONFLICT",
+        "message": "An account with this e-mail already exists",
+        "correlationId": "17676ce6-ddb5-47e7-beb1-e1e42accca7c"
+      }
+    }
+  },
+  {
+    "name": "invalid",
+    "summary": "Fields break the rules; every problem is listed",
+    "request": {
+      "method": "POST",
+      "path": "/api/identity/auth/register",
+      "headers": {},
+      "body": {
+        "email": "tom.novak",
+        "fullName": "Tom Novak",
+        "password": "short"
+      }
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "54affd86-43d9-478f-9693-a65ff146d511"
+      },
+      "body": {
+        "statusCode": 400,
+        "error": "BAD_REQUEST",
+        "message": [
+          "Enter a valid e-mail address",
+          "Use at least one letter and one digit",
+          "Use at least 10 characters"
+        ],
+        "correlationId": "54affd86-43d9-478f-9693-a65ff146d511"
+      }
+    }
+  }
+]

@@ -1,0 +1,90 @@
+[
+  {
+    "name": "ok",
+    "summary": "A private result of the owner",
+    "request": {
+      "method": "GET",
+      "path": "/api/registry/results/e397ba15-e46e-48e6-88af-610e815feaaa",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "1c422251-a357-485a-a79e-3060925ca29f"
+      },
+      "body": {
+        "id": "e397ba15-e46e-48e6-88af-610e815feaaa",
+        "jobId": "a09d599f-1048-4e4e-8ab9-a84c1d35325d",
+        "modelVersionId": "00000000-0000-4000-8000-000000000211",
+        "isInDistribution": true,
+        "oodScore": 0.8,
+        "oodThreshold": 3,
+        "visibility": "private",
+        "createdAt": "2026-11-27T05:04:08.683Z",
+        "parameters": [
+          {
+            "parameterId": 1,
+            "median": 1199.1,
+            "ci68Low": 1109.1,
+            "ci68High": 1289.1,
+            "ci95Low": 1019.1,
+            "ci95High": 1379.1
+          },
+          {
+            "parameterId": 2,
+            "median": -3.676,
+            "ci68Low": -4.076,
+            "ci68High": -3.276,
+            "ci95Low": -4.476,
+            "ci95High": -2.876
+          },
+          {
+            "parameterId": 3,
+            "median": -5.972,
+            "ci68Low": -6.772,
+            "ci68High": -5.172,
+            "ci95Low": -7.572,
+            "ci95High": -4.372
+          }
+        ],
+        "provenance": {
+          "spectrumSha256": "ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf",
+          "modelArtifactSha256": "4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603",
+          "datasetVersionId": "00000000-0000-4000-8000-000000000111",
+          "softwareVersion": "stub-0.1.0",
+          "activityStartedAt": "2026-11-27T05:04:08.645Z",
+          "activityEndedAt": "2026-11-27T05:04:08.660Z",
+          "agentUserId": "00000000-0000-4000-8000-000000000001",
+          "agentService": "retrieval-service"
+        }
+      }
+    }
+  },
+  {
+    "name": "unknown",
+    "summary": "No such result (or not visible to you)",
+    "request": {
+      "method": "GET",
+      "path": "/api/registry/results/00000000-0000-4000-8000-000000000000",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "014ec243-c17a-4feb-8be2-5028845fc78c"
+      },
+      "body": {
+        "statusCode": 404,
+        "error": "NOT_FOUND",
+        "message": "No such result",
+        "correlationId": "014ec243-c17a-4feb-8be2-5028845fc78c"
+      }
+    }
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "RefusedItemDto.schema.json",
+  "title": "RefusedItemDto",
+  "type": "object",
+  "properties": {
+    "resultId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Result that was not exported."
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why, in words."
+    }
+  },
+  "required": [
+    "resultId",
+    "reason"
+  ]
+}

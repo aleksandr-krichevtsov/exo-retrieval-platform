@@ -1,0 +1,70 @@
+[
+  {
+    "name": "ok",
+    "summary": "The input spectrum of the job",
+    "request": {
+      "method": "GET",
+      "path": "/api/retrieval/jobs/a09d599f-1048-4e4e-8ab9-a84c1d35325d/spectrum",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "755fbf86-540b-4c2d-a255-0bd064c57619"
+      },
+      "body": {
+        "id": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "fileName": "example-20261127050350.csv",
+        "checksumSha256": "ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf",
+        "grid": "demo-8",
+        "bins": 8,
+        "uploadedAt": "2026-11-27T05:04:05.525Z",
+        "points": [
+          {
+            "wavelengthUm": 1,
+            "depth": 0.014500121577,
+            "depthErr": 0.00004
+          },
+          {
+            "wavelengthUm": 1.9,
+            "depth": 0.014501121577,
+            "depthErr": 0.00004
+          },
+          {
+            "wavelengthUm": 2.8,
+            "depth": 0.014502121577,
+            "depthErr": 0.00004
+          },
+          {
+            "wavelengthUm": 3.7,
+            "depth": 0.014500121577,
+            "depthErr": 0.00004
+          },
+          {
+            "wavelengthUm": 4.6,
+            "depth": 0.014501121577,
+            "depthErr": 0.00004
+          },
+          {
+            "wavelengthUm": 5.5,
+            "depth": 0.014502121577,
+            "depthErr": 0.00004
+          },
+          {
+            "wavelengthUm": 6.4,
+            "depth": 0.014500121577,
+            "depthErr": 0.00004
+          },
+          {
+            "wavelengthUm": 7.3,
+            "depth": 0.014501121577,
+            "depthErr": 0.00004
+          }
+        ]
+      }
+    }
+  }
+]

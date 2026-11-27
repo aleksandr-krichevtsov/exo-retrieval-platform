@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ProvenanceDto.schema.json",
+  "title": "ProvenanceDto",
+  "type": "object",
+  "properties": {
+    "spectrumSha256": {
+      "type": "string",
+      "description": "SHA-256 of the input spectrum file."
+    },
+    "modelArtifactSha256": {
+      "type": "string",
+      "description": "SHA-256 of the model file used."
+    },
+    "datasetVersionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Training dataset version of the model."
+    },
+    "softwareVersion": {
+      "type": "string",
+      "description": "Version of the inference software; `stub-…` marks placeholder values of the inference stub."
+    },
+    "activityStartedAt": {
+      "type": "string",
+      "description": "Start of the run (ISO 8601, UTC)."
+    },
+    "activityEndedAt": {
+      "type": "string",
+      "description": "End of the run (ISO 8601, UTC)."
+    },
+    "agentUserId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "User who started the run; omitted on public result pages"
+    },
+    "agentService": {
+      "type": "string",
+      "description": "Service that ran the retrieval."
+    }
+  },
+  "required": [
+    "spectrumSha256",
+    "modelArtifactSha256",
+    "datasetVersionId",
+    "softwareVersion",
+    "activityStartedAt",
+    "activityEndedAt",
+    "agentService"
+  ]
+}

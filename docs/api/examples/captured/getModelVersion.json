@@ -1,0 +1,109 @@
+[
+  {
+    "name": "ok",
+    "summary": "One model version (no token needed)",
+    "request": {
+      "method": "GET",
+      "path": "/api/catalog/model-versions/00000000-0000-4000-8000-000000000211",
+      "headers": {}
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "31dd9538-1c36-46f7-9059-6102eb672d8d"
+      },
+      "body": {
+        "id": "00000000-0000-4000-8000-000000000211",
+        "model": "surrogate",
+        "stage": 2,
+        "version": "0.1.0",
+        "status": "active",
+        "calibrationPassed": true,
+        "artifactSha256": "4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603",
+        "trainedOn": {
+          "id": "00000000-0000-4000-8000-000000000101",
+          "code": "abc",
+          "name": "Atmospheric Big Challenge (ABC) database",
+          "sourceUrl": "https://doi.org/10.5281/zenodo.6770103",
+          "licence": {
+            "code": "CC-BY-4.0",
+            "name": "Creative Commons Attribution 4.0 International",
+            "url": "https://creativecommons.org/licenses/by/4.0/",
+            "commercialUseAllowed": true
+          },
+          "redistributionAllowed": true,
+          "derivedExportAllowed": true
+        },
+        "trainedOnDatasetVersionId": "00000000-0000-4000-8000-000000000111",
+        "trainedOnDatasetVersionLabel": "test-1",
+        "parameters": [
+          {
+            "id": 1,
+            "code": "temperature",
+            "name": "Atmospheric temperature",
+            "unit": "K"
+          },
+          {
+            "id": 2,
+            "code": "log_h2o",
+            "name": "Water abundance",
+            "unit": "log10 mixing ratio"
+          },
+          {
+            "id": 3,
+            "code": "log_co2",
+            "name": "Carbon dioxide abundance",
+            "unit": "log10 mixing ratio"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "unknown",
+    "summary": "No model version with this ID",
+    "request": {
+      "method": "GET",
+      "path": "/api/catalog/model-versions/00000000-0000-4000-8000-000000000000",
+      "headers": {}
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "3907161b-5516-4a44-9912-5a577aa97258"
+      },
+      "body": {
+        "statusCode": 404,
+        "error": "NOT_FOUND",
+        "message": "No model version with this ID",
+        "correlationId": "3907161b-5516-4a44-9912-5a577aa97258"
+      }
+    }
+  },
+  {
+    "name": "malformed",
+    "summary": "The ID is not a UUID (with a token; without one the gateway answers 401)",
+    "request": {
+      "method": "GET",
+      "path": "/api/catalog/model-versions/abc",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "53310fc0-70f6-4bde-b3ae-2d4f6f51339f"
+      },
+      "body": {
+        "statusCode": 400,
+        "error": "BAD_REQUEST",
+        "message": "Validation failed (uuid is expected)",
+        "correlationId": "53310fc0-70f6-4bde-b3ae-2d4f6f51339f"
+      }
+    }
+  }
+]

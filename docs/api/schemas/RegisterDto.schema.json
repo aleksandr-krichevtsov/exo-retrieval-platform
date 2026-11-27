@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "RegisterDto.schema.json",
+  "title": "RegisterDto",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "example": "tom.novak@example.org",
+      "description": "E-mail address; used to sign in. Letter case does not matter: one account per address."
+    },
+    "fullName": {
+      "type": "string",
+      "example": "Tom Novak",
+      "description": "Name shown in the interface and on exports."
+    },
+    "password": {
+      "type": "string",
+      "example": "Correct-horse-7",
+      "description": "At least 10 characters, with a letter and a digit"
+    }
+  },
+  "required": [
+    "email",
+    "fullName",
+    "password"
+  ]
+}

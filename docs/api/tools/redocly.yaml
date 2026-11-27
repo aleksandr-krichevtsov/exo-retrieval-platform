@@ -1,0 +1,21 @@
+# Redocly CLI configuration: lint rules for reference/openapi.yaml and settings of the HTML reference.
+extends:
+  - recommended-strict
+rules:
+  # The platform is not deployed: the servers are the local stack and the local mock server (docs/api/README.md).
+  no-server-example.com: off
+  # The project has no licence file yet (root README); the rule stays off until one is chosen.
+  info-license: off
+  info-license-strict: off
+  # Health endpoints answer 200/503 only; they have no 4xx case.
+  operation-4xx-response:
+    severity: error
+  # Example values must match their schemas.
+  no-invalid-media-type-examples:
+    severity: error
+    allowAdditionalProperties: false
+openapi:
+  hideDownloadButtons: false
+  expandResponses: '200,201'
+  jsonSamplesExpandLevel: 3
+  sortTagsAlphabetically: false

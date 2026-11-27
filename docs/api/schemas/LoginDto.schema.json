@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "LoginDto.schema.json",
+  "title": "LoginDto",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "example": "tom.novak@example.org",
+      "description": "E-mail address of the account."
+    },
+    "password": {
+      "type": "string",
+      "description": "Password of the account."
+    }
+  },
+  "required": [
+    "email",
+    "password"
+  ]
+}

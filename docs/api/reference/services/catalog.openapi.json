@@ -3,7 +3,8 @@
   "paths": {
     "/datasets": {
       "get": {
-        "operationId": "CatalogController_datasets",
+        "description": "Datasets the models are trained on, with their licences and the terms that decide whether derived results may be exported.",
+        "operationId": "listDatasets",
         "parameters": [],
         "responses": {
           "200": {
@@ -25,6 +26,7 @@
             "bearer": []
           }
         ],
+        "summary": "List datasets",
         "tags": [
           "catalog"
         ]
@@ -32,7 +34,8 @@
     },
     "/parameters": {
       "get": {
-        "operationId": "CatalogController_parameters",
+        "description": "Parameters a model can retrieve, with units. Public: the public result page needs the names.",
+        "operationId": "listParameters",
         "parameters": [],
         "responses": {
           "200": {
@@ -49,11 +52,8 @@
             }
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
+        "summary": "List atmospheric parameters",
         "tags": [
           "catalog"
         ]
@@ -61,13 +61,14 @@
     },
     "/model-versions": {
       "get": {
-        "operationId": "CatalogController_modelVersions",
+        "description": "All model versions, or with `usable=true` only those that may be used for a retrieval: active, calibration report passed, atmospheric retrieval model (stage 2).",
+        "operationId": "listModelVersions",
         "parameters": [
           {
             "name": "usable",
             "required": false,
             "in": "query",
-            "description": "true: only versions that may be used for retrieval",
+            "description": "true: only versions that may be used for a retrieval: active, calibration report passed, atmospheric retrieval model (stage 2)",
             "schema": {
               "type": "boolean"
             }
@@ -93,6 +94,7 @@
             "bearer": []
           }
         ],
+        "summary": "List model versions",
         "tags": [
           "catalog"
         ]
@@ -100,13 +102,16 @@
     },
     "/model-versions/{id}": {
       "get": {
-        "operationId": "CatalogController_modelVersion",
+        "description": "One model version with its training data and parameters. Public: a public result page shows the method behind the values.",
+        "operationId": "getModelVersion",
         "parameters": [
           {
             "name": "id",
             "required": true,
             "in": "path",
+            "description": "Model version ID",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -126,11 +131,8 @@
             "description": "No model version with this ID"
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
+        "security": [],
+        "summary": "Get a model version",
         "tags": [
           "catalog"
         ]
@@ -144,7 +146,12 @@
     "contact": {}
   },
   "tags": [],
-  "servers": [],
+  "servers": [
+    {
+      "url": "/api/catalog",
+      "description": "Through the API gateway"
+    }
+  ],
   "components": {
     "securitySchemes": {
       "bearer": {
@@ -164,16 +171,20 @@
         "properties": {
           "code": {
             "type": "string",
-            "example": "CC-BY-4.0"
+            "example": "CC-BY-4.0",
+            "description": "SPDX-style licence code."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Full name of the licence."
           },
           "url": {
-            "type": "string"
+            "type": "string",
+            "description": "Link to the licence text."
           },
           "commercialUseAllowed": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the licence allows commercial use."
           }
         },
         "required": [
@@ -188,30 +199,41 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Dataset ID."
           },
           "code": {
             "type": "string",
-            "example": "abc"
+            "example": "abc",
+            "description": "Short code of the dataset."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Name of the dataset."
           },
           "sourceUrl": {
-            "type": "string"
+            "type": "string",
+            "description": "Where the dataset is published."
           },
           "licence": {
-            "$ref": "#/components/schemas/LicenceDto"
+            "description": "Licence of the dataset.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenceDto"
+              }
+            ]
           },
           "redistributionAllowed": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the data themselves may be redistributed."
           },
           "derivedExportAllowed": {
             "type": "boolean",
             "description": "Whether results derived from this dataset may be exported (US-1.3)"
           },
           "termsNote": {
-            "type": "string"
+            "type": "string",
+            "description": "Extra terms of use, in words."
           }
         },
         "required": [
@@ -228,18 +250,22 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "number"
+            "type": "number",
+            "description": "Parameter ID; referenced by `parameterId` in results."
           },
           "code": {
             "type": "string",
-            "example": "temperature"
+            "example": "temperature",
+            "description": "Short code of the parameter."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Name of the parameter for people."
           },
           "unit": {
             "type": "string",
-            "example": "K"
+            "example": "K",
+            "description": "Unit of the values (for abundances: log10 of the mixing ratio)."
           }
         },
         "required": [
@@ -254,11 +280,13 @@
         "properties": {
           "id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "Model version ID; send it as `modelVersionId` when creating a job."
           },
           "model": {
             "type": "string",
-            "example": "surrogate"
+            "example": "surrogate",
+            "description": "Name of the model."
           },
           "stage": {
             "type": "number",
@@ -267,7 +295,8 @@
           },
           "version": {
             "type": "string",
-            "example": "0.1.0"
+            "example": "0.1.0",
+            "description": "Version of the model (semantic versioning)."
           },
           "status": {
             "type": "string",
@@ -275,7 +304,8 @@
               "candidate",
               "active",
               "retired"
-            ]
+            ],
+            "description": "candidate = not yet released; active = may be used; retired = kept for old results only."
           },
           "calibrationPassed": {
             "type": "boolean",
@@ -295,9 +325,16 @@
           },
           "trainedOnDatasetVersionId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "ID of the training dataset version."
+          },
+          "trainedOnDatasetVersionLabel": {
+            "type": "string",
+            "example": "test-1",
+            "description": "Label of the training dataset version"
           },
           "parameters": {
+            "description": "Parameters the model retrieves.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ParameterDto"
@@ -314,6 +351,7 @@
           "artifactSha256",
           "trainedOn",
           "trainedOnDatasetVersionId",
+          "trainedOnDatasetVersionLabel",
           "parameters"
         ]
       }

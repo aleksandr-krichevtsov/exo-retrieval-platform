@@ -1,0 +1,24 @@
+[
+  {
+    "name": "blocked",
+    "summary": "Internal endpoints of the services are not reachable from outside",
+    "request": {
+      "method": "GET",
+      "path": "/api/registry/internal/results",
+      "headers": {}
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "9e88c130-e795-46ed-a5f6-e630445b973b"
+      },
+      "body": {
+        "statusCode": 404,
+        "error": "NOT_FOUND",
+        "message": "Not found",
+        "correlationId": "9e88c130-e795-46ed-a5f6-e630445b973b"
+      }
+    }
+  }
+]

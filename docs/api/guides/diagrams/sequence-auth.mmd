@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  participant Client
+  participant GW as Gateway
+  participant ID as identity
+  participant S as Any service
+  Client->>GW: POST /api/identity/auth/login {email, password}
+  GW->>ID: forward (public path, no token needed)
+  ID->>ID: Argon2id check of the password
+  ID-->>Client: 200 {accessToken (JWT HS256, sub = user ID, roles), expiresIn 3600}
+  Client->>GW: GET /api/... with Authorization: Bearer token
+  GW->>GW: verify signature, issuer, expiry
+  alt invalid or expired
+    GW-->>Client: 401
+  else valid
+    GW->>S: forward with the same Authorization header
+    S->>S: verify the token again, then the roles of the endpoint
+    alt role missing
+      S-->>Client: 403 This action needs the role: ...
+    else allowed
+      S-->>Client: 2xx
+    end
+  end
+  Note over Client,ID: after 1 hour the token expires: sign in again (no refresh token)

@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ParameterValueDto.schema.json",
+  "title": "ParameterValueDto",
+  "type": "object",
+  "properties": {
+    "parameterId": {
+      "type": "number",
+      "description": "Parameter ID (`GET /api/catalog/parameters`)."
+    },
+    "median": {
+      "type": "number",
+      "description": "Median of the posterior."
+    },
+    "ci68Low": {
+      "type": "number",
+      "description": "Lower end of the 68 % credible interval."
+    },
+    "ci68High": {
+      "type": "number",
+      "description": "Upper end of the 68 % credible interval."
+    },
+    "ci95Low": {
+      "type": "number",
+      "description": "Lower end of the 95 % credible interval."
+    },
+    "ci95High": {
+      "type": "number",
+      "description": "Upper end of the 95 % credible interval."
+    }
+  },
+  "required": [
+    "parameterId",
+    "median",
+    "ci68Low",
+    "ci68High",
+    "ci95Low",
+    "ci95High"
+  ]
+}

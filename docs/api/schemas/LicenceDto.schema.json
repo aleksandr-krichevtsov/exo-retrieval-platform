@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "LicenceDto.schema.json",
+  "title": "LicenceDto",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "example": "CC-BY-4.0",
+      "description": "SPDX-style licence code."
+    },
+    "name": {
+      "type": "string",
+      "description": "Full name of the licence."
+    },
+    "url": {
+      "type": "string",
+      "description": "Link to the licence text."
+    },
+    "commercialUseAllowed": {
+      "type": "boolean",
+      "description": "Whether the licence allows commercial use."
+    }
+  },
+  "required": [
+    "code",
+    "name",
+    "url",
+    "commercialUseAllowed"
+  ]
+}

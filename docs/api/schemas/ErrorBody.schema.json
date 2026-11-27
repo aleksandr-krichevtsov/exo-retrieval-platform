@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ErrorBody.schema.json",
+  "title": "ErrorBody",
+  "type": "object",
+  "description": "Body of every error answer, from every service and from the gateway. See [Errors](../guides/errors.md).",
+  "required": [
+    "statusCode",
+    "error",
+    "message"
+  ],
+  "properties": {
+    "statusCode": {
+      "type": "integer",
+      "description": "HTTP status code, repeated in the body.",
+      "example": 404
+    },
+    "error": {
+      "type": "string",
+      "description": "Name of the status.",
+      "enum": [
+        "BAD_REQUEST",
+        "UNAUTHORIZED",
+        "FORBIDDEN",
+        "NOT_FOUND",
+        "CONFLICT",
+        "PAYLOAD_TOO_LARGE",
+        "UNPROCESSABLE_ENTITY",
+        "TOO_MANY_REQUESTS",
+        "INTERNAL_SERVER_ERROR",
+        "SERVICE_UNAVAILABLE"
+      ]
+    },
+    "message": {
+      "description": "What went wrong, in words for the user. Validation errors list every problem.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "ID of the request in the logs of every service; quote it when you report a problem."
+    }
+  }
+}

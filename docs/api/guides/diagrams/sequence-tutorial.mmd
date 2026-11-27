@@ -1,0 +1,41 @@
+sequenceDiagram
+  autonumber
+  participant Client
+  participant GW as Gateway
+  participant ID as identity
+  participant RE as retrieval
+  participant CA as catalog
+  participant INF as inference
+  participant RG as registry
+  Client->>GW: POST /api/identity/auth/login
+  GW->>ID: forward (public path)
+  ID-->>Client: 200 accessToken (1 h)
+  Client->>GW: GET /api/catalog/model-versions?usable=true
+  GW->>CA: forward
+  CA-->>Client: 200 usable model versions
+  Client->>GW: POST /api/retrieval/spectra (CSV)
+  GW->>RE: forward
+  RE->>RE: check the file against the grid
+  RE-->>Client: 201 spectrum (or 422 with what to fix)
+  Client->>GW: POST /api/retrieval/jobs
+  GW->>RE: forward
+  RE->>CA: GET /model-versions/{id} (active, calibrated?)
+  RE-->>Client: 201 job queued
+  RE->>INF: POST /infer (in the background)
+  RE->>RG: POST /internal/results (internal token)
+  loop every 1 s until succeeded or failed
+    Client->>GW: GET /api/retrieval/jobs/{id}
+    GW->>RE: forward
+    RE-->>Client: 200 status
+  end
+  Client->>GW: GET /api/registry/results
+  GW->>RG: forward
+  RG-->>Client: 200 page with the result
+  Client->>GW: POST /api/registry/results/{id}/share
+  GW->>RG: forward
+  RG-->>Client: 200 visibility shared (frozen from now on)
+  Note over Client,RG: a curator signs in for the next step
+  Client->>GW: POST /api/registry/exports
+  GW->>RG: forward
+  RG->>CA: terms of the training data of each model version
+  RG-->>Client: 201 included, refused with reasons, file content

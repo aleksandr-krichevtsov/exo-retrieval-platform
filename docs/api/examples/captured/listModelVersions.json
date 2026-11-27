@@ -1,0 +1,93 @@
+[
+  {
+    "name": "usable",
+    "summary": "Only versions that may be used",
+    "request": {
+      "method": "GET",
+      "path": "/api/catalog/model-versions?usable=true",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "fb2b9103-83c4-4313-8917-716898074278"
+      },
+      "body": [
+        {
+          "id": "00000000-0000-4000-8000-000000000211",
+          "model": "surrogate",
+          "stage": 2,
+          "version": "0.1.0",
+          "status": "active",
+          "calibrationPassed": true,
+          "artifactSha256": "4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603",
+          "trainedOn": {
+            "id": "00000000-0000-4000-8000-000000000101",
+            "code": "abc",
+            "name": "Atmospheric Big Challenge (ABC) database",
+            "sourceUrl": "https://doi.org/10.5281/zenodo.6770103",
+            "licence": {
+              "code": "CC-BY-4.0",
+              "name": "Creative Commons Attribution 4.0 International",
+              "url": "https://creativecommons.org/licenses/by/4.0/",
+              "commercialUseAllowed": true
+            },
+            "redistributionAllowed": true,
+            "derivedExportAllowed": true
+          },
+          "trainedOnDatasetVersionId": "00000000-0000-4000-8000-000000000111",
+          "trainedOnDatasetVersionLabel": "test-1",
+          "parameters": [
+            {
+              "id": 1,
+              "code": "temperature",
+              "name": "Atmospheric temperature",
+              "unit": "K"
+            },
+            {
+              "id": 2,
+              "code": "log_h2o",
+              "name": "Water abundance",
+              "unit": "log10 mixing ratio"
+            },
+            {
+              "id": 3,
+              "code": "log_co2",
+              "name": "Carbon dioxide abundance",
+              "unit": "log10 mixing ratio"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "unknown-field",
+    "summary": "A query field that does not exist",
+    "request": {
+      "method": "GET",
+      "path": "/api/catalog/model-versions?status=active",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "ac940c8b-0acf-438e-b9ab-4ed7e0d350c3"
+      },
+      "body": {
+        "statusCode": 400,
+        "error": "BAD_REQUEST",
+        "message": [
+          "property status should not exist"
+        ],
+        "correlationId": "ac940c8b-0acf-438e-b9ab-4ed7e0d350c3"
+      }
+    }
+  }
+]

@@ -1,0 +1,58 @@
+[
+  {
+    "name": "ok",
+    "summary": "The active grid",
+    "request": {
+      "method": "GET",
+      "path": "/api/retrieval/grid",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "247db445-abd8-4c55-91ee-b94f2badaf8f"
+      },
+      "body": {
+        "code": "demo-8",
+        "bins": [
+          {
+            "binIndex": 0,
+            "wavelengthUm": 1
+          },
+          {
+            "binIndex": 1,
+            "wavelengthUm": 1.9
+          },
+          {
+            "binIndex": 2,
+            "wavelengthUm": 2.8
+          },
+          {
+            "binIndex": 3,
+            "wavelengthUm": 3.7
+          },
+          {
+            "binIndex": 4,
+            "wavelengthUm": 4.6
+          },
+          {
+            "binIndex": 5,
+            "wavelengthUm": 5.5
+          },
+          {
+            "binIndex": 6,
+            "wavelengthUm": 6.4
+          },
+          {
+            "binIndex": 7,
+            "wavelengthUm": 7.3
+          }
+        ],
+        "maxFileBytes": 1048576
+      }
+    }
+  }
+]

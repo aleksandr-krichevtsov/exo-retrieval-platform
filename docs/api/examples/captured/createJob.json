@@ -1,0 +1,176 @@
+[
+  {
+    "name": "queued",
+    "summary": "A new job",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/jobs",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "modelVersionId": "00000000-0000-4000-8000-000000000211"
+      }
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "9615a061-b42a-4729-a074-3f446e5c0ab4"
+      },
+      "body": {
+        "id": "a09d599f-1048-4e4e-8ab9-a84c1d35325d",
+        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "modelVersionId": "00000000-0000-4000-8000-000000000211",
+        "status": "queued",
+        "submittedAt": "2026-11-27T05:04:08.637Z"
+      }
+    }
+  },
+  {
+    "name": "repeated",
+    "summary": "The same spectrum and model again: the existing job is returned",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/jobs",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "modelVersionId": "00000000-0000-4000-8000-000000000211"
+      }
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "6c82f48f-ab69-4701-b393-d02274ec505a"
+      },
+      "body": {
+        "id": "a09d599f-1048-4e4e-8ab9-a84c1d35325d",
+        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "modelVersionId": "00000000-0000-4000-8000-000000000211",
+        "status": "succeeded",
+        "submittedAt": "2026-11-27T05:04:08.637Z",
+        "startedAt": "2026-11-27T05:04:08.645Z",
+        "finishedAt": "2026-11-27T05:04:08.696Z"
+      }
+    }
+  },
+  {
+    "name": "not-yours",
+    "summary": "The spectrum does not exist or belongs to someone else",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/jobs",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "spectrumId": "00000000-0000-4000-8000-000000000000",
+        "modelVersionId": "00000000-0000-4000-8000-000000000211"
+      }
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "d83fc9d0-5227-4cff-bba1-0645b76bf7eb"
+      },
+      "body": {
+        "statusCode": 404,
+        "error": "NOT_FOUND",
+        "message": "One or more spectra do not exist or are not yours",
+        "correlationId": "d83fc9d0-5227-4cff-bba1-0645b76bf7eb"
+      }
+    }
+  },
+  {
+    "name": "not-calibrated",
+    "summary": "The model version is not active or has not passed its calibration report",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/jobs",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "modelVersionId": "00000000-0000-4000-8000-000000000212"
+      }
+    },
+    "response": {
+      "status": 422,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "7aa7ddde-b5a3-415b-b588-e2998df14189"
+      },
+      "body": {
+        "statusCode": 422,
+        "error": "UNPROCESSABLE_ENTITY",
+        "message": "This model version has not passed its calibration report and cannot be used.",
+        "correlationId": "7aa7ddde-b5a3-415b-b588-e2998df14189"
+      }
+    }
+  },
+  {
+    "name": "not-retrieval-model",
+    "summary": "The model version is not an atmospheric retrieval model (stage 1)",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/jobs",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "modelVersionId": "00000000-0000-4000-8000-000000000213"
+      }
+    },
+    "response": {
+      "status": 422,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "4a6f7801-0e2d-454e-9a9e-29fb5738fc3d"
+      },
+      "body": {
+        "statusCode": 422,
+        "error": "UNPROCESSABLE_ENTITY",
+        "message": "This model version is not an atmospheric retrieval model and cannot be used here.",
+        "correlationId": "4a6f7801-0e2d-454e-9a9e-29fb5738fc3d"
+      }
+    }
+  },
+  {
+    "name": "invalid",
+    "summary": "A field is not a UUID",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/jobs",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "spectrumId": "abc",
+        "modelVersionId": "00000000-0000-4000-8000-000000000211"
+      }
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "eff7f0c6-b188-4107-bdcc-9f5f6836d2a8"
+      },
+      "body": {
+        "statusCode": 400,
+        "error": "BAD_REQUEST",
+        "message": [
+          "spectrumId must be a UUID"
+        ],
+        "correlationId": "eff7f0c6-b188-4107-bdcc-9f5f6836d2a8"
+      }
+    }
+  }
+]

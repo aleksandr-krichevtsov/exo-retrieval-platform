@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "UserDto.schema.json",
+  "title": "UserDto",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "User ID."
+    },
+    "email": {
+      "type": "string",
+      "description": "E-mail address of the account."
+    },
+    "fullName": {
+      "type": "string",
+      "description": "Name of the user."
+    },
+    "roles": {
+      "type": "array",
+      "description": "Roles of the user; they decide which endpoints can be called.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "researcher",
+          "curator",
+          "admin"
+        ]
+      }
+    },
+    "createdAt": {
+      "format": "date-time",
+      "type": "string",
+      "description": "When the account was created (ISO 8601, UTC)."
+    }
+  },
+  "required": [
+    "id",
+    "email",
+    "fullName",
+    "roles",
+    "createdAt"
+  ]
+}

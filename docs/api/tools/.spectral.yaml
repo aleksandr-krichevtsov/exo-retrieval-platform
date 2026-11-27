@@ -1,0 +1,43 @@
+# Spectral ruleset: the standard OpenAPI rules plus the conventions of this API (docs/api/README.md).
+extends: ['spectral:oas']
+rules:
+  operation-tag-defined: error
+  operation-operationId: error
+  operation-description: error
+  # Every operation documents its error answers with the common error body.
+  error-body-schema:
+    description: Error answers (4xx, 5xx) under /api use the ErrorBody schema (the health check answers with its own state).
+    severity: error
+    resolved: false # look at the $ref itself, not at the schema it points to
+    given: "$.paths[?(@property.match(/^\\/api\\//))][*].responses[?(@property.match(/^[45]/))].content['application/json'].schema"
+    then:
+      field: $ref
+      function: pattern
+      functionOptions:
+        match: '#/components/schemas/ErrorBody$'
+  # Paths are lower case, words joined with hyphens.
+  path-kebab-case:
+    description: Path segments are lower case with hyphens.
+    severity: error
+    given: $.paths[*]~
+    then:
+      function: pattern
+      functionOptions:
+        match: '^(/(\{[a-zA-Z]+\}|[a-z0-9]+(-[a-z0-9]+)*))+$'
+  # operationIds are lowerCamelCase verbs.
+  operation-id-camel-case:
+    description: operationId is lowerCamelCase.
+    severity: error
+    given: $.paths[*][*].operationId
+    then:
+      function: pattern
+      functionOptions:
+        match: '^[a-z][a-zA-Z]+$'
+  # Every operation shows who may call it.
+  operation-roles:
+    description: Every /api operation states its roles in x-roles.
+    severity: error
+    given: $.paths[?(@property.match(/^\/api\//))][*]
+    then:
+      field: x-roles
+      function: truthy

@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "SpectrumDetailDto.schema.json",
+  "title": "SpectrumDetailDto",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Spectrum ID; send it as `spectrumId` when creating a job."
+    },
+    "fileName": {
+      "type": "string",
+      "example": "planet_a.csv",
+      "description": "Name of the uploaded file."
+    },
+    "checksumSha256": {
+      "type": "string",
+      "description": "SHA-256 of the uploaded file; the same file cannot be uploaded twice by one user."
+    },
+    "grid": {
+      "type": "string",
+      "example": "demo-8",
+      "description": "Code of the wavelength grid the spectrum was checked against."
+    },
+    "bins": {
+      "type": "number",
+      "example": 8,
+      "description": "Number of wavelength bins in the spectrum."
+    },
+    "uploadedAt": {
+      "format": "date-time",
+      "type": "string",
+      "description": "When the file was uploaded (ISO 8601, UTC)."
+    },
+    "points": {
+      "description": "Points of the spectrum, by wavelength",
+      "type": "array",
+      "items": {
+        "$ref": "SpectrumPointDto.schema.json"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "fileName",
+    "checksumSha256",
+    "grid",
+    "bins",
+    "uploadedAt",
+    "points"
+  ]
+}

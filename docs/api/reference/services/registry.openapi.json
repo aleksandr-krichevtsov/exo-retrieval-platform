@@ -1,0 +1,833 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/internal/results": {
+      "post": {
+        "description": "Called by the retrieval service when a job has succeeded. Needs the internal token; the gateway refuses this path from outside. Idempotent: one result per job, a repeated call returns the stored ID.",
+        "operationId": "storeResult",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Result stored; a repeated call for the same job returns the same ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredResultDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The internal token is missing or wrong (\"Internal endpoint\")"
+          }
+        },
+        "security": [
+          {
+            "internal": []
+          }
+        ],
+        "summary": "Store the result of a job (internal)",
+        "tags": [
+          "registry"
+        ]
+      }
+    },
+    "/internal/results/by-job/{jobId}/visibility": {
+      "get": {
+        "description": "Called by the retrieval service before it shows the input spectrum of a job to a curator or administrator. Needs the internal token; the gateway refuses this path from outside.",
+        "operationId": "getResultVisibilityOfJob",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "description": "Job ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visibility of the result of the job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisibilityDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The internal token is missing or wrong (\"Internal endpoint\")"
+          },
+          "404": {
+            "description": "No result for this job yet"
+          }
+        },
+        "security": [
+          {
+            "internal": []
+          }
+        ],
+        "summary": "Get the visibility of the result of a job (internal)",
+        "tags": [
+          "registry"
+        ]
+      }
+    },
+    "/results": {
+      "get": {
+        "description": "Your results, one page at a time (`limit`, `offset`), newest or oldest first, optionally only flagged or only unflagged ones.",
+        "operationId": "listMyResults",
+        "parameters": [
+          {
+            "name": "inDistribution",
+            "required": false,
+            "in": "query",
+            "description": "true: only results whose input is in distribution; false: only flagged (unusual) inputs",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "Order by the time the result was stored",
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "oldest"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Results per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Results to skip",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Own results; filter by reliability; newest or oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my results",
+        "tags": [
+          "registry"
+        ]
+      }
+    },
+    "/results/{id}": {
+      "get": {
+        "description": "One result with parameters, reliability flag and provenance. The owner can read it; curators and administrators only when it is shared or public.",
+        "operationId": "getResult",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Result ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a result",
+        "tags": [
+          "registry"
+        ]
+      }
+    },
+    "/results/{id}/share": {
+      "post": {
+        "description": "Makes one of your results visible to curators. This cannot be undone: from then on the database refuses any change or deletion of the result. Sharing a shared result again changes nothing.",
+        "operationId": "shareResult",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Result ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result is shared; it can no longer be changed or deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Share a result with the registry",
+        "tags": [
+          "registry"
+        ]
+      }
+    },
+    "/public/results/{publicIdentifier}": {
+      "get": {
+        "description": "A public result by its public identifier, readable without an account. The user ID of the owner is left out.",
+        "operationId": "getPublicResult",
+        "parameters": [
+          {
+            "name": "publicIdentifier",
+            "required": true,
+            "in": "path",
+            "description": "Public identifier of the result, from its public link",
+            "schema": {
+              "example": "exo.test.result-0001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public result page, readable without an account (US-6.3)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a public result",
+        "tags": [
+          "registry"
+        ],
+        "security": []
+      }
+    },
+    "/registry/results": {
+      "get": {
+        "description": "Shared and public results, one page at a time. Search by the start of a result ID, a public identifier or a spectrum checksum; filter by model version, reliability flag and the range of one parameter.",
+        "operationId": "searchRegistry",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Start of a result ID, a public identifier or a spectrum checksum (SHA-256)",
+            "schema": {
+              "example": "0ef5",
+              "type": "string"
+            }
+          },
+          {
+            "name": "modelVersionId",
+            "required": false,
+            "in": "query",
+            "description": "Only results of this model version",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "inDistribution",
+            "required": false,
+            "in": "query",
+            "description": "true: only results whose input is in distribution; false: only flagged (unusual) inputs",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "parameterId",
+            "required": false,
+            "in": "query",
+            "description": "Parameter whose median `min` and `max` filter (`GET /api/catalog/parameters`)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "min",
+            "required": false,
+            "in": "query",
+            "description": "Lowest median of `parameterId` (inclusive)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "max",
+            "required": false,
+            "in": "query",
+            "description": "Highest median of `parameterId` (inclusive)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Results per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Results to skip",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search over shared and public results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search the registry",
+        "tags": [
+          "registry"
+        ],
+        "x-roles": [
+          "curator",
+          "admin"
+        ]
+      }
+    },
+    "/exports": {
+      "post": {
+        "description": "Exports shared or public results as CSV or JSON. The terms of the training data are checked for every result: results whose terms do not allow export are listed in `refused` with the reason, the others are in the file (`content`). If any selected result does not exist or is private, nothing is exported (404, same answer for both cases).",
+        "operationId": "createExport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Some of the selected results do not exist or are not shared; nothing was exported"
+          },
+          "503": {
+            "description": "The catalog could not be reached, so the terms could not be checked; nothing was exported"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Export results",
+        "tags": [
+          "registry"
+        ],
+        "x-roles": [
+          "curator",
+          "admin"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Registry service",
+    "description": "Results with provenance, sharing, search and export (BA: UC-2, US-5.1, US-5.2, US-6.1).",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [
+    {
+      "url": "/api/registry",
+      "description": "Through the API gateway"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      },
+      "internal": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-internal-token"
+      }
+    },
+    "schemas": {
+      "ParameterValueDto": {
+        "type": "object",
+        "properties": {
+          "parameterId": {
+            "type": "number",
+            "description": "Parameter ID (`GET /api/catalog/parameters`)."
+          },
+          "median": {
+            "type": "number",
+            "description": "Median of the posterior."
+          },
+          "ci68Low": {
+            "type": "number",
+            "description": "Lower end of the 68 % credible interval."
+          },
+          "ci68High": {
+            "type": "number",
+            "description": "Upper end of the 68 % credible interval."
+          },
+          "ci95Low": {
+            "type": "number",
+            "description": "Lower end of the 95 % credible interval."
+          },
+          "ci95High": {
+            "type": "number",
+            "description": "Upper end of the 95 % credible interval."
+          }
+        },
+        "required": [
+          "parameterId",
+          "median",
+          "ci68Low",
+          "ci68High",
+          "ci95Low",
+          "ci95High"
+        ]
+      },
+      "ProvenanceDto": {
+        "type": "object",
+        "properties": {
+          "spectrumSha256": {
+            "type": "string",
+            "description": "SHA-256 of the input spectrum file."
+          },
+          "modelArtifactSha256": {
+            "type": "string",
+            "description": "SHA-256 of the model file used."
+          },
+          "datasetVersionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Training dataset version of the model."
+          },
+          "softwareVersion": {
+            "type": "string",
+            "description": "Version of the inference software; `stub-…` marks placeholder values of the inference stub."
+          },
+          "activityStartedAt": {
+            "type": "string",
+            "description": "Start of the run (ISO 8601, UTC)."
+          },
+          "activityEndedAt": {
+            "type": "string",
+            "description": "End of the run (ISO 8601, UTC)."
+          },
+          "agentUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "User who started the run; omitted on public result pages"
+          },
+          "agentService": {
+            "type": "string",
+            "description": "Service that ran the retrieval."
+          }
+        },
+        "required": [
+          "spectrumSha256",
+          "modelArtifactSha256",
+          "datasetVersionId",
+          "softwareVersion",
+          "activityStartedAt",
+          "activityEndedAt",
+          "agentService"
+        ]
+      },
+      "CreateResultDto": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Job that produced the result; one result per job."
+          },
+          "ownerUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "User who owns the spectrum and the result."
+          },
+          "modelVersionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Model version used."
+          },
+          "isInDistribution": {
+            "type": "boolean",
+            "description": "Reliability flag: false = unusual input."
+          },
+          "oodScore": {
+            "type": "number",
+            "description": "Distance of the input from the training data."
+          },
+          "oodThreshold": {
+            "type": "number",
+            "description": "Threshold of the score used for this run"
+          },
+          "oodReason": {
+            "type": "string",
+            "description": "Why the input was flagged."
+          },
+          "parameters": {
+            "description": "Retrieved parameters with credible intervals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParameterValueDto"
+            }
+          },
+          "provenance": {
+            "description": "Where the result came from.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "jobId",
+          "ownerUserId",
+          "modelVersionId",
+          "isInDistribution",
+          "oodScore",
+          "parameters",
+          "provenance"
+        ]
+      },
+      "StoredResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID of the stored result (the existing one if the job already had a result)."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "VisibilityDto": {
+        "type": "object",
+        "properties": {
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "shared",
+              "public"
+            ],
+            "description": "Visibility of the result."
+          }
+        },
+        "required": [
+          "visibility"
+        ]
+      },
+      "ResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Result ID."
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Job that produced the result."
+          },
+          "modelVersionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Model version used."
+          },
+          "isInDistribution": {
+            "type": "boolean",
+            "description": "Reliability flag (K3): false = unusual input"
+          },
+          "oodScore": {
+            "type": "number",
+            "description": "Distance of the input from the training data; above `oodThreshold` the input is flagged as unusual."
+          },
+          "oodThreshold": {
+            "type": "number",
+            "description": "Threshold that decided the flag; absent for results stored before 24.11.2026"
+          },
+          "oodReason": {
+            "type": "string",
+            "description": "Why the input was flagged, when the model gives a reason."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "shared",
+              "public"
+            ],
+            "description": "private = owner only; shared = also curators and administrators; public = also anyone with the public identifier."
+          },
+          "publicIdentifier": {
+            "type": "string",
+            "description": "Identifier of the public result page; present on public results."
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the result was stored (ISO 8601, UTC)."
+          },
+          "sharedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the owner shared the result."
+          },
+          "parameters": {
+            "description": "Retrieved parameters with credible intervals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParameterValueDto"
+            }
+          },
+          "provenance": {
+            "description": "Where the result came from (W3C PROV-style: entity, activity, agent).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "jobId",
+          "modelVersionId",
+          "isInDistribution",
+          "oodScore",
+          "visibility",
+          "createdAt",
+          "parameters",
+          "provenance"
+        ]
+      },
+      "ResultPageDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Number of matching results, of which `items` is one page."
+          },
+          "items": {
+            "description": "Results of this page.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ]
+      },
+      "CreateExportDto": {
+        "type": "object",
+        "properties": {
+          "resultIds": {
+            "maxItems": 1000,
+            "description": "IDs of shared or public results, 1 to 1,000.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "json"
+            ],
+            "description": "csv: one row per parameter value; json: full records with provenance."
+          }
+        },
+        "required": [
+          "resultIds",
+          "format"
+        ]
+      },
+      "RefusedItemDto": {
+        "type": "object",
+        "properties": {
+          "resultId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Result that was not exported."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, in words."
+          }
+        },
+        "required": [
+          "resultId",
+          "reason"
+        ]
+      },
+      "ExportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Export ID (recorded for audit)."
+          },
+          "included": {
+            "description": "IDs of the exported results.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "refused": {
+            "description": "Results that may not be exported, with the reason (UC-2 A1)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefusedItemDto"
+            }
+          },
+          "mediaType": {
+            "type": "string",
+            "example": "text/csv",
+            "description": "Media type of `content`: text/csv or application/json."
+          },
+          "content": {
+            "type": "string",
+            "description": "File content; absent when nothing could be exported"
+          }
+        },
+        "required": [
+          "id",
+          "included",
+          "refused"
+        ]
+      }
+    }
+  }
+}

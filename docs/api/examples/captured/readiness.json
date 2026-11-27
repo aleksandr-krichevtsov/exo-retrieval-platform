@@ -1,0 +1,27 @@
+[
+  {
+    "name": "ok",
+    "summary": "The gateway and every service behind it are ready",
+    "request": {
+      "method": "GET",
+      "path": "/health/ready",
+      "headers": {}
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "79b73a4e-3025-4e33-994f-45de6940def0"
+      },
+      "body": {
+        "status": "ok",
+        "services": {
+          "identity": "ok",
+          "catalog": "ok",
+          "retrieval": "ok",
+          "registry": "ok"
+        }
+      }
+    }
+  }
+]

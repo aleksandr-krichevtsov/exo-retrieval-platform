@@ -1,0 +1,143 @@
+[
+  {
+    "name": "page",
+    "summary": "First page of two results, newest first",
+    "request": {
+      "method": "GET",
+      "path": "/api/registry/results?limit=2&offset=0&order=newest",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "92b14897-568d-40ed-9b8b-8197b1194cac"
+      },
+      "body": {
+        "total": 87,
+        "items": [
+          {
+            "id": "1f5c20ae-5cfc-485b-873b-4033b3c61a2d",
+            "jobId": "4e1085ad-96ef-4536-8f72-239782bf4315",
+            "modelVersionId": "00000000-0000-4000-8000-000000000211",
+            "isInDistribution": true,
+            "oodScore": 0.8,
+            "oodThreshold": 3,
+            "visibility": "private",
+            "createdAt": "2026-11-27T05:04:14.234Z",
+            "parameters": [
+              {
+                "parameterId": 1,
+                "median": 1208.1,
+                "ci68Low": 1118.1,
+                "ci68High": 1298.1,
+                "ci95Low": 1028.1,
+                "ci95High": 1388.1
+              },
+              {
+                "parameterId": 2,
+                "median": -3.624,
+                "ci68Low": -4.024,
+                "ci68High": -3.224,
+                "ci95Low": -4.424,
+                "ci95High": -2.824
+              },
+              {
+                "parameterId": 3,
+                "median": -6.06,
+                "ci68Low": -6.86,
+                "ci68High": -5.26,
+                "ci95Low": -7.66,
+                "ci95High": -4.46
+              }
+            ],
+            "provenance": {
+              "spectrumSha256": "279d3d4a35e3dd83371ceea7e30c7a76e42a82b8ecfab1c8c8ded9ac1a57c618",
+              "modelArtifactSha256": "4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603",
+              "datasetVersionId": "00000000-0000-4000-8000-000000000111",
+              "softwareVersion": "stub-0.1.0",
+              "activityStartedAt": "2026-11-27T05:04:14.224Z",
+              "activityEndedAt": "2026-11-27T05:04:14.231Z",
+              "agentUserId": "00000000-0000-4000-8000-000000000001",
+              "agentService": "retrieval-service"
+            }
+          },
+          {
+            "id": "59ac26fa-e3c1-4f11-8320-7ee02eba1a18",
+            "jobId": "62659c09-f916-4ee9-988f-6aa5b60ba17d",
+            "modelVersionId": "00000000-0000-4000-8000-000000000211",
+            "isInDistribution": true,
+            "oodScore": 0.8,
+            "oodThreshold": 3,
+            "visibility": "private",
+            "createdAt": "2026-11-27T05:04:14.215Z",
+            "parameters": [
+              {
+                "parameterId": 1,
+                "median": 1207.2,
+                "ci68Low": 1117.2,
+                "ci68High": 1297.2,
+                "ci95Low": 1027.2,
+                "ci95High": 1387.2
+              },
+              {
+                "parameterId": 2,
+                "median": -3.424,
+                "ci68Low": -3.824,
+                "ci68High": -3.024,
+                "ci95Low": -4.224,
+                "ci95High": -2.624
+              },
+              {
+                "parameterId": 3,
+                "median": -6.108,
+                "ci68Low": -6.908,
+                "ci68High": -5.308,
+                "ci95Low": -7.708,
+                "ci95High": -4.508
+              }
+            ],
+            "provenance": {
+              "spectrumSha256": "3fb9d948a1af9a19e931cb4b409dbc30974fd14355d19003093e783dc62552d2",
+              "modelArtifactSha256": "4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603",
+              "datasetVersionId": "00000000-0000-4000-8000-000000000111",
+              "softwareVersion": "stub-0.1.0",
+              "activityStartedAt": "2026-11-27T05:04:14.202Z",
+              "activityEndedAt": "2026-11-27T05:04:14.211Z",
+              "agentUserId": "00000000-0000-4000-8000-000000000001",
+              "agentService": "retrieval-service"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "invalid",
+    "summary": "limit above 100",
+    "request": {
+      "method": "GET",
+      "path": "/api/registry/results?limit=500",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "15850884-ad3d-40cb-a72d-9b0f2a712241"
+      },
+      "body": {
+        "statusCode": 400,
+        "error": "BAD_REQUEST",
+        "message": [
+          "limit must not be greater than 100"
+        ],
+        "correlationId": "15850884-ad3d-40cb-a72d-9b0f2a712241"
+      }
+    }
+  }
+]

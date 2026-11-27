@@ -1,0 +1,87 @@
+[
+  {
+    "name": "ok",
+    "summary": "A public result (no token needed)",
+    "request": {
+      "method": "GET",
+      "path": "/api/registry/public/results/exo.test.result-0001",
+      "headers": {}
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "c960fc27-0446-445a-a505-ec6ac3f495e5"
+      },
+      "body": {
+        "id": "69045668-a6e5-48fc-af80-85e3f1c91299",
+        "jobId": "00000000-0000-4000-8000-000000002001",
+        "modelVersionId": "00000000-0000-4000-8000-000000000211",
+        "isInDistribution": true,
+        "oodScore": 1.1,
+        "oodThreshold": 3,
+        "visibility": "public",
+        "publicIdentifier": "exo.test.result-0001",
+        "createdAt": "2026-11-24T13:57:11.867Z",
+        "sharedAt": "2026-11-24T14:52:09.867Z",
+        "parameters": [
+          {
+            "parameterId": 1,
+            "median": 901,
+            "ci68Low": 841,
+            "ci68High": 961,
+            "ci95Low": 781,
+            "ci95High": 1021
+          },
+          {
+            "parameterId": 2,
+            "median": -3.1,
+            "ci68Low": -3.4,
+            "ci68High": -2.8000000000000003,
+            "ci95Low": -3.7,
+            "ci95High": -2.5
+          },
+          {
+            "parameterId": 3,
+            "median": -4.1,
+            "ci68Low": -4.3999999999999995,
+            "ci68High": -3.8,
+            "ci95Low": -4.699999999999999,
+            "ci95High": -3.4999999999999996
+          }
+        ],
+        "provenance": {
+          "spectrumSha256": "694a112da61f1f4d07f989818abe2e8afc4e83806df118113ef3ed8fafbc4f87",
+          "modelArtifactSha256": "4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603",
+          "datasetVersionId": "00000000-0000-4000-8000-000000000111",
+          "softwareVersion": "inference 0.1.0-test",
+          "activityStartedAt": "2026-11-24T13:57:10.867Z",
+          "activityEndedAt": "2026-11-24T13:57:11.867Z",
+          "agentService": "retrieval-service"
+        }
+      }
+    }
+  },
+  {
+    "name": "unknown",
+    "summary": "No public result with this identifier",
+    "request": {
+      "method": "GET",
+      "path": "/api/registry/public/results/exo.no-such-result",
+      "headers": {}
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "d51a7c5e-bb24-4842-917d-61b55f57c8ff"
+      },
+      "body": {
+        "statusCode": 404,
+        "error": "NOT_FOUND",
+        "message": "No public result with this identifier",
+        "correlationId": "d51a7c5e-bb24-4842-917d-61b55f57c8ff"
+      }
+    }
+  }
+]

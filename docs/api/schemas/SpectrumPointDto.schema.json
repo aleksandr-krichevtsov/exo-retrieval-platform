@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "SpectrumPointDto.schema.json",
+  "title": "SpectrumPointDto",
+  "type": "object",
+  "properties": {
+    "wavelengthUm": {
+      "type": "number",
+      "example": 1,
+      "description": "Bin centre, micrometres."
+    },
+    "depth": {
+      "type": "number",
+      "example": 0.0145,
+      "description": "Transit depth (fraction, not per cent)."
+    },
+    "depthErr": {
+      "type": "number",
+      "example": 0.00004,
+      "description": "1σ uncertainty of the transit depth."
+    }
+  },
+  "required": [
+    "wavelengthUm",
+    "depth",
+    "depthErr"
+  ]
+}

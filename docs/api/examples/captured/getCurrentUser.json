@@ -1,0 +1,76 @@
+[
+  {
+    "name": "ok",
+    "summary": "The signed-in user with the roles",
+    "request": {
+      "method": "GET",
+      "path": "/api/identity/users/me",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "fc8824c0-4b14-4cd4-977f-c6101f94d5d0"
+      },
+      "body": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "email": "tom.novak@example.org",
+        "fullName": "Tom Novak",
+        "roles": [
+          "researcher"
+        ],
+        "createdAt": "2026-11-24T14:52:09.867Z"
+      }
+    }
+  },
+  {
+    "name": "no-token",
+    "summary": "No token sent (answered by the gateway)",
+    "request": {
+      "method": "GET",
+      "path": "/api/identity/users/me",
+      "headers": {}
+    },
+    "response": {
+      "status": 401,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "b8bad48a-cf39-499e-bb41-211218c52fb1"
+      },
+      "body": {
+        "statusCode": 401,
+        "error": "UNAUTHORIZED",
+        "message": "Sign in to continue",
+        "correlationId": "b8bad48a-cf39-499e-bb41-211218c52fb1"
+      }
+    }
+  },
+  {
+    "name": "rate-limited",
+    "summary": "Too many requests from one user (answered by the gateway)",
+    "request": {
+      "method": "GET",
+      "path": "/api/identity/users/me",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 429,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "retry-after": "1",
+        "x-correlation-id": "b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd"
+      },
+      "body": {
+        "statusCode": 429,
+        "error": "TOO_MANY_REQUESTS",
+        "message": "Too many requests. Try again in 1 s.",
+        "correlationId": "b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd"
+      }
+    }
+  }
+]

@@ -1,0 +1,356 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "description": "Creates an account with the role researcher. Other roles are given by an administrator. The password must have at least 10 characters with a letter and a digit.",
+        "operationId": "register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created with the role researcher",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An account with this e-mail already exists"
+          }
+        },
+        "summary": "Create an account",
+        "tags": [
+          "identity"
+        ],
+        "security": []
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "description": "Checks the e-mail and password and returns a JWT access token valid for one hour. There is no refresh token: after one hour, sign in again.",
+        "operationId": "signIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JWT access token, valid for one hour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-mail or password is not correct"
+          }
+        },
+        "summary": "Sign in",
+        "tags": [
+          "identity"
+        ],
+        "security": []
+      }
+    },
+    "/auth/password-reset": {
+      "post": {
+        "description": "Sends an e-mail with a single-use reset link. The answer text is the same whether or not an account with this address exists. A new link is sent at most once a minute per account; the link is valid for 30 minutes. If the mail server fails, the answer is 503 and no link is created; as an e-mail is sent only to an existing account, such a 503, and the time the answer takes, can hint that the account exists.",
+        "operationId": "requestPasswordReset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Same answer whether or not the account exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The e-mail could not be sent"
+          }
+        },
+        "summary": "Ask for a password reset link",
+        "tags": [
+          "identity"
+        ],
+        "security": []
+      }
+    },
+    "/auth/password-reset/confirm": {
+      "post": {
+        "description": "Sets the new password using the token from the reset link. The token can be used once and is valid for 30 minutes; using it also cancels every other open reset link of the account.",
+        "operationId": "confirmPasswordReset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The link is not valid, already used or expired; or the new password breaks the rules"
+          }
+        },
+        "summary": "Set a new password with a reset link",
+        "tags": [
+          "identity"
+        ],
+        "security": []
+      }
+    },
+    "/users/me": {
+      "get": {
+        "description": "Returns the account of the token owner, with the roles.",
+        "operationId": "getCurrentUser",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the signed-in user",
+        "tags": [
+          "identity"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Identity service",
+    "description": "User accounts, roles and sign-in (BA: US-5.4).",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [
+    {
+      "url": "/api/identity",
+      "description": "Through the API gateway"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      },
+      "internal": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-internal-token"
+      }
+    },
+    "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "tom.novak@example.org",
+            "description": "E-mail address; used to sign in. Letter case does not matter: one account per address."
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Tom Novak",
+            "description": "Name shown in the interface and on exports."
+          },
+          "password": {
+            "type": "string",
+            "example": "Correct-horse-7",
+            "description": "At least 10 characters, with a letter and a digit"
+          }
+        },
+        "required": [
+          "email",
+          "fullName",
+          "password"
+        ]
+      },
+      "UserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "User ID."
+          },
+          "email": {
+            "type": "string",
+            "description": "E-mail address of the account."
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Name of the user."
+          },
+          "roles": {
+            "type": "array",
+            "description": "Roles of the user; they decide which endpoints can be called.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "researcher",
+                "curator",
+                "admin"
+              ]
+            }
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the account was created (ISO 8601, UTC)."
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "fullName",
+          "roles",
+          "createdAt"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "tom.novak@example.org",
+            "description": "E-mail address of the account."
+          },
+          "password": {
+            "type": "string",
+            "description": "Password of the account."
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "TokenDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT access token (HS256). Send it as `Authorization: Bearer <token>`."
+          },
+          "expiresIn": {
+            "type": "number",
+            "example": 3600,
+            "description": "Lifetime of the token in seconds (3,600 = one hour)."
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresIn"
+        ]
+      },
+      "PasswordResetRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "tom.novak@example.org",
+            "description": "E-mail address of the account to reset."
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "MessageDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Text for the user."
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "PasswordResetConfirmDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Token from the reset link in the e-mail"
+          },
+          "password": {
+            "type": "string",
+            "example": "Correct-horse-8",
+            "description": "New password: at least 10 characters, with a letter and a digit"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "BatchDto.schema.json",
+  "title": "BatchDto",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Batch ID."
+    },
+    "label": {
+      "type": "string",
+      "description": "Name of the batch."
+    },
+    "submittedAt": {
+      "format": "date-time",
+      "type": "string",
+      "description": "When the batch was created (ISO 8601, UTC)."
+    },
+    "jobsTotal": {
+      "type": "number",
+      "description": "Number of jobs in the batch."
+    },
+    "jobsSucceeded": {
+      "type": "number",
+      "description": "Jobs that produced a result."
+    },
+    "jobsFailed": {
+      "type": "number",
+      "description": "Jobs that failed; their `error` says why."
+    },
+    "jobsOpen": {
+      "type": "number",
+      "description": "Jobs still queued or running."
+    }
+  },
+  "required": [
+    "id",
+    "label",
+    "submittedAt",
+    "jobsTotal",
+    "jobsSucceeded",
+    "jobsFailed",
+    "jobsOpen"
+  ]
+}

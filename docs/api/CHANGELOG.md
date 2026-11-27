@@ -1,0 +1,46 @@
+# Changelog of the API
+
+All changes of the public API contract ([reference/openapi.yaml](reference/openapi.yaml)). Format:
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semantic versioning](guides/versioning.md).
+
+## [Unreleased]
+
+Nothing yet.
+
+### Planned (not promised)
+
+- Cursor pagination (`after=<id>`) for the result lists, if they grow large ([Pagination](guides/pagination.md)).
+- `Idempotency-Key` header for operations without a natural key, if any are added ([Idempotency](guides/idempotency.md)).
+- Endpoints of the evaluation service (calibration reports with coverage per parameter), when it is built.
+
+## [1.0.0] - 2026-11-27
+
+First published contract of the public API through the gateway.
+
+### Added
+
+- Public reference `reference/openapi.yaml` (OpenAPI 3.0.3) with 26 operations: identity (register, sign in,
+  password reset, current user), catalog (datasets, parameters, model versions), retrieval (grid, spectra, jobs,
+  batches), registry (own results, sharing, public results, registry search, exports), gateway health.
+- Every operation under `/api`: `operationId`, summary, description, roles (`x-roles`), every success and error status with
+  examples (recorded answers, or messages from the code marked "not recorded"), a curl sample.
+- One error body for the gateway and every service (`ErrorBody`).
+
+### Changed (compared with the service descriptions of Stage 2, 15–24 November 2026)
+
+- The gateway's own errors now carry the field `error`, like the services' errors.
+- Uploading the same file twice answers `409` with the ID of the stored spectrum (before: "The object already exists").
+- `provenance.agentUserId` is optional in the description: public results leave it out (they already did; the
+  description was wrong).
+- Each service's description names the server `/api/<service>`, so its Swagger UI sends requests through the gateway.
+- `GET /api/catalog/model-versions?usable=true` lists only atmospheric retrieval models (stage 2); a stage-1 version
+  given to a retrieval is refused with "not an atmospheric retrieval model" instead of "not calibrated".
+- Files between 1 and 2 MB get `422` "Choose a CSV file of up to 1 MB."; only larger files get `413`.
+- Sign-in takes about as long for an unknown e-mail as for a wrong password.
+- Query and path parameters are described (`limit` and `offset` are integers with their ranges and defaults).
+- Every operation under `/api` documents `500` and, where it applies, `403` with the roles; the gateway's own `503`
+  is documented next to the `503` of a failed dependency.
+- A batch label of only spaces is refused with `400` "Enter a label for the batch" (before: `422` from the database).
+
+Earlier changes made during the web interface work (24 November) are listed in
+[docs/architecture, Section 8a](../architecture/README.md).

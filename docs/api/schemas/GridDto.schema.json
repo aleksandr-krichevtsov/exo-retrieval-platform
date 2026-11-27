@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "GridDto.schema.json",
+  "title": "GridDto",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "example": "demo-8",
+      "description": "Code of the active wavelength grid."
+    },
+    "bins": {
+      "description": "Bin centres the uploaded file must match, within 0.001 µm",
+      "type": "array",
+      "items": {
+        "$ref": "GridBinDto.schema.json"
+      }
+    },
+    "maxFileBytes": {
+      "type": "number",
+      "example": 1048576,
+      "description": "Largest accepted file, bytes"
+    }
+  },
+  "required": [
+    "code",
+    "bins",
+    "maxFileBytes"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "DatasetDto.schema.json",
+  "title": "DatasetDto",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Dataset ID."
+    },
+    "code": {
+      "type": "string",
+      "example": "abc",
+      "description": "Short code of the dataset."
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the dataset."
+    },
+    "sourceUrl": {
+      "type": "string",
+      "description": "Where the dataset is published."
+    },
+    "licence": {
+      "description": "Licence of the dataset.",
+      "allOf": [
+        {
+          "$ref": "LicenceDto.schema.json"
+        }
+      ]
+    },
+    "redistributionAllowed": {
+      "type": "boolean",
+      "description": "Whether the data themselves may be redistributed."
+    },
+    "derivedExportAllowed": {
+      "type": "boolean",
+      "description": "Whether results derived from this dataset may be exported (US-1.3)"
+    },
+    "termsNote": {
+      "type": "string",
+      "description": "Extra terms of use, in words."
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "name",
+    "sourceUrl",
+    "licence",
+    "redistributionAllowed",
+    "derivedExportAllowed"
+  ]
+}

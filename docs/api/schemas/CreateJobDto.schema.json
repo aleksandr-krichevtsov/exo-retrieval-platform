@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "CreateJobDto.schema.json",
+  "title": "CreateJobDto",
+  "type": "object",
+  "properties": {
+    "spectrumId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "ID of one of your spectra (from `POST /api/retrieval/spectra` or `GET /api/retrieval/spectra`)."
+    },
+    "modelVersionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "A model version that passed its calibration report"
+    }
+  },
+  "required": [
+    "spectrumId",
+    "modelVersionId"
+  ]
+}

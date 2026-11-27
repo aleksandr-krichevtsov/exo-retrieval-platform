@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "GridBinDto.schema.json",
+  "title": "GridBinDto",
+  "type": "object",
+  "properties": {
+    "binIndex": {
+      "type": "number",
+      "example": 0,
+      "description": "Position of the bin in the grid, counted from 0."
+    },
+    "wavelengthUm": {
+      "type": "number",
+      "example": 1,
+      "description": "Bin centre, micrometres."
+    }
+  },
+  "required": [
+    "binIndex",
+    "wavelengthUm"
+  ]
+}

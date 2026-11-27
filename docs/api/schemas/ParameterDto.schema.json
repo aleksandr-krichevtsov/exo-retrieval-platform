@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ParameterDto.schema.json",
+  "title": "ParameterDto",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "number",
+      "description": "Parameter ID; referenced by `parameterId` in results."
+    },
+    "code": {
+      "type": "string",
+      "example": "temperature",
+      "description": "Short code of the parameter."
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the parameter for people."
+    },
+    "unit": {
+      "type": "string",
+      "example": "K",
+      "description": "Unit of the values (for abundances: log10 of the mixing ratio)."
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "name",
+    "unit"
+  ]
+}

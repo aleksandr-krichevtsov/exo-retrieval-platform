@@ -1,0 +1,20 @@
+flowchart TB
+  A([Request to /api/&lt;service&gt;/...]) --> B[Gateway 1: correlation ID<br/>taken from X-Correlation-Id or created]
+  B --> C{Gateway 2:<br/>/internal/ path?}
+  C -- yes --> E404[404 Not found]
+  C -- no --> D{Gateway 3:<br/>public path?}
+  D -- no --> T{Valid token?}
+  T -- no --> E401[401 Sign in to continue /<br/>The session has expired]
+  T -- yes --> L
+  D -- yes --> L{Gateway 4: rate limit<br/>per user or per IP}
+  L -- bucket empty --> E429[429 + Retry-After]
+  L -- ok --> P[Gateway 5: forward to the service<br/>10 s timeout]
+  P -- no answer --> E503[503 The service is<br/>temporarily unavailable]
+  P --> S1[Service: checks the token again<br/>and the roles of the endpoint]
+  S1 -- wrong role --> E403[403 This action needs the role]
+  S1 --> S2[Service: validates path, query, body<br/>unknown fields refused]
+  S2 -- invalid --> E400[400 every problem listed]
+  S2 --> S3[Service: business rules,<br/>database, other services]
+  S3 -- rule broken --> E4xx[404 / 409 / 422]
+  S3 -- dependency down --> E503b[503]
+  S3 --> OK([2xx answer with the same X-Correlation-Id])

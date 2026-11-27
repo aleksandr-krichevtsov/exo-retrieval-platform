@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ModelVersionDto.schema.json",
+  "title": "ModelVersionDto",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Model version ID; send it as `modelVersionId` when creating a job."
+    },
+    "model": {
+      "type": "string",
+      "example": "surrogate",
+      "description": "Name of the model."
+    },
+    "stage": {
+      "type": "number",
+      "example": 2,
+      "description": "1 = signal extraction, 2 = atmospheric retrieval"
+    },
+    "version": {
+      "type": "string",
+      "example": "0.1.0",
+      "description": "Version of the model (semantic versioning)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "candidate",
+        "active",
+        "retired"
+      ],
+      "description": "candidate = not yet released; active = may be used; retired = kept for old results only."
+    },
+    "calibrationPassed": {
+      "type": "boolean",
+      "description": "Passed its calibration report; only such versions may be used (UC-1 precondition)"
+    },
+    "artifactSha256": {
+      "type": "string",
+      "description": "SHA-256 of the model file"
+    },
+    "trainedOn": {
+      "description": "Training data; its terms decide whether results may be exported",
+      "allOf": [
+        {
+          "$ref": "DatasetDto.schema.json"
+        }
+      ]
+    },
+    "trainedOnDatasetVersionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "ID of the training dataset version."
+    },
+    "trainedOnDatasetVersionLabel": {
+      "type": "string",
+      "example": "test-1",
+      "description": "Label of the training dataset version"
+    },
+    "parameters": {
+      "description": "Parameters the model retrieves.",
+      "type": "array",
+      "items": {
+        "$ref": "ParameterDto.schema.json"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "model",
+    "stage",
+    "version",
+    "status",
+    "calibrationPassed",
+    "artifactSha256",
+    "trainedOn",
+    "trainedOnDatasetVersionId",
+    "trainedOnDatasetVersionLabel",
+    "parameters"
+  ]
+}

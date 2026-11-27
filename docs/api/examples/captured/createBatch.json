@@ -1,0 +1,68 @@
+[
+  {
+    "name": "queued",
+    "summary": "Two spectra with one model version",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/batches",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "label": "Example batch 20261127050350",
+        "spectrumIds": [
+          "fb66ee0d-20fd-44b1-ae52-d08fa735a290",
+          "a1eef13f-0feb-4c0d-a8f1-b0e43b2dc275"
+        ],
+        "modelVersionId": "00000000-0000-4000-8000-000000000211"
+      }
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "c4501c39-3179-44d3-ace6-7906be5a7720"
+      },
+      "body": {
+        "id": "490f09dc-438d-4279-843b-965e81a653db",
+        "label": "Example batch 20261127050350",
+        "submittedAt": "2026-11-27T05:04:14.184Z",
+        "jobsTotal": 2,
+        "jobsSucceeded": 0,
+        "jobsFailed": 0,
+        "jobsOpen": 2
+      }
+    }
+  },
+  {
+    "name": "invalid",
+    "summary": "The list is empty",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/batches",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "label": "Empty",
+        "spectrumIds": [],
+        "modelVersionId": "00000000-0000-4000-8000-000000000211"
+      }
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "07cf7e6a-b412-43a5-a483-d15eed943525"
+      },
+      "body": {
+        "statusCode": 400,
+        "error": "BAD_REQUEST",
+        "message": [
+          "spectrumIds must contain at least 1 elements"
+        ],
+        "correlationId": "07cf7e6a-b412-43a5-a483-d15eed943525"
+      }
+    }
+  }
+]

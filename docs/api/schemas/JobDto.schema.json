@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "JobDto.schema.json",
+  "title": "JobDto",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Job ID."
+    },
+    "spectrumId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Spectrum the job runs on."
+    },
+    "batchId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Batch the job belongs to; absent for a single retrieval."
+    },
+    "modelVersionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Model version used."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "running",
+        "succeeded",
+        "failed"
+      ],
+      "description": "queued → running → succeeded or failed."
+    },
+    "submittedAt": {
+      "format": "date-time",
+      "type": "string",
+      "description": "When the job was created (ISO 8601, UTC)."
+    },
+    "startedAt": {
+      "format": "date-time",
+      "type": "string",
+      "description": "When the run started."
+    },
+    "finishedAt": {
+      "format": "date-time",
+      "type": "string",
+      "description": "When the run ended."
+    },
+    "error": {
+      "type": "string",
+      "description": "Why the job failed"
+    }
+  },
+  "required": [
+    "id",
+    "spectrumId",
+    "modelVersionId",
+    "status",
+    "submittedAt"
+  ]
+}

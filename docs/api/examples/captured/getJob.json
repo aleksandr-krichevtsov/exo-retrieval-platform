@@ -1,0 +1,53 @@
+[
+  {
+    "name": "succeeded",
+    "summary": "A finished job",
+    "request": {
+      "method": "GET",
+      "path": "/api/retrieval/jobs/a09d599f-1048-4e4e-8ab9-a84c1d35325d",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "a31637ba-7313-49e6-972e-595b136377a5"
+      },
+      "body": {
+        "id": "a09d599f-1048-4e4e-8ab9-a84c1d35325d",
+        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "modelVersionId": "00000000-0000-4000-8000-000000000211",
+        "status": "succeeded",
+        "submittedAt": "2026-11-27T05:04:08.637Z",
+        "startedAt": "2026-11-27T05:04:08.645Z",
+        "finishedAt": "2026-11-27T05:04:08.696Z"
+      }
+    }
+  },
+  {
+    "name": "unknown",
+    "summary": "No such job (or not yours)",
+    "request": {
+      "method": "GET",
+      "path": "/api/retrieval/jobs/00000000-0000-4000-8000-000000000000",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "674b28c7-010c-44b1-9dfa-6670150cbace"
+      },
+      "body": {
+        "statusCode": 404,
+        "error": "NOT_FOUND",
+        "message": "No such job",
+        "correlationId": "674b28c7-010c-44b1-9dfa-6670150cbace"
+      }
+    }
+  }
+]

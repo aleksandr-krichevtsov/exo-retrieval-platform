@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "CreateBatchDto.schema.json",
+  "title": "CreateBatchDto",
+  "type": "object",
+  "properties": {
+    "label": {
+      "type": "string",
+      "example": "Survey 2026-11",
+      "description": "Name of the batch, shown in the batch list."
+    },
+    "spectrumIds": {
+      "maxItems": 1000,
+      "description": "IDs of your spectra, 1 to 1,000.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    },
+    "modelVersionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "A model version that passed its calibration report (`GET /api/catalog/model-versions?usable=true`)."
+    }
+  },
+  "required": [
+    "label",
+    "spectrumIds",
+    "modelVersionId"
+  ]
+}

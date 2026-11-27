@@ -1,0 +1,32 @@
+flowchart LR
+  subgraph People
+    R[Researcher]
+    C[Curator]
+    A[Administrator]
+    G[Guest]
+  end
+  W[Web interface<br/>React, nginx :8081]
+  X[Your API client<br/>curl, script, notebook]
+  GW[API gateway :8080<br/>token check, rate limit,<br/>correlation ID, routing]
+  subgraph Services
+    I[identity<br/>accounts, sign-in]
+    CA[catalog<br/>datasets, models]
+    RE[retrieval<br/>spectra, jobs, batches]
+    RG[registry<br/>results, sharing, export]
+  end
+  INF[inference<br/>model, stub for now]
+  DB[(PostgreSQL<br/>one schema per service)]
+  M[Mailpit<br/>local mail inbox]
+  R --> W
+  C --> W
+  A --> W
+  G -->|public result page| W
+  W -->|/api| GW
+  X -->|/api| GW
+  GW --> I & CA & RE & RG
+  RE -->|model version| CA
+  RE -->|run| INF
+  RE -->|store result, internal| RG
+  RG -->|terms of training data| CA
+  I --> M
+  I & CA & RE & RG --> DB

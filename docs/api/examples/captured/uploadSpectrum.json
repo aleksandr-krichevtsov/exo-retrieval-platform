@@ -1,0 +1,136 @@
+[
+  {
+    "name": "created",
+    "summary": "A file that matches the grid",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/spectra",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "multipart": {
+          "file": {
+            "fileName": "example-20261127050350.csv",
+            "contentType": "text/csv",
+            "text": "wavelength_um,depth,depth_err\n1,0.014500121577,0.00004\n1.9,0.014501121577,0.00004\n2.8,0.014502121577,0.00004\n3.7,0.014500121577,0.00004\n4.6,0.014501121577,0.00004\n5.5,0.014502121577,0.00004\n6.4,0.014500121577,0.00004\n7.3,0.014501121577,0.00004\n"
+          }
+        }
+      }
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "632eee46-3232-49ca-b5e2-51e624aaa408"
+      },
+      "body": {
+        "id": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "fileName": "example-20261127050350.csv",
+        "checksumSha256": "ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf",
+        "grid": "demo-8",
+        "bins": 8,
+        "uploadedAt": "2026-11-27T05:04:05.525Z"
+      }
+    }
+  },
+  {
+    "name": "duplicate",
+    "summary": "The same file again",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/spectra",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "multipart": {
+          "file": {
+            "fileName": "example-20261127050350.csv",
+            "contentType": "text/csv",
+            "text": "wavelength_um,depth,depth_err\n1,0.014500121577,0.00004\n1.9,0.014501121577,0.00004\n2.8,0.014502121577,0.00004\n3.7,0.014500121577,0.00004\n4.6,0.014501121577,0.00004\n5.5,0.014502121577,0.00004\n6.4,0.014500121577,0.00004\n7.3,0.014501121577,0.00004\n"
+          }
+        }
+      }
+    },
+    "response": {
+      "status": 409,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "d27e9c54-f966-4e12-b920-30761ecd158f"
+      },
+      "body": {
+        "statusCode": 409,
+        "error": "CONFLICT",
+        "message": "You have already uploaded this file (spectrum 4cc2d043-2e01-41b3-9b1f-5f376875dcc4). Use that spectrum, or change the file.",
+        "correlationId": "d27e9c54-f966-4e12-b920-30761ecd158f"
+      }
+    }
+  },
+  {
+    "name": "wrong-format",
+    "summary": "A column is missing; the message says what to fix",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/spectra",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "multipart": {
+          "file": {
+            "fileName": "missing-column.csv",
+            "contentType": "text/csv",
+            "text": "wavelength_um,depth\n1.0,0.0145\n"
+          }
+        }
+      }
+    },
+    "response": {
+      "status": 422,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "83cebd09-e9f2-4254-8ecb-f1b5dcd90bcf"
+      },
+      "body": {
+        "statusCode": 422,
+        "error": "UNPROCESSABLE_ENTITY",
+        "message": "The column depth_err is missing. The file needs wavelength_um, depth, depth_err.",
+        "correlationId": "83cebd09-e9f2-4254-8ecb-f1b5dcd90bcf"
+      }
+    }
+  },
+  {
+    "name": "wrong-role",
+    "summary": "A curator cannot upload",
+    "request": {
+      "method": "POST",
+      "path": "/api/retrieval/spectra",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "multipart": {
+          "file": {
+            "fileName": "planet.csv",
+            "contentType": "text/csv",
+            "text": "wavelength_um,depth,depth_err\n1,0.014500121577,0.00004\n1.9,0.014501121577,0.00004\n2.8,0.014502121577,0.00004\n3.7,0.014500121577,0.00004\n4.6,0.014501121577,0.00004\n5.5,0.014502121577,0.00004\n6.4,0.014500121577,0.00004\n7.3,0.014501121577,0.00004\n"
+          }
+        }
+      }
+    },
+    "response": {
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "c97fac4d-8608-40d6-a958-33ee9eea62c3"
+      },
+      "body": {
+        "statusCode": 403,
+        "error": "FORBIDDEN",
+        "message": "This action needs the role: researcher",
+        "correlationId": "c97fac4d-8608-40d6-a958-33ee9eea62c3"
+      }
+    }
+  }
+]

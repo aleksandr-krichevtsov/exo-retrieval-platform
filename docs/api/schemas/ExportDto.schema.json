@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ExportDto.schema.json",
+  "title": "ExportDto",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Export ID (recorded for audit)."
+    },
+    "included": {
+      "description": "IDs of the exported results.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "refused": {
+      "description": "Results that may not be exported, with the reason (UC-2 A1)",
+      "type": "array",
+      "items": {
+        "$ref": "RefusedItemDto.schema.json"
+      }
+    },
+    "mediaType": {
+      "type": "string",
+      "example": "text/csv",
+      "description": "Media type of `content`: text/csv or application/json."
+    },
+    "content": {
+      "type": "string",
+      "description": "File content; absent when nothing could be exported"
+    }
+  },
+  "required": [
+    "id",
+    "included",
+    "refused"
+  ]
+}

@@ -1,0 +1,131 @@
+[
+  {
+    "name": "json",
+    "summary": "Export as JSON with provenance",
+    "request": {
+      "method": "POST",
+      "path": "/api/registry/exports",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "resultIds": [
+          "e397ba15-e46e-48e6-88af-610e815feaaa"
+        ],
+        "format": "json"
+      }
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "7b574d11-e2f4-4be6-acc7-3904d6e4ebd4"
+      },
+      "body": {
+        "id": "fd7cde35-84d5-44be-b6e7-42ca99290ae4",
+        "included": [
+          "e397ba15-e46e-48e6-88af-610e815feaaa"
+        ],
+        "refused": [],
+        "mediaType": "application/json",
+        "content": "[\n  {\n    \"resultId\": \"e397ba15-e46e-48e6-88af-610e815feaaa\",\n    \"method\": \"model-derived (neural surrogate)\",\n    \"reliability\": {\n      \"inDistribution\": true,\n      \"oodScore\": 0.8\n    },\n    \"parameters\": [\n      {\n        \"parameter\": \"temperature\",\n        \"median\": 1199.1,\n        \"ci68\": [\n          1109.1,\n          1289.1\n        ],\n        \"ci95\": [\n          1019.1,\n          1379.1\n        ]\n      },\n      {\n        \"parameter\": \"log_h2o\",\n        \"median\": -3.676,\n        \"ci68\": [\n          -4.076,\n          -3.276\n        ],\n        \"ci95\": [\n          -4.476,\n          -2.876\n        ]\n      },\n      {\n        \"parameter\": \"log_co2\",\n        \"median\": -5.972,\n        \"ci68\": [\n          -6.772,\n          -5.172\n        ],\n        \"ci95\": [\n          -7.572,\n          -4.372\n        ]\n      }\n    ],\n    \"provenance\": {\n      \"entity\": {\n        \"spectrumSha256\": \"ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf\",\n        \"model\": \"surrogate 0.1.0\",\n        \"modelSha256\": \"4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603\",\n        \"calibrationReport\": \"passed\",\n        \"trainingDataset\": \"Atmospheric Big Challenge (ABC) database\",\n        \"licence\": \"CC-BY-4.0\",\n        \"datasetVersionId\": \"00000000-0000-4000-8000-000000000111\"\n      },\n      \"activity\": {\n        \"startedAt\": \"2026-11-27T05:04:08.645Z\",\n        \"endedAt\": \"2026-11-27T05:04:08.660Z\",\n        \"software\": \"stub-0.1.0\"\n      },\n      \"agent\": {\n        \"user\": \"00000000-0000-4000-8000-000000000001\",\n        \"service\": \"retrieval-service\"\n      }\n    }\n  }\n]"
+      }
+    }
+  },
+  {
+    "name": "csv",
+    "summary": "Export as CSV",
+    "request": {
+      "method": "POST",
+      "path": "/api/registry/exports",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "resultIds": [
+          "e397ba15-e46e-48e6-88af-610e815feaaa"
+        ],
+        "format": "csv"
+      }
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "5618d4c4-4e34-449a-b570-69d77e06b37e"
+      },
+      "body": {
+        "id": "005fa809-ed8e-4c2e-83ed-d6a394e5e34f",
+        "included": [
+          "e397ba15-e46e-48e6-88af-610e815feaaa"
+        ],
+        "refused": [],
+        "mediaType": "text/csv",
+        "content": "result_id,public_identifier,parameter,median,ci68_low,ci68_high,ci95_low,ci95_high,in_distribution,method,model_version,calibration_report,training_dataset,licence,spectrum_sha256,model_sha256,run_ended_at\ne397ba15-e46e-48e6-88af-610e815feaaa,,temperature,1199.1,1109.1,1289.1,1019.1,1379.1,true,model-derived (neural surrogate),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2026-11-27T05:04:08.660Z\ne397ba15-e46e-48e6-88af-610e815feaaa,,log_h2o,-3.676,-4.076,-3.276,-4.476,-2.876,true,model-derived (neural surrogate),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2026-11-27T05:04:08.660Z\ne397ba15-e46e-48e6-88af-610e815feaaa,,log_co2,-5.972,-6.772,-5.172,-7.572,-4.372,true,model-derived (neural surrogate),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2026-11-27T05:04:08.660Z\n"
+      }
+    }
+  },
+  {
+    "name": "not-shared",
+    "summary": "One ID is unknown or private: nothing is exported",
+    "request": {
+      "method": "POST",
+      "path": "/api/registry/exports",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "resultIds": [
+          "e397ba15-e46e-48e6-88af-610e815feaaa",
+          "00000000-0000-4000-8000-000000000000"
+        ],
+        "format": "csv"
+      }
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "16ebfd66-33d2-48ea-9ef5-64ad9b72a0d8"
+      },
+      "body": {
+        "statusCode": 404,
+        "error": "NOT_FOUND",
+        "message": "Some of the selected results do not exist or are not shared.",
+        "correlationId": "16ebfd66-33d2-48ea-9ef5-64ad9b72a0d8"
+      }
+    }
+  },
+  {
+    "name": "invalid",
+    "summary": "Unknown format",
+    "request": {
+      "method": "POST",
+      "path": "/api/registry/exports",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "resultIds": [
+          "e397ba15-e46e-48e6-88af-610e815feaaa"
+        ],
+        "format": "xlsx"
+      }
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "3c31c030-99d8-4337-a178-be1319f28390"
+      },
+      "body": {
+        "statusCode": 400,
+        "error": "BAD_REQUEST",
+        "message": [
+          "format must be one of the following values: csv, json"
+        ],
+        "correlationId": "3c31c030-99d8-4337-a178-be1319f28390"
+      }
+    }
+  }
+]

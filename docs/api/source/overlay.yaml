@@ -1,0 +1,223 @@
+# What the public API reference adds to the descriptions the services generate from their code.
+# bundle.mjs merges this file with reference/services/*.openapi.json and the captured examples into
+# reference/openapi.yaml. Paths, parameters, operation summaries and data models come from the code; this file holds
+# what only the gateway or the documentation knows: the gateway prefix, servers, tags, roles, error responses.
+# bundle.mjs stops with an error if an operation here does not exist in the code, or the other way round.
+
+info:
+  title: Exo Retrieval API
+  version: 1.0.0
+  contact:
+    name: Aleksandr Krichevtsov (diploma project, EHU)
+    url: https://github.com/aleksandr-krichevtsov/exo-retrieval-platform
+  description: |
+    HTTP API of the **Exo Retrieval** platform: upload a transit spectrum of an exoplanet, get its atmospheric
+    parameters with credible intervals and a reliability flag, share the result with a registry and export it with
+    its provenance.
+
+    All requests go through one entry point, the **API gateway**, at `/api/<service>/...`. The gateway checks the
+    token, limits the request rate and routes the request to one of four services: identity, catalog, retrieval,
+    registry.
+
+    > **Values are placeholders.** Until the surrogate model is trained, results come from an inference stub;
+    > their provenance has `softwareVersion` starting with `stub-`. They show how the API works, not science.
+
+    **Start here:** [Getting started](../guides/getting-started.md) ·
+    [Tutorial: from a spectrum to an export](../guides/tutorial-retrieval-to-export.md) ·
+    [Authentication](../guides/authentication.md) · [Errors](../guides/errors.md) ·
+    [Changelog](../CHANGELOG.md)
+
+    Examples are real answers of the API, recorded by `docs/api/tools/capture-examples.mjs` against the local stack
+    with the invented test data; tokens are shortened and long lists cut to two items. Error cases a script cannot
+    cause safely (a service that is down, for example) are shown with the message from the code; their summary says
+    **not recorded** and their correlation ID is `00000000-0000-0000-0000-000000000000`.
+
+servers:
+  - url: http://localhost:8080
+    description: Local stack, API gateway (docker compose up; the sandbox with the test users)
+  - url: http://localhost:8081
+    description: Local stack through the web container (nginx forwards /api to the gateway)
+  - url: http://127.0.0.1:4010
+    description: Mock server built from this file (npm run mock in docs/api/tools); answers with the examples
+
+tags:
+  - name: Identity
+    description: Accounts, roles and sign-in. Sign-in returns the JWT access token that every other call needs.
+  - name: Catalog
+    description: Datasets with their licences and terms, atmospheric parameters, model versions.
+  - name: Retrieval
+    description: Upload spectra, start retrievals one by one or in batches, follow their progress. Researchers only, except reading the input spectrum of a shared result (also curators and administrators).
+  - name: Registry
+    description: Results with provenance; sharing, public pages, search for curators and export.
+  - name: Operations
+    description: Health of the gateway and of the services behind it.
+
+x-tagGroups:
+  - name: Platform API
+    tags: [Identity, Catalog, Retrieval, Registry]
+  - name: Operations
+    tags: [Operations]
+
+# Roles that may call each operation (from @Roles in the code); "public" = no token needed; "any" = any signed-in user.
+# errors: status -> when it happens. Every status listed must have an example: a captured one, or one under
+# codeExamples, for errors the capture script cannot cause safely. codeExamples are messages copied from the code;
+# the 503 messages of createJob, createExport and the gateway were also seen in answers with the catalog service
+# stopped by hand (26.11.2026), and the 413 message with a 2.8 MB file.
+operations:
+  register:
+    access: public
+    errors:
+      400: A field breaks a rule; `message` lists every problem.
+      409: An account with this e-mail already exists (letter case does not matter).
+  signIn:
+    access: public
+    errors:
+      400: The e-mail is not an e-mail address or the password is empty.
+      401: The e-mail or the password is not correct. The answer does not say which.
+  requestPasswordReset:
+    access: public
+    errors:
+      400: The e-mail is not an e-mail address.
+      503: The mail server is not configured (every request), or it did not accept the e-mail (only for an existing account); no link was created.
+    codeExamples:
+      400: ['Enter a valid e-mail address']
+      503: The e-mail could not be sent. Try again in a minute.
+  confirmPasswordReset:
+    access: public
+    errors:
+      400: The link is not valid, already used or expired; or the new password breaks the rules.
+  getCurrentUser:
+    access: any
+    errors:
+      401: No token, an invalid or expired token, or the account no longer exists.
+    codeExamples:
+      401: The account no longer exists
+  listDatasets:
+    access: any
+  listParameters:
+    access: public
+  listModelVersions:
+    access: any
+    errors:
+      400: A query field other than `usable` was sent.
+  getModelVersion:
+    access: public
+    errors:
+      400: The ID is not a UUID. Without a token the gateway answers 401 instead, because only UUID-shaped paths are public.
+      404: No model version with this ID.
+  getGrid:
+    access: [researcher]
+    errors:
+      422: No wavelength grid is configured (only on an empty database).
+    codeExamples:
+      422: No wavelength grid is configured yet.
+  uploadSpectrum:
+    access: [researcher]
+    errors:
+      400: No file was sent in the field `file`.
+      409: You have already uploaded this file (same SHA-256); the message names the stored spectrum.
+      413: The file is larger than 2 MB (cut off while it is received). Through the web container (port 8081) nginx refuses bodies over 2 MB with an HTML page instead.
+      422: The file name does not end in .csv, the file is larger than 1 MB, or it does not match the grid; `message` says what to fix.
+    codeExamples:
+      400: Choose a CSV file to upload.
+      413: File too large
+  listSpectra:
+    access: [researcher]
+  createJob:
+    access: [researcher]
+    errors:
+      400: A field is missing or not a UUID.
+      404: The spectrum does not exist or is not yours, or the model version does not exist.
+      409: Two identical requests arrived at the same moment; the second one gets 409. Send it again to get the job.
+      422: The model version is not active, has not passed its calibration report, or is not an atmospheric retrieval model.
+      503: The catalog could not be reached to check the model version (after repeated failures the message is "The catalog service is temporarily unavailable" for 15 s).
+    codeExamples:
+      409: The object already exists
+      503: 'The catalog service did not answer: fetch failed'
+  getJob:
+    access: [researcher]
+    errors:
+      400: The ID is not a UUID.
+      404: No such job, or it is not yours.
+    codeExamples:
+      400: Validation failed (uuid is expected)
+  getJobSpectrum:
+    access: [researcher, curator, admin]
+    errors:
+      400: The ID is not a UUID.
+      404: No such job; or the result is private and you are not its owner.
+      503: The registry could not be reached to check whether the result is shared.
+    codeExamples:
+      400: Validation failed (uuid is expected)
+      404: No such job
+      503: The registry cannot be reached, so access cannot be checked. Try again in a minute.
+  listBatches:
+    access: [researcher]
+  createBatch:
+    access: [researcher]
+    errors:
+      400: The label or the list breaks a rule (1 to 1,000 UUIDs).
+      404: One or more spectra do not exist or are not yours, or the model version does not exist.
+      422: The model version is not active, has not passed its calibration report, or is not an atmospheric retrieval model.
+      503: The catalog could not be reached to check the model version.
+    codeExamples:
+      404: One or more spectra do not exist or are not yours
+      422: This model version has not passed its calibration report and cannot be used.
+      503: 'The catalog service did not answer: fetch failed'
+  getBatch:
+    access: [researcher]
+    errors:
+      400: The ID is not a UUID.
+      404: No such batch, or it is not yours.
+    codeExamples:
+      400: Validation failed (uuid is expected)
+  listMyResults:
+    access: any
+    errors:
+      400: '`limit` is not 1–100, `offset` is negative, or `order` is not newest or oldest.'
+  getResult:
+    access: any
+    errors:
+      400: The ID is not a UUID.
+      404: No such result; or it is private and you are not its owner.
+    codeExamples:
+      400: Validation failed (uuid is expected)
+  shareResult:
+    access: any
+    errors:
+      400: The ID is not a UUID.
+      404: No such result, or it is not yours.
+    codeExamples:
+      400: Validation failed (uuid is expected)
+  getPublicResult:
+    access: public
+    errors:
+      404: No public result with this identifier.
+  searchRegistry:
+    access: [curator, admin]
+    errors:
+      400: A filter breaks a rule (for example `limit` above 100 or `modelVersionId` not a UUID).
+    codeExamples:
+      400: ['limit must not be greater than 100']
+  createExport:
+    access: [curator, admin]
+    errors:
+      400: The list is empty or longer than 1,000, an ID is not a UUID, or `format` is not csv or json.
+      404: A selected result does not exist or is private. The same answer for both, so private results cannot be discovered. Nothing was exported.
+      503: The catalog could not be reached, so the terms could not be checked. Nothing was exported.
+    codeExamples:
+      503: The terms of the training data cannot be checked right now, so nothing was exported. Try again in a minute.
+
+# Errors every operation can get from the gateway, added to every operation under /api.
+gatewayErrors:
+  401: No token, or an invalid or expired token (answered by the gateway, and checked again by the service).
+  429: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`.
+  503: The service behind the gateway did not answer within 10 seconds or is down. The request may still have been processed.
+  500: A bug in a service; the details are only in its log.
+gatewayCodeExamples:
+  500:
+    bug: Internal server error
+  401:
+    expired: The session has expired. Sign in again
+  503:
+    service-down: The catalog service is temporarily unavailable. Try again in a minute.

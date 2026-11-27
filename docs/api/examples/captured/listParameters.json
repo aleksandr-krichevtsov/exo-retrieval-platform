@@ -1,0 +1,38 @@
+[
+  {
+    "name": "ok",
+    "summary": "Parameters (no token needed)",
+    "request": {
+      "method": "GET",
+      "path": "/api/catalog/parameters",
+      "headers": {}
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "bb17f6ff-769d-440e-9139-ad5a48804403"
+      },
+      "body": [
+        {
+          "id": 1,
+          "code": "temperature",
+          "name": "Atmospheric temperature",
+          "unit": "K"
+        },
+        {
+          "id": 2,
+          "code": "log_h2o",
+          "name": "Water abundance",
+          "unit": "log10 mixing ratio"
+        },
+        {
+          "id": 3,
+          "code": "log_co2",
+          "name": "Carbon dioxide abundance",
+          "unit": "log10 mixing ratio"
+        }
+      ]
+    }
+  }
+]

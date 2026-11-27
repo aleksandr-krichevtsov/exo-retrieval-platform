@@ -1,0 +1,708 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/spectra": {
+      "post": {
+        "description": "Uploads one transit spectrum as a CSV file (`multipart/form-data`, field `file`). The file is checked against the active wavelength grid (`GET /api/retrieval/grid`) before anything is stored; a file that does not match is refused with 422 and a message that says what to fix. The same file cannot be uploaded twice by one user (409).",
+        "operationId": "uploadSpectrum",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpectrumDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The file does not match the expected format; the message says what to fix"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload a spectrum",
+        "tags": [
+          "retrieval"
+        ],
+        "x-roles": [
+          "researcher"
+        ]
+      },
+      "get": {
+        "description": "Your uploaded spectra, newest first (at most 200).",
+        "operationId": "listSpectra",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SpectrumDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my spectra",
+        "tags": [
+          "retrieval"
+        ],
+        "x-roles": [
+          "researcher"
+        ]
+      }
+    },
+    "/grid": {
+      "get": {
+        "description": "The wavelength bins an uploaded spectrum must match, and the largest accepted file size.",
+        "operationId": "getGrid",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Wavelength grid an uploaded file must match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GridDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the wavelength grid",
+        "tags": [
+          "retrieval"
+        ],
+        "x-roles": [
+          "researcher"
+        ]
+      }
+    },
+    "/jobs": {
+      "post": {
+        "description": "Queues a retrieval of one of your spectra with a usable model version. Poll `GET /api/retrieval/jobs/{id}` until the status is `succeeded` or `failed`. Idempotent: if the spectrum already has a job with this model version, that job is returned; a failed job is queued again.",
+        "operationId": "createJob",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Job queued; poll GET /jobs/{id} until it succeeds or fails. Idempotent: a spectrum and model version that already have a job return that job; a failed job is queued again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a retrieval",
+        "tags": [
+          "retrieval"
+        ],
+        "x-roles": [
+          "researcher"
+        ]
+      }
+    },
+    "/jobs/{id}": {
+      "get": {
+        "description": "Status of one of your jobs. When it has succeeded, its result is in `GET /api/registry/results`.",
+        "operationId": "getJob",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Job ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a job",
+        "tags": [
+          "retrieval"
+        ],
+        "x-roles": [
+          "researcher"
+        ]
+      }
+    },
+    "/jobs/{id}/spectrum": {
+      "get": {
+        "description": "The points of the spectrum the job ran on. The owner can always read it; curators and administrators only when the result is shared or public.",
+        "operationId": "getJobSpectrum",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Job ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Input spectrum of the job; curators and admins only for shared results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpectrumDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the input spectrum of a job",
+        "tags": [
+          "retrieval"
+        ],
+        "x-roles": [
+          "researcher",
+          "curator",
+          "admin"
+        ]
+      }
+    },
+    "/batches": {
+      "get": {
+        "description": "Your batches with their progress, newest first (at most 100).",
+        "operationId": "listBatches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Own batches, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BatchDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List my batches",
+        "tags": [
+          "retrieval"
+        ],
+        "x-roles": [
+          "researcher"
+        ]
+      },
+      "post": {
+        "description": "Queues retrievals of 1 to 1,000 of your spectra with one model version. Spectra that already have a job with this model version are left out of the batch, whatever the state of that job: they are not run again and not counted. Start a failed one again with `POST /api/retrieval/jobs`.",
+        "operationId": "createBatch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Batch queued. Spectra that already have a job with this model version are left out of the batch (not run again and not counted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a batch",
+        "tags": [
+          "retrieval"
+        ],
+        "x-roles": [
+          "researcher"
+        ]
+      }
+    },
+    "/batches/{id}": {
+      "get": {
+        "description": "Progress of one of your batches: jobs total, succeeded, failed and still open.",
+        "operationId": "getBatch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Batch ID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a batch",
+        "tags": [
+          "retrieval"
+        ],
+        "x-roles": [
+          "researcher"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Retrieval service",
+    "description": "Spectrum upload and validation, retrieval jobs and batches (BA: UC-1, US-2.1, US-2.2).",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [
+    {
+      "url": "/api/retrieval",
+      "description": "Through the API gateway"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      },
+      "internal": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-internal-token"
+      }
+    },
+    "schemas": {
+      "SpectrumDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Spectrum ID; send it as `spectrumId` when creating a job."
+          },
+          "fileName": {
+            "type": "string",
+            "example": "planet_a.csv",
+            "description": "Name of the uploaded file."
+          },
+          "checksumSha256": {
+            "type": "string",
+            "description": "SHA-256 of the uploaded file; the same file cannot be uploaded twice by one user."
+          },
+          "grid": {
+            "type": "string",
+            "example": "demo-8",
+            "description": "Code of the wavelength grid the spectrum was checked against."
+          },
+          "bins": {
+            "type": "number",
+            "example": 8,
+            "description": "Number of wavelength bins in the spectrum."
+          },
+          "uploadedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the file was uploaded (ISO 8601, UTC)."
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "checksumSha256",
+          "grid",
+          "bins",
+          "uploadedAt"
+        ]
+      },
+      "GridBinDto": {
+        "type": "object",
+        "properties": {
+          "binIndex": {
+            "type": "number",
+            "example": 0,
+            "description": "Position of the bin in the grid, counted from 0."
+          },
+          "wavelengthUm": {
+            "type": "number",
+            "example": 1,
+            "description": "Bin centre, micrometres."
+          }
+        },
+        "required": [
+          "binIndex",
+          "wavelengthUm"
+        ]
+      },
+      "GridDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "demo-8",
+            "description": "Code of the active wavelength grid."
+          },
+          "bins": {
+            "description": "Bin centres the uploaded file must match, within 0.001 µm",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GridBinDto"
+            }
+          },
+          "maxFileBytes": {
+            "type": "number",
+            "example": 1048576,
+            "description": "Largest accepted file, bytes"
+          }
+        },
+        "required": [
+          "code",
+          "bins",
+          "maxFileBytes"
+        ]
+      },
+      "CreateJobDto": {
+        "type": "object",
+        "properties": {
+          "spectrumId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID of one of your spectra (from `POST /api/retrieval/spectra` or `GET /api/retrieval/spectra`)."
+          },
+          "modelVersionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A model version that passed its calibration report"
+          }
+        },
+        "required": [
+          "spectrumId",
+          "modelVersionId"
+        ]
+      },
+      "JobDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Job ID."
+          },
+          "spectrumId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Spectrum the job runs on."
+          },
+          "batchId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Batch the job belongs to; absent for a single retrieval."
+          },
+          "modelVersionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Model version used."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "description": "queued → running → succeeded or failed."
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the job was created (ISO 8601, UTC)."
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the run started."
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the run ended."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the job failed"
+          }
+        },
+        "required": [
+          "id",
+          "spectrumId",
+          "modelVersionId",
+          "status",
+          "submittedAt"
+        ]
+      },
+      "SpectrumPointDto": {
+        "type": "object",
+        "properties": {
+          "wavelengthUm": {
+            "type": "number",
+            "example": 1,
+            "description": "Bin centre, micrometres."
+          },
+          "depth": {
+            "type": "number",
+            "example": 0.0145,
+            "description": "Transit depth (fraction, not per cent)."
+          },
+          "depthErr": {
+            "type": "number",
+            "example": 0.00004,
+            "description": "1σ uncertainty of the transit depth."
+          }
+        },
+        "required": [
+          "wavelengthUm",
+          "depth",
+          "depthErr"
+        ]
+      },
+      "SpectrumDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Spectrum ID; send it as `spectrumId` when creating a job."
+          },
+          "fileName": {
+            "type": "string",
+            "example": "planet_a.csv",
+            "description": "Name of the uploaded file."
+          },
+          "checksumSha256": {
+            "type": "string",
+            "description": "SHA-256 of the uploaded file; the same file cannot be uploaded twice by one user."
+          },
+          "grid": {
+            "type": "string",
+            "example": "demo-8",
+            "description": "Code of the wavelength grid the spectrum was checked against."
+          },
+          "bins": {
+            "type": "number",
+            "example": 8,
+            "description": "Number of wavelength bins in the spectrum."
+          },
+          "uploadedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the file was uploaded (ISO 8601, UTC)."
+          },
+          "points": {
+            "description": "Points of the spectrum, by wavelength",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpectrumPointDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "fileName",
+          "checksumSha256",
+          "grid",
+          "bins",
+          "uploadedAt",
+          "points"
+        ]
+      },
+      "BatchDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Batch ID."
+          },
+          "label": {
+            "type": "string",
+            "description": "Name of the batch."
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the batch was created (ISO 8601, UTC)."
+          },
+          "jobsTotal": {
+            "type": "number",
+            "description": "Number of jobs in the batch."
+          },
+          "jobsSucceeded": {
+            "type": "number",
+            "description": "Jobs that produced a result."
+          },
+          "jobsFailed": {
+            "type": "number",
+            "description": "Jobs that failed; their `error` says why."
+          },
+          "jobsOpen": {
+            "type": "number",
+            "description": "Jobs still queued or running."
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "submittedAt",
+          "jobsTotal",
+          "jobsSucceeded",
+          "jobsFailed",
+          "jobsOpen"
+        ]
+      },
+      "CreateBatchDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Survey 2026-11",
+            "description": "Name of the batch, shown in the batch list."
+          },
+          "spectrumIds": {
+            "maxItems": 1000,
+            "description": "IDs of your spectra, 1 to 1,000.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "modelVersionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A model version that passed its calibration report (`GET /api/catalog/model-versions?usable=true`)."
+          }
+        },
+        "required": [
+          "label",
+          "spectrumIds",
+          "modelVersionId"
+        ]
+      }
+    }
+  }
+}

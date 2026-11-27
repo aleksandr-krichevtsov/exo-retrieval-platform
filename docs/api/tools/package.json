@@ -1,0 +1,26 @@
+{
+  "name": "exo-api-docs-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Builds, checks and serves the API documentation of the Exo Retrieval platform (docs/api/README.md).",
+  "type": "module",
+  "scripts": {
+    "fetch": "node fetch-specs.mjs",
+    "capture": "node capture-examples.mjs",
+    "bundle": "node bundle.mjs",
+    "lint": "redocly lint ../reference/openapi.yaml --config redocly.yaml && spectral lint ../reference/openapi.yaml --ruleset .spectral.yaml --fail-severity warn",
+    "contract": "node contract-test.mjs",
+    "html": "node build-html.mjs",
+    "mock": "prism mock ../reference/openapi.yaml --port 4010",
+    "all": "npm run fetch && npm run capture && npm run bundle && npm run lint && npm run html && npm run contract"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.72.1",
+    "@stoplight/prism-cli": "5.14.2",
+    "@stoplight/spectral-cli": "6.17.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "redoc": "3.0.1",
+    "yaml": "2.9.1"
+  }
+}

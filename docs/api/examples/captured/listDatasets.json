@@ -1,0 +1,51 @@
+[
+  {
+    "name": "ok",
+    "summary": "Datasets with licences and terms",
+    "request": {
+      "method": "GET",
+      "path": "/api/catalog/datasets",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "7e25472c-8d36-4381-a63a-66b28d41a032"
+      },
+      "body": [
+        {
+          "id": "00000000-0000-4000-8000-000000000101",
+          "code": "abc",
+          "name": "Atmospheric Big Challenge (ABC) database",
+          "sourceUrl": "https://doi.org/10.5281/zenodo.6770103",
+          "licence": {
+            "code": "CC-BY-4.0",
+            "name": "Creative Commons Attribution 4.0 International",
+            "url": "https://creativecommons.org/licenses/by/4.0/",
+            "commercialUseAllowed": true
+          },
+          "redistributionAllowed": true,
+          "derivedExportAllowed": true
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000102",
+          "code": "adc-2025",
+          "name": "Ariel Data Challenge 2025",
+          "sourceUrl": "https://www.kaggle.com/competitions/ariel-data-challenge-2025",
+          "licence": {
+            "code": "CC-BY-NC-4.0",
+            "name": "Creative Commons Attribution-NonCommercial 4.0 International",
+            "url": "https://creativecommons.org/licenses/by-nc/4.0/",
+            "commercialUseAllowed": false
+          },
+          "redistributionAllowed": false,
+          "derivedExportAllowed": false,
+          "termsNote": "Kaggle competition rules: academic non-commercial use; no redistribution."
+        }
+      ]
+    }
+  }
+]

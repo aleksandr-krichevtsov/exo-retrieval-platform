@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "TokenDto.schema.json",
+  "title": "TokenDto",
+  "type": "object",
+  "properties": {
+    "accessToken": {
+      "type": "string",
+      "description": "JWT access token (HS256). Send it as `Authorization: Bearer <token>`."
+    },
+    "expiresIn": {
+      "type": "number",
+      "example": 3600,
+      "description": "Lifetime of the token in seconds (3,600 = one hour)."
+    }
+  },
+  "required": [
+    "accessToken",
+    "expiresIn"
+  ]
+}

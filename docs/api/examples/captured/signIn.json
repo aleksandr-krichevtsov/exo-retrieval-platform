@@ -1,0 +1,80 @@
+[
+  {
+    "name": "ok",
+    "summary": "Correct e-mail and password",
+    "request": {
+      "method": "POST",
+      "path": "/api/identity/auth/login",
+      "headers": {},
+      "body": {
+        "email": "tom.novak@example.org",
+        "password": "Test-password-1"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "1787441a-3187-485d-83b7-487303c2ca5f"
+      },
+      "body": {
+        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.<payload>.<signature>",
+        "expiresIn": 3600
+      }
+    }
+  },
+  {
+    "name": "wrong",
+    "summary": "Wrong password (the answer does not say which field is wrong)",
+    "request": {
+      "method": "POST",
+      "path": "/api/identity/auth/login",
+      "headers": {},
+      "body": {
+        "email": "tom.novak@example.org",
+        "password": "Wrong-password-1"
+      }
+    },
+    "response": {
+      "status": 401,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "a19355fe-beff-4350-9fd9-c243a2701d85"
+      },
+      "body": {
+        "statusCode": 401,
+        "error": "UNAUTHORIZED",
+        "message": "E-mail or password is not correct",
+        "correlationId": "a19355fe-beff-4350-9fd9-c243a2701d85"
+      }
+    }
+  },
+  {
+    "name": "invalid",
+    "summary": "The e-mail is not an e-mail address",
+    "request": {
+      "method": "POST",
+      "path": "/api/identity/auth/login",
+      "headers": {},
+      "body": {
+        "email": "tom.novak",
+        "password": "Test-password-1"
+      }
+    },
+    "response": {
+      "status": 400,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "9df39cfd-68dd-4e3e-9bdb-d6f93fc62662"
+      },
+      "body": {
+        "statusCode": 400,
+        "error": "BAD_REQUEST",
+        "message": [
+          "Enter a valid e-mail address"
+        ],
+        "correlationId": "9df39cfd-68dd-4e3e-9bdb-d6f93fc62662"
+      }
+    }
+  }
+]

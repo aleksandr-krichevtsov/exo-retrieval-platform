@@ -1,0 +1,202 @@
+[
+  {
+    "name": "ok",
+    "summary": "Own batches, newest first",
+    "request": {
+      "method": "GET",
+      "path": "/api/retrieval/batches",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "7d34b380-82f5-4aa6-9e63-29bd96144b01"
+      },
+      "body": [
+        {
+          "id": "490f09dc-438d-4279-843b-965e81a653db",
+          "label": "Example batch 20261127050350",
+          "submittedAt": "2026-11-27T05:04:14.184Z",
+          "jobsTotal": 2,
+          "jobsSucceeded": 2,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "0944ed3e-9426-47b6-bc85-6657fc4d16bb",
+          "label": "Batch 2026-11-27",
+          "submittedAt": "2026-11-27T04:51:49.281Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "f26fe4c5-6fe9-4249-9b72-22a46b2b7b07",
+          "label": "Example batch 20261127044702",
+          "submittedAt": "2026-11-27T04:47:25.299Z",
+          "jobsTotal": 2,
+          "jobsSucceeded": 2,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "78f23fac-4b3f-40cf-863e-ae37ff7d99a2",
+          "label": "Batch 2026-11-27",
+          "submittedAt": "2026-11-27T04:31:47.306Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "d389fe01-69ab-4273-9a78-7bedb7b872e2",
+          "label": "Example batch 20261127042213",
+          "submittedAt": "2026-11-27T04:22:36.237Z",
+          "jobsTotal": 2,
+          "jobsSucceeded": 2,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "3204de6b-1ca6-47c2-8bb1-a427772dd9c9",
+          "label": "Example batch 20261126172757",
+          "submittedAt": "2026-11-26T17:28:19.197Z",
+          "jobsTotal": 2,
+          "jobsSucceeded": 2,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "cb00594e-a68f-4e9f-81d2-74fd0e8ea9b5",
+          "label": "Example batch 20261126172327",
+          "submittedAt": "2026-11-26T17:23:46.410Z",
+          "jobsTotal": 2,
+          "jobsSucceeded": 2,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "19907239-63c4-4c33-b7f2-98bb888362c8",
+          "label": "Example batch 20261126172142",
+          "submittedAt": "2026-11-26T17:22:01.400Z",
+          "jobsTotal": 2,
+          "jobsSucceeded": 2,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "c6e428a8-f090-48d8-b21e-3df3b45c8a82",
+          "label": "Example batch 20261126172059",
+          "submittedAt": "2026-11-26T17:21:01.295Z",
+          "jobsTotal": 2,
+          "jobsSucceeded": 2,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "024a2fc3-fe8e-4895-be20-1aa3963ccc65",
+          "label": "Batch 2026-11-26",
+          "submittedAt": "2026-11-26T17:03:40.689Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "e2b98e6e-15c0-42a6-bf6a-0dd194a8fdd0",
+          "label": "Batch 2026-11-26",
+          "submittedAt": "2026-11-26T16:44:38.435Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "f1d16eb7-59b1-464a-8dfb-92cc459a0290",
+          "label": "Batch 2026-11-25",
+          "submittedAt": "2026-11-25T11:11:51.188Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "6f7a66b7-32b0-4af5-9c91-fe668f6b3076",
+          "label": "Batch 2026-11-25",
+          "submittedAt": "2026-11-25T10:48:24.914Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "462fe100-e386-4ead-bf58-1187b27326c4",
+          "label": "Batch 2026-11-25",
+          "submittedAt": "2026-11-25T05:29:19.499Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "bc46b14b-1070-467a-a56d-671ae833c352",
+          "label": "Batch 2026-11-24",
+          "submittedAt": "2026-11-24T18:02:59.633Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "1ea891aa-f217-4526-865b-f18b02478222",
+          "label": "Batch 2026-11-24",
+          "submittedAt": "2026-11-24T17:34:45.490Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "79d185b2-c823-465b-bc16-51e0d9ad60f2",
+          "label": "Batch 2026-11-24",
+          "submittedAt": "2026-11-24T17:34:03.823Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "e5b5fbc4-9175-4f0f-97cb-86236d33f2f7",
+          "label": "Batch 2026-11-24",
+          "submittedAt": "2026-11-24T17:08:29.500Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "ed1a18b6-24d1-4c04-a8c7-08a21a8f250f",
+          "label": "Batch 2026-11-24",
+          "submittedAt": "2026-11-24T17:07:21.061Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        },
+        {
+          "id": "ca0bbf6d-07cf-49a8-bd42-7e9468d5639d",
+          "label": "Batch 2026-11-24",
+          "submittedAt": "2026-11-24T17:06:29.152Z",
+          "jobsTotal": 3,
+          "jobsSucceeded": 3,
+          "jobsFailed": 0,
+          "jobsOpen": 0
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,21 @@
+[
+  {
+    "name": "ok",
+    "summary": "The gateway runs",
+    "request": {
+      "method": "GET",
+      "path": "/health/live",
+      "headers": {}
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "8f6cf878-e102-4fb5-adfb-3177886d2c80"
+      },
+      "body": {
+        "status": "ok"
+      }
+    }
+  }
+]

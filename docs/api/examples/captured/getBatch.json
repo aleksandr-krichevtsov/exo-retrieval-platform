@@ -1,0 +1,53 @@
+[
+  {
+    "name": "done",
+    "summary": "A finished batch",
+    "request": {
+      "method": "GET",
+      "path": "/api/retrieval/batches/490f09dc-438d-4279-843b-965e81a653db",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "ead0d4ed-d6ea-4425-a955-4d3c549597fc"
+      },
+      "body": {
+        "id": "490f09dc-438d-4279-843b-965e81a653db",
+        "label": "Example batch 20261127050350",
+        "submittedAt": "2026-11-27T05:04:14.184Z",
+        "jobsTotal": 2,
+        "jobsSucceeded": 2,
+        "jobsFailed": 0,
+        "jobsOpen": 0
+      }
+    }
+  },
+  {
+    "name": "unknown",
+    "summary": "No such batch (or not yours)",
+    "request": {
+      "method": "GET",
+      "path": "/api/retrieval/batches/00000000-0000-4000-8000-000000000000",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      }
+    },
+    "response": {
+      "status": 404,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "c9976d41-d449-49b7-ad1f-49d724b87ec5"
+      },
+      "body": {
+        "statusCode": 404,
+        "error": "NOT_FOUND",
+        "message": "No such batch",
+        "correlationId": "c9976d41-d449-49b7-ad1f-49d724b87ec5"
+      }
+    }
+  }
+]
