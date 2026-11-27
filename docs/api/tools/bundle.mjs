@@ -113,14 +113,14 @@ const doc = {
         description:
           'JWT access token from `POST /api/identity/auth/login`, valid for one hour, sent as ' +
           '`Authorization: Bearer <token>`. It carries the user ID and the roles. Keep it secret: anyone who has ' +
-          'it acts as you until it expires. See [Authentication](../guides/authentication.md).',
+          'it acts as you until it expires. See [Authentication](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/guides/authentication.md).',
       },
     },
     schemas: {
       ErrorBody: {
         type: 'object',
         description:
-          'Body of every error answer, from every service and from the gateway. See [Errors](../guides/errors.md).',
+          'Body of every error answer, from every service and from the gateway. See [Errors](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/guides/errors.md).',
         required: ['statusCode', 'error', 'message'],
         properties: {
           statusCode: { type: 'integer', description: 'HTTP status code, repeated in the body.', example: 404 },

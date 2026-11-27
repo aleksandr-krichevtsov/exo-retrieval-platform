@@ -102,7 +102,7 @@ Every error has the same body:
 | You want to | Read |
 |---|---|
 | Run a retrieval from start to export | [Tutorial](tutorial-retrieval-to-export.md), or run [`examples/tutorial.py`](../examples/tutorial.py), [`tutorial.mjs`](../examples/tutorial.mjs) or [`tutorial.sh`](../examples/tutorial.sh) |
-| See every endpoint with examples | The reference: open [`reference/index.html`](../reference/index.html) in a browser, or [`reference/openapi.yaml`](../reference/openapi.yaml) in any OpenAPI tool |
+| See every endpoint with examples | The reference online at https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/api/reference/, or open [`reference/index.html`](../reference/index.html) in a browser, or [`reference/openapi.yaml`](../reference/openapi.yaml) in any OpenAPI tool |
 | Try requests in the browser | Swagger UI of each service, through the gateway: `http://localhost:8080/api/identity/docs`, `.../catalog/docs`, `.../retrieval/docs`, `.../registry/docs` |
 | Build a client before the stack runs | The mock server: `cd docs/api/tools && npm install && npm run mock` (answers on port 4010 with the examples) |
 | Understand how the services work together | [Architecture](architecture.md) |

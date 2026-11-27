@@ -14,7 +14,7 @@ Status: **1.0.0, 27 November 2026**.
 | [Getting started](guides/getting-started.md) | Sandbox, test users, the first calls, where to go next |
 | [Tutorial: from a spectrum to an export](guides/tutorial-retrieval-to-export.md) | The main workflow step by step, with real answers; runnable as [`examples/tutorial.sh`](examples/tutorial.sh), [`tutorial.mjs`](examples/tutorial.mjs) or [`tutorial.py`](examples/tutorial.py) |
 | **Reference** | |
-| [reference/index.html](reference/index.html) | Every endpoint with parameters, data models, statuses, examples and curl samples (Redoc; open the file in a browser) |
+| [reference/index.html](reference/index.html) | Every endpoint with parameters, data models, statuses, examples and curl samples (Redoc; online at [https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/api/reference/](https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/api/reference/), or open the file in a browser) |
 | [reference/openapi.yaml](reference/openapi.yaml) | The same as an OpenAPI 3.0.3 file, for tools, code generators and the mock server |
 | [reference/README.md](reference/README.md) | Endpoint index: method, path, roles, statuses |
 | [schemas/](schemas) | Data models as JSON Schema files |
@@ -122,7 +122,7 @@ npm run all          # fetch → capture → bundle → lint → html → contra
 | Record real requests and answers | `npm run capture` | 58 recordings: 57 answers of 26 operations and one refused internal path (needs Mailpit for the password-reset example; it reads `http://localhost:8025`) |
 | Build the reference and the schemas | `npm run bundle` | 26 operations, 28 schemas; no disagreement between code, overlay and examples (operations, public flags, roles, statuses) |
 | Lint | `npm run lint` | Redocly: valid, 0 warnings (2 explained exceptions for the health endpoints in `tools/.redocly.lint-ignore.yaml`); Spectral: no warnings or errors |
-| Build the HTML reference | `npm run html` | `reference/index.html` (3.3 MB): the Redoc viewer is embedded, so the page opens from the disk without network |
+| Build the HTML reference | `npm run html` | `reference/index.html` (3.3 MB): the Redoc viewer is embedded, so the page opens from the disk without network; its usage telemetry is switched off (`telemetry: off` in `tools/redocly.yaml`), so online the only request outside the page is the Redoc attribution logo from cdn.redoc.ly |
 | Contract test | `npm run contract` | 103 checks passed: the 57 recorded answers of operations; 19 fresh calls of the `GET` operations (all 17, two of them twice); all 17 protected operations without a token → 401; 10 operations with a user who lacks their roles → 403 (the eleventh role-limited operation, `getJobSpectrum`, is open to all three roles); every answer matches its schema |
 | Mock server | `npm run mock` | Answers on `http://127.0.0.1:4010` with the examples and checks requests against the reference |
 
@@ -139,6 +139,7 @@ result, exports). Run it on the sandbox only.
 | No consumer-driven contracts (Pact) | The contract test checks the provider against the reference, not each consumer's expectations | Pact between the web client and the gateway if more clients appear |
 | The web client's data models are written by hand | A change of the API is caught by the contract test and `scripts/e2e.sh`, not by the web type check | Generate `web/src/api/types.ts` from `reference/openapi.yaml` |
 | Some error examples are messages from the code, not recordings | Cases a script cannot cause safely: a service or the mail server down (503), a very large file (413), an empty grid (422), some 400s. The 413 and the 503 with the catalog stopped were also seen by hand | Marked "not recorded; message from the code" in the reference |
+| Links of the Redoc sidebar have paths such as `/catalog` | A click works (the viewer moves to `#/catalog`), but "open in a new tab" opens a missing page | Use the links by clicking, or the endpoint index [reference/README.md](reference/README.md) |
 | No HTTPS, no CORS in the sandbox | Correct for a local stack; a deployment must add HTTPS | Stated in [Authentication](guides/authentication.md) |
 | Documentation in English only | — | — |
 
@@ -151,7 +152,7 @@ result, exports). Run it on the sandbox only.
 | Every endpoint with sample requests and responses, status codes, error messages, data models; typical and edge cases | Recorded examples per status; `schemas/` |
 | Getting Started guide and a step-by-step integration tutorial | `guides/getting-started.md`, `guides/tutorial-retrieval-to-export.md`, runnable scripts in curl, Node.js and Python |
 | Architecture overview: context diagram, request flow, modules | `guides/architecture.md` |
-| Developer-accessible format | Redoc page, Swagger UI per service, structured Markdown |
+| Developer-accessible format | Redoc page published with GitHub Pages (https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/api/reference/), Swagger UI per service, structured Markdown |
 | Documentation strategy, conventions, versioning, gaps | This page |
 | Folder structure `/reference`, `/guides`, `/examples`, `/schemas` | This folder |
 | Advanced topics: request flows, pagination, rate limits, authentication deep dive, error taxonomy, idempotency, versioning | `guides/` |

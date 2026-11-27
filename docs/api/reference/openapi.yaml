@@ -19,10 +19,10 @@ info:
     > **Values are placeholders.** Until the surrogate model is trained, results come from an inference stub;
     > their provenance has `softwareVersion` starting with `stub-`. They show how the API works, not science.
 
-    **Start here:** [Getting started](../guides/getting-started.md) ·
-    [Tutorial: from a spectrum to an export](../guides/tutorial-retrieval-to-export.md) ·
-    [Authentication](../guides/authentication.md) · [Errors](../guides/errors.md) ·
-    [Changelog](../CHANGELOG.md)
+    **Start here:** [Getting started](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/guides/getting-started.md) ·
+    [Tutorial: from a spectrum to an export](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/guides/tutorial-retrieval-to-export.md) ·
+    [Authentication](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/guides/authentication.md) · [Errors](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/guides/errors.md) ·
+    [Changelog](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/CHANGELOG.md)
 
     Examples are real answers of the API, recorded by `docs/api/tools/capture-examples.mjs` against the local stack
     with the invented test data; tokens are shortened and long lists cut to two items. Error cases a script cannot
@@ -4465,11 +4465,11 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: "JWT access token from `POST /api/identity/auth/login`, valid for one hour, sent as `Authorization: Bearer <token>`. It carries the user ID and the roles. Keep it secret: anyone who has it acts as you until it expires. See [Authentication](../guides/authentication.md)."
+      description: "JWT access token from `POST /api/identity/auth/login`, valid for one hour, sent as `Authorization: Bearer <token>`. It carries the user ID and the roles. Keep it secret: anyone who has it acts as you until it expires. See [Authentication](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/guides/authentication.md)."
   schemas:
     ErrorBody:
       type: object
-      description: Body of every error answer, from every service and from the gateway. See [Errors](../guides/errors.md).
+      description: Body of every error answer, from every service and from the gateway. See [Errors](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/guides/errors.md).
       required:
         - statusCode
         - error

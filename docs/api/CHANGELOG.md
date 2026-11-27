@@ -1,11 +1,19 @@
 # Changelog of the API
 
-All changes of the public API contract ([reference/openapi.yaml](reference/openapi.yaml)). Format:
+All changes of the public API contract ([reference/openapi.yaml](reference/openapi.yaml)) and of its reference page. Format:
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [semantic versioning](guides/versioning.md).
 
 ## [Unreleased]
 
-Nothing yet.
+To be released as 1.0.1, a patch ([Versioning](guides/versioning.md)): wording and the reference page only; nothing a
+client sends or receives has changed.
+
+### Changed
+
+- The reference is published with GitHub Pages: https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/api/reference/.
+- Links to the guides and the changelog in the descriptions (API overview, `bearerAuth` scheme, `ErrorBody`) now point
+  to GitHub, so they work from the published page too.
+- The reference page no longer sends usage telemetry of the Redoc viewer to Redocly.
 
 ### Planned (not promised)
 

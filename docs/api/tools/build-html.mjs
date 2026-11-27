@@ -6,7 +6,7 @@
  * `redocly build-docs` makes a page that loads the Redoc viewer from cdn.redocly.com. Without internet such a page
  * shows only the overview. This script puts the same viewer file (redoc 3.0.1, the version the page asks for; its
  * SHA-384 is checked against the page's integrity attribute) into the page as a data URL, so the file opens from
- * the disk with no network.
+ * the disk with no network. The viewer's usage telemetry is switched off (`telemetry: off` in redocly.yaml).
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -32,5 +32,6 @@ html = html
   .replace(/<link rel="modulepreload" href="https:\/\/cdn\.redocly\.com[^>]*\/>/, '')
   .replace(`from "${cdn[0]}"`, `from "data:text/javascript;base64,${viewer.toString('base64')}"`);
 if (html.includes('cdn.redocly.com/redoc')) throw new Error('A link to the CDN is left in the page');
+if (!html.includes('"disableTelemetry":true')) throw new Error('Telemetry of the viewer is not disabled (telemetry: off in redocly.yaml)');
 writeFileSync(out, html);
 console.log(`index.html: Redoc ${version} embedded, ${(html.length / 1048576).toFixed(1)} MB, no network needed`);

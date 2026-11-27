@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exo Retrieval Platform: documentation</title>
+  <meta name="description" content="Documentation of the Exo Retrieval Platform, a bachelor's diploma project: API reference, Adaptive UI specification, web interface, architecture, database and UX.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="data:,">
+  <!-- This page is the entry point of the GitHub Pages site (folder /docs of the main branch). It has no scripts and
+       loads nothing from other sites. Colours are the tokens of the UX specification (docs/ux/design-tokens.json):
+       Space (dark) by default, Science (light) when the device asks for a light scheme. -->
+  <style>
+    :root {
+      --bg: #0B1020; --surface: #111830; --border: #2A3564; --text: #E9ECF8; --muted: #A7AFCF;
+      --primary: #B8A3FF; --focus: #8FB8FF; --info-bg: #13264D;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #F6F7FB; --surface: #FFFFFF; --border: #D3D9E6; --text: #131A30; --muted: #4A5470;
+        --primary: #5236D9; --focus: #1D5FD1; --info-bg: #E4EDFC;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    main { max-width: 60rem; margin: 0 auto; padding: 2.5rem max(1rem, env(safe-area-inset-left)) 3rem; }
+    h1 { font-size: 1.875rem; line-height: 1.2; margin: 0 0 .5rem; }
+    h2 { font-size: 1.25rem; margin: 2.25rem 0 .75rem; }
+    h3 { font-size: 1.0625rem; margin: 0 0 .25rem; }
+    p { margin: 0 0 .75rem; }
+    .lead { color: var(--muted); }
+    .note {
+      background: var(--info-bg); border: 1px solid var(--border); border-radius: .5rem;
+      padding: .75rem 1rem; margin: 1.25rem 0 0;
+    }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; padding: 1rem 1.25rem;
+    }
+    .card .who { color: var(--muted); font-size: .875rem; margin-bottom: .5rem; }
+    ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+    li { margin: .25rem 0; }
+    a { color: var(--primary); text-underline-offset: .15em; }
+    a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+    .kind { color: var(--muted); font-size: .875rem; }
+    footer { margin-top: 2.5rem; color: var(--muted); font-size: .875rem; }
+    /* Touch screens: every link is at least 44 px high (WCAG 2.5.5), as in the web interface. */
+    @media (pointer: coarse) {
+      li a, p a { display: inline-block; min-height: 2.75rem; padding: .6rem 0; }
+      li { margin: 0; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Exo Retrieval Platform</h1>
+    <p class="lead">Documentation of a bachelor's diploma project (European Humanities University, Bachelor of
+      Computer Science). Topic: <i>Neural Surrogate Models for Exoplanet Atmospheric Retrieval from Transit Spectra:
+      A Comparison with Classical Bayesian Inference.</i> Author: Aleksandr Krichevtsov. Supervisor: Vasili Braga.</p>
+    <p class="note">The platform is not deployed on the internet: it runs locally with Docker Compose
+      (<a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform#quick-start">quick start</a>).
+      This site only publishes the documentation of the repository. Users, spectra and results in the examples and
+      screenshots are invented test data; parameter values come from an inference stub until the model is trained.</p>
+  </header>
+
+  <h2>Stage 3</h2>
+  <div class="grid">
+    <section class="card" aria-labelledby="api">
+      <h3 id="api">API documentation</h3>
+      <ul>
+        <li><a href="api/reference/index.html">API reference</a> <span class="kind">(Redoc: every endpoint with examples, statuses and data models)</span></li>
+        <li><a href="api/reference/openapi.yaml">openapi.yaml</a> <span class="kind">(OpenAPI 3.0.3)</span></li>
+        <li><a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/guides/getting-started.md">Getting started</a></li>
+        <li><a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/guides/tutorial-retrieval-to-export.md">Tutorial: from a spectrum to an export</a></li>
+        <li><a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/README.md">All guides, documentation strategy and checklist</a></li>
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="adaptive">
+      <h3 id="adaptive">Adaptive UI</h3>
+      <ul>
+        <li><a href="adaptive/adaptive-ui-specification.pdf">Adaptive UI specification</a> <span class="kind">(PDF, 19 pages)</span></li>
+        <li><a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/tree/main/docs/adaptive/screens">Screenshots</a> <span class="kind">(phone, tablet, desktop, watch, QHD, 4K, ultrawide)</span></li>
+        <li><a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/adaptive/README.md">Decisions, checks and limitations</a></li>
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="frontend">
+      <h3 id="frontend">Front-end</h3>
+      <ul>
+        <li><a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/frontend/README.md">Web interface: architecture, user flows, stack, tests</a></li>
+        <li>Lighthouse reports of the result page: <a href="frontend/lighthouse/result-desktop.html">desktop</a>, <a href="frontend/lighthouse/result-mobile.html">mobile</a>
+          <span class="kind">(<a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/frontend/lighthouse/summary.md">all five audited pages</a>)</span></li>
+        <li><a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/web/README.md">How to run the interface and its tests</a></li>
+        <li><a href="frontend/bundle-report.html">Bundle treemap</a></li>
+      </ul>
+    </section>
+  </div>
+
+  <h2>Stage 2</h2>
+  <div class="grid">
+    <section class="card" aria-labelledby="db">
+      <h3 id="db">Database</h3>
+      <ul>
+        <li><a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/db/README.md">Design, normalisation, roles, checks</a></li>
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="ms">
+      <h3 id="ms">Microservices</h3>
+      <ul>
+        <li><a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/architecture/README.md">Architecture, decomposition, contracts, deployment</a></li>
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="ux">
+      <h3 id="ux">Refined UX</h3>
+      <ul>
+        <li><a href="ux/ux-specification.pdf">UX design specification</a> <span class="kind">(PDF)</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <footer>
+    <p>Source code and full documentation:
+      <a href="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform">github.com/aleksandr-krichevtsov/exo-retrieval-platform</a>.
+      AI use is stated in the repository README.</p>
+  </footer>
+</main>
+</body>
+</html>

@@ -17,6 +17,8 @@ software version), can be shared with a registry, and can be exported in a form 
 The platform is non-commercial and is trained on simulated data. It does not replace nested sampling:
 flagged results come with a recommendation to run the full classical retrieval.
 
+Documentation site (GitHub Pages, published from the `docs` folder): https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/
+
 ## Status
 
 Work in progress. This table is kept up to date.

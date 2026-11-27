@@ -1,4 +1,7 @@
 # Redocly CLI configuration: lint rules for reference/openapi.yaml and settings of the HTML reference.
+# No usage data to Redocly, neither from this tool nor from the readers' browsers: it also sets the Redoc option
+# disableTelemetry in reference/index.html (the viewer sends traces by default; build-html.mjs checks the option).
+telemetry: off
 extends:
   - recommended-strict
 rules:

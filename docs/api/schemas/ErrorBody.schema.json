@@ -3,7 +3,7 @@
   "$id": "ErrorBody.schema.json",
   "title": "ErrorBody",
   "type": "object",
-  "description": "Body of every error answer, from every service and from the gateway. See [Errors](../guides/errors.md).",
+  "description": "Body of every error answer, from every service and from the gateway. See [Errors](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/docs/api/guides/errors.md).",
   "required": [
     "statusCode",
     "error",
