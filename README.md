@@ -28,7 +28,9 @@ Work in progress. This table is kept up to date.
 | Inference service | Stub with the final interface; the surrogate model is not trained yet |
 | Evaluation service (calibration reports) | Planned |
 | UX design specification | Done, see [docs/ux](docs/ux/ux-specification.pdf) |
-| Web interface | Designed, not built yet |
+| Web interface | Working: sign-in and password reset, retrieval of one spectrum and batches, results, registry with export, reports, models and data, public result page; see [docs/frontend](docs/frontend/README.md) |
+| API documentation | Done: OpenAPI reference with recorded examples, guides, tutorial, lint and contract test; see [docs/api](docs/api/README.md) |
+| Adaptive UI | Done: phone, tablet, desktop, watch, QHD, 4K and ultrawide; display settings; design system page. Not tried on real devices: the foldable layout and the on-screen keyboard fallback. See [docs/adaptive](docs/adaptive/README.md) |
 
 ## Architecture in short
 
@@ -41,15 +43,19 @@ Work in progress. This table is kept up to date.
 
 Each service owns one PostgreSQL schema and logs in with its own database role.
 Stack: Node.js and TypeScript (NestJS) for the services, Python for the model, PostgreSQL 16, Docker Compose.
+Web interface: React, TypeScript, Vite, served by nginx.
 
 ## Repository layout
 
 ```
 db/                  database: bootstrap, migrations, test data, checks, documentation
 services/            gateway, identity, catalog, retrieval, registry, inference stub, shared infrastructure code
+web/                 web interface (React single-page application)
 docs/architecture/   architecture, decomposition, communication, deployment, test state
-docs/api/            OpenAPI contracts of the services
+docs/api/            API documentation: reference (OpenAPI), guides, examples, schemas, tools
 docs/ux/             UX design specification and design tokens
+docs/frontend/       web interface: architecture, user flows, stack, tests
+docs/adaptive/       Adaptive UI: specification (PDF), breakpoints, screenshots, checks
 scripts/e2e.sh       end-to-end check through the gateway
 docker-compose.yml   local stack
 .env.example         names of the required environment variables (no real values)
@@ -66,10 +72,13 @@ docker compose run --rm migrate
 docker compose run --rm dbtools bash db/scripts/load-test-data.sh
 docker compose run --rm dbtools bash db/scripts/verify.sh       # expected: Passed: 39   Failed: 0
 docker compose up -d --build
+until curl -s http://localhost:8080/health/ready | grep -q '"status":"ok"'; do sleep 2; done   # wait until every service is ready
 bash scripts/e2e.sh http://localhost:8080                       # expected: Passed: 28   Failed: 0
 ```
 
-The API is then available at `http://localhost:8080/api/<service>/...`; each service's API description is at
+The web interface is then at `http://localhost:8081` (its design system at `http://localhost:8081/design-system`); password-reset e-mails arrive in the local Mailpit inbox at
+`http://localhost:8025` (nothing is sent outside your computer).
+The API is available at `http://localhost:8080/api/<service>/...`; each service's API description is at
 `http://localhost:8080/api/<service>/docs`. Test users (password `Test-password-1`): `tom.novak@example.org`
 (researcher), `anna.weber@example.org` (curator), `admin@example.org` (administrator).
 
@@ -78,8 +87,9 @@ The API is then available at `http://localhost:8080/api/<service>/...`; each ser
 - No dataset files and no trained models are stored in this repository. The training data
   (Atmospheric Big Challenge database, CC BY 4.0; Ariel Data Challenge data, CC BY-NC 4.0 under the Kaggle
   competition rules) stay with their publishers and are never redistributed here.
-- No passwords, keys or tokens are stored in this repository. Real values live in `.env`, which is ignored
-  by Git; `.env.example` lists the variable names only.
+- No real passwords, keys or tokens are stored in this repository. The passwords in it belong to invented accounts
+  that exist only in a local sandbox (the test users, the end-to-end test account, example accounts of the API
+  documentation) or are deliberately wrong ones used in tests.
 - The test data in `db/test-data` are invented and are not scientific results.
 
 ## Use of AI tools

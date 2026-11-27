@@ -10,6 +10,7 @@ digraph arch {
     retrieval [label="retrieval\nspectrum upload, validation,\njobs and batches"];
     registry [label="registry\nresults, provenance,\nsharing, export"]; }
   inference [label="inference (Python)\nSTUB until the model\nis trained", fillcolor="#FCEFCF", color="#B07D12"];
+  mail [label="mail server\n(Mailpit locally)", fillcolor="#FFFFFF"];
   subgraph cluster_db { label="PostgreSQL 16, one database, one schema and one role per service"; style="rounded,filled"; fillcolor="#F6F7FB"; color="#8A93AB"; fontsize=12;
     s_id [label="schema identity\nrole identity_app", shape=cylinder, fillcolor="#E8E1FF"];
     s_cat [label="schema catalog\nrole catalog_app", shape=cylinder, fillcolor="#DCEBFF"];
@@ -20,7 +21,8 @@ digraph arch {
   gateway -> retrieval [label="/api/retrieval/*"]; gateway -> registry [label="/api/registry/*"];
   retrieval -> catalog [label="GET /model-versions/{id}\n2 s timeout, 2 retries", color="#1D5FD1", fontcolor="#1D5FD1"];
   retrieval -> inference [label="POST /infer\n5 s timeout, 1 retry", color="#1D5FD1", fontcolor="#1D5FD1"];
-  retrieval -> registry [label="POST /internal/results\ninternal token, idempotent", color="#1D5FD1", fontcolor="#1D5FD1"];
+  retrieval -> registry [label="POST /internal/results\nGET /internal/results/by-job/{id}/visibility\ninternal token", color="#1D5FD1", fontcolor="#1D5FD1"];
   registry -> catalog [label="GET /model-versions/{id}\n(terms of the training data)", color="#1D5FD1", fontcolor="#1D5FD1"];
+  identity -> mail [label="SMTP: password-reset e-mail", color="#1D5FD1", fontcolor="#1D5FD1"];
   identity -> s_id; catalog -> s_cat; retrieval -> s_ret; registry -> s_reg;
 }

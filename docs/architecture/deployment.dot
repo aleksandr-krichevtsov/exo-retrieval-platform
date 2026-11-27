@@ -5,8 +5,12 @@ digraph deploy {
   user [label="Browser / API client", fillcolor="white"];
   subgraph cluster_host { label="Host with Docker Engine"; style="rounded"; color="#5236D9"; fontsize=12;
     port [label="127.0.0.1:8080\n(GATEWAY_PORT)", shape=note, fillcolor="#FFFFFF"];
+    wport [label="127.0.0.1:8081\n(WEB_PORT)", shape=note, fillcolor="#FFFFFF"];
+    mport [label="127.0.0.1:8025\n(MAIL_UI_PORT)", shape=note, fillcolor="#FFFFFF"];
     subgraph cluster_net { label="Compose network (internal DNS names)"; style="rounded,dashed"; color="#8A93AB"; fontsize=11;
+      web [label="container web\nnginx (non-root)\nstatic files, /api → gateway\nport 8080", fillcolor="#E4EDFC"];
       gw [label="container gateway\nimage exo/gateway\nport 8080", fillcolor="#E4DEFB"];
+      mail [label="container mailpit\nSMTP 1025, inbox 8025", fillcolor="#FFFFFF"];
       id [label="container identity\nport 3000"]; cat [label="container catalog\nport 3000"];
       ret [label="container retrieval\nport 3000"]; reg [label="container registry\nport 3000"];
       inf [label="container inference\nport 8000", fillcolor="#FCEFCF"];
@@ -14,7 +18,7 @@ digraph deploy {
       mig [label="one-off: migrate\n(node-pg-migrate)", style="rounded,dashed,filled", fillcolor="white"]; }
     vol [label="volume exo-db-data", shape=folder, fillcolor="#F6F7FB"];
     env [label=".env (not in Git)\npasswords, JWT_SECRET,\nINTERNAL_TOKEN", shape=note, fillcolor="#FBE5E3"]; }
-  user -> port -> gw;
+  user -> port -> gw; user -> wport -> web -> gw; user -> mport -> mail; id -> mail [label="reset e-mail"];
   gw -> id; gw -> cat; gw -> ret; gw -> reg;
   ret -> inf; ret -> cat; ret -> reg; reg -> cat;
   id -> db; cat -> db; ret -> db; reg -> db; mig -> db [style=dashed];
