@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/services/common/contracts/ResultStored.schema.json",
+  "title": "ResultStored",
+  "description": "Domain event of the registry: the result of a job is stored. Routing key registry.result.stored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jobId",
+    "resultId"
+  ],
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "resultId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

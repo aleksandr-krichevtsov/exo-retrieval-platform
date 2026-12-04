@@ -5,6 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { AllExceptionsFilter } from './errors';
 import { JsonLogger } from './logger';
 import { requestLogging } from './middleware';
+import { httpMetrics, startMetricsServer } from './metrics';
 
 export function required(name: string): string {
   const value = process.env[name];
@@ -32,6 +33,8 @@ export async function startService(module: Type<unknown>, service: string, title
   const logger = new JsonLogger(service);
   const app = await NestFactory.create(module, { logger });
   app.use(requestLogging(logger));
+  app.use(httpMetrics());
+  startMetricsServer();
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   app.useGlobalFilters(new AllExceptionsFilter(logger));
   app.enableShutdownHooks();

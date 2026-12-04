@@ -1,9 +1,11 @@
+import '@exo/common/dist/tracing'; // first: instruments http and express before they are loaded
 import express, { NextFunction, Request, Response } from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
-import { CORRELATION_HEADER, JsonLogger, correlationIdFrom, required, verifyToken } from '@exo/common';
+import { CORRELATION_HEADER, JsonLogger, businessCounter, correlationIdFrom, httpRequestDuration, required, startMetricsServer, verifyToken } from '@exo/common';
 import { RateLimiter } from './rate-limiter';
 
 const logger = new JsonLogger('gateway');
+const rateLimited = businessCounter('exo_gateway_rate_limited_total', 'Requests refused with 429 by the rate limit of the gateway');
 const routes: Record<string, string> = {
   identity: required('IDENTITY_URL'),
   catalog: required('CATALOG_URL'),
@@ -40,6 +42,10 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   const started = Date.now();
   res.on('finish', () => {
     if (!req.path.startsWith('/health')) {
+      // Metrics by service (first path segment after /api), not by raw path, so IDs do not create new series.
+      const service = /^\/api\/([a-z]+)\//.exec(req.path)?.[1];
+      httpRequestDuration.observe({ method: req.method, route: service && service in routes ? `/api/${service}` : 'other', status: String(res.statusCode) },
+        (Date.now() - started) / 1000);
       logger.write(res.statusCode >= 500 ? 'error' : 'info', 'request',
         { correlationId: id, method: req.method, path: req.originalUrl, status: res.statusCode, durationMs: Date.now() - started });
     }
@@ -84,6 +90,7 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   const client = (req as Request & { clientId?: string }).clientId ?? `ip:${req.ip}`;
   const wait = limiter.take(client);
   if (!wait) return next();
+  rateLimited.inc();
   res.setHeader('Retry-After', String(wait));
   error(res, 429, `Too many requests. Try again in ${wait} s.`);
 });
@@ -109,3 +116,4 @@ app.use((_req, res) => error(res, 404, 'Not found'));
 
 const port = Number(process.env.PORT ?? 8080);
 app.listen(port, () => logger.log(`gateway listening on port ${port}`));
+startMetricsServer(); // METRICS_PORT: separate port, not published and not routed

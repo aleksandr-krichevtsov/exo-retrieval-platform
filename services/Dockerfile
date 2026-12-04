@@ -20,6 +20,7 @@ WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/common/package.json ./common/package.json
 COPY --from=build /app/common/dist ./common/dist
+COPY --from=build /app/common/contracts ./common/contracts
 COPY --from=build /app/${SERVICE}/package.json ./${SERVICE}/package.json
 COPY --from=build /app/${SERVICE}/dist ./${SERVICE}/dist
 USER node

@@ -1,14 +1,28 @@
-import { BadRequestException, ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash } from 'node:crypto';
-import { DataSource, In, Repository } from 'typeorm';
-import { AuthUser, JsonLogger, currentCorrelationId } from '@exo/common';
+import { DataSource, EntityManager, Repository } from 'typeorm';
+import { AuthUser, Envelope, JsonLogger, OutboxRelay, businessCounter, currentCorrelationId, firstDelivery, writeOutbox } from '@exo/common';
 import { Dependencies, ModelVersion } from './clients';
+import { RETRIEVAL_RELAY } from './messaging.tokens';
+import { InferenceCompleted, inferenceRequested, resultProduced } from './messages';
 import { BatchDto, CreateBatchDto, CreateJobDto, GridDto, JobDto, SpectrumDetailDto, SpectrumDto } from './dto';
 import { JOB_STATUS_NAME, JobEntity, JobStatus } from './entities';
 import { GridBin, MAX_FILE_BYTES, SpectrumFormatError, SpectrumPoint, parseSpectrumCsv } from './spectrum-csv';
 
 const ACTIVE_GRID_SQL = 'SELECT grid_id, code FROM retrieval.wavelength_grids ORDER BY grid_id LIMIT 1';
+
+const POINTS_SQL = `
+  SELECT p.spectrum_id, b.wavelength_um::float8 AS wavelength_um, p.transit_depth AS depth, p.depth_uncertainty AS depth_err
+  FROM retrieval.spectrum_points p JOIN retrieval.grid_bins b ON b.grid_id = p.grid_id AND b.bin_index = p.bin_index
+  WHERE p.spectrum_id = ANY($1) ORDER BY p.spectrum_id, b.wavelength_um`;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A running job without an answer for this long fails (failStaleJobs). Inference of one spectrum takes milliseconds. */
+export const JOB_TIMEOUT_MINUTES = 15;
+
+const jobsFinished = businessCounter('exo_retrieval_jobs_finished_total', 'Retrieval jobs that ended, by status (succeeded, failed)', ['status']);
+const jobsQueued = businessCounter('exo_retrieval_jobs_queued_total', 'Retrieval jobs queued for inference (single jobs and jobs of batches)');
 
 function toJobDto(j: JobEntity): JobDto {
   return {
@@ -31,6 +45,7 @@ export class RetrievalService {
     private readonly db: DataSource,
     @InjectRepository(JobEntity) private readonly jobs: Repository<JobEntity>,
     private readonly deps: Dependencies,
+    @Inject(RETRIEVAL_RELAY) private readonly relay: Pick<OutboxRelay, 'wake'>,
   ) {}
 
   /** UC-1 steps 1–2: validate the file against the grid, then store the spectrum and its points in one transaction. */
@@ -139,39 +154,72 @@ export class RetrievalService {
     return mv;
   }
 
+  /**
+   * Queues a job: the job row and the command for the inference worker (InferenceRequested) are written in one
+   * transaction (outbox), then the relay publishes the command to RabbitMQ. The answer comes at once; the job stays
+   * queued even if the broker or the worker is down, and runs when they are back.
+   */
   async createJob(user: AuthUser, dto: CreateJobDto): Promise<JobDto> {
     const mv = await this.checkInputs(user, [dto.spectrumId], dto.modelVersionId);
     // One job per spectrum and model version (UNIQUE in retrieval.jobs). Asking again returns the same job, so the
     // client can poll it and open its result; a failed job is queued again (UX spec S1-E1, Retry).
     const existing = await this.jobs.findOne({ where: { spectrumId: dto.spectrumId, modelVersionId: dto.modelVersionId } });
-    if (existing) {
-      if (existing.statusId !== JobStatus.failed) return toJobDto(existing);
-      await this.jobs.update({ id: existing.id }, {
-        statusId: JobStatus.queued, submittedAt: new Date(), startedAt: null, finishedAt: null, errorMessage: null,
-        correlationId: currentCorrelationId() ?? null,
-      });
-      setImmediate(() => void this.process(existing.id, user, mv));
-      return toJobDto(await this.jobs.findOneByOrFail({ id: existing.id }));
-    }
-    const job = await this.jobs.save(this.jobs.create({
-      spectrumId: dto.spectrumId, modelVersionId: dto.modelVersionId, statusId: JobStatus.queued, correlationId: currentCorrelationId() ?? null,
-    }));
-    setImmediate(() => void this.process(job.id, user, mv));
-    return toJobDto(job);
+    if (existing && existing.statusId !== JobStatus.failed) return toJobDto(existing);
+    const jobId = await this.db.transaction(async (tx) => {
+      let id: string;
+      if (existing) {
+        // Only a job that is still failed is queued again: two Retry clicks at once send one command, not two.
+        const requeued = await tx.query(
+          `UPDATE retrieval.jobs SET job_status_id = $2, submitted_at = now(), started_at = NULL, finished_at = NULL, error_message = NULL,
+             correlation_id = $3 WHERE job_id = $1 AND job_status_id = $4 RETURNING job_id`,
+          [existing.id, JobStatus.queued, currentCorrelationId() ?? null, JobStatus.failed]);
+        if (!requeued.length) return existing.id;
+        id = existing.id;
+      } else {
+        const [row] = await tx.query(
+          `INSERT INTO retrieval.jobs (spectrum_id, model_version_id, job_status_id, correlation_id) VALUES ($1, $2, $3, $4) RETURNING job_id`,
+          [dto.spectrumId, dto.modelVersionId, JobStatus.queued, currentCorrelationId() ?? null]);
+        id = row.job_id;
+      }
+      await this.requestInference(tx, [{ jobId: id, spectrumId: dto.spectrumId }], mv);
+      return id;
+    });
+    this.relay.wake();
+    return toJobDto(await this.jobs.findOneByOrFail({ id: jobId }));
   }
 
   async createBatch(user: AuthUser, dto: CreateBatchDto): Promise<BatchDto> {
     const mv = await this.checkInputs(user, dto.spectrumIds, dto.modelVersionId);
     const batchId = await this.db.transaction(async (tx) => {
       const [b] = await tx.query('INSERT INTO retrieval.batches (owner_user_id, label) VALUES ($1, $2) RETURNING batch_id', [user.userId, dto.label]);
-      await tx.query(`INSERT INTO retrieval.jobs (spectrum_id, batch_id, model_version_id, job_status_id, correlation_id)
-                      SELECT unnest($1::uuid[]), $2, $3, $4, $5
-                      ON CONFLICT (spectrum_id, model_version_id) DO NOTHING`, // already run with this model: result exists
+      const created: { job_id: string; spectrum_id: string }[] = await tx.query(
+        `INSERT INTO retrieval.jobs (spectrum_id, batch_id, model_version_id, job_status_id, correlation_id)
+         SELECT unnest($1::uuid[]), $2, $3, $4, $5
+         ON CONFLICT (spectrum_id, model_version_id) DO NOTHING
+         RETURNING job_id, spectrum_id`, // a spectrum already run with this model keeps its job and result
         [[...new Set(dto.spectrumIds)], b.batch_id, dto.modelVersionId, JobStatus.queued, currentCorrelationId() ?? null]);
+      await this.requestInference(tx, created.map((c) => ({ jobId: c.job_id, spectrumId: c.spectrum_id })), mv);
       return b.batch_id as string;
     });
-    setImmediate(() => void this.processBatch(batchId, user, mv));
+    this.relay.wake();
     return this.batch(user, batchId);
+  }
+
+  /** Writes one InferenceRequested command per job into the outbox (same transaction as the jobs). */
+  private async requestInference(tx: EntityManager, jobs: { jobId: string; spectrumId: string }[], mv: ModelVersion): Promise<void> {
+    if (!jobs.length) return;
+    const rows: { spectrum_id: string; wavelength_um: number; depth: number; depth_err: number }[] =
+      await tx.query(POINTS_SQL, [jobs.map((j) => j.spectrumId)]);
+    const bySpectrum = new Map<string, { wavelength_um: number; depth: number; depth_err: number }[]>();
+    for (const r of rows) {
+      const list = bySpectrum.get(r.spectrum_id) ?? [];
+      list.push({ wavelength_um: r.wavelength_um, depth: r.depth, depth_err: r.depth_err });
+      bySpectrum.set(r.spectrum_id, list);
+    }
+    for (const j of jobs) {
+      await writeOutbox(tx, 'retrieval', 'InferenceRequested', inferenceRequested(j.jobId, mv, bySpectrum.get(j.spectrumId) ?? []));
+    }
+    jobsQueued.inc(jobs.length);
   }
 
   async job(user: AuthUser, id: string): Promise<JobDto> {
@@ -187,49 +235,112 @@ export class RetrievalService {
     return toBatchDto(b);
   }
 
-  private async processBatch(batchId: string, user: AuthUser, mv: ModelVersion): Promise<void> {
-    const queued = await this.jobs.find({ where: { batchId, statusId: In([JobStatus.queued]) }, order: { submittedAt: 'ASC' } });
-    for (const job of queued) await this.process(job.id, user, mv); // one at a time: inference runs on one CPU core (K1)
+  /* ---------- Message handlers (queues retrieval.inference-events and retrieval.registry-events) ----------
+   * Each handler records the message in the inbox in the same transaction as its change, so a repeated delivery
+   * changes nothing. A job moves queued → running → succeeded or failed. One exception: ResultStored makes a failed
+   * job succeeded, because the registry holds its result (e.g. a job failed by the timeout below while the registry
+   * was down, whose result was stored after the registry came back). Retry of a failed job queues it again.
+   */
+
+  /**
+   * A running job that has had no answer for JOB_TIMEOUT_MINUTES fails, so a lost or dead-lettered message cannot
+   * leave it running for ever (the user may Retry). A queued job is not touched: it waits for the worker, however long.
+   */
+  async failStaleJobs(): Promise<number> {
+    const rows: { job_id: string }[] = await this.db.query(
+      `UPDATE retrieval.jobs SET job_status_id = $1, finished_at = now(), error_message = $2
+       WHERE job_status_id = $3 AND started_at < now() - make_interval(mins => $4) RETURNING job_id`,
+      [JobStatus.failed, 'The retrieval took too long and was stopped. Try again.', JobStatus.running, JOB_TIMEOUT_MINUTES]);
+    if (rows.length) {
+      jobsFinished.inc({ status: 'failed' }, rows.length);
+      this.logger.write('warn', 'running jobs failed after the timeout', { jobs: rows.map((r) => r.job_id), minutes: JOB_TIMEOUT_MINUTES });
+    }
+    return rows.length;
+  }
+
+  /** InferenceStarted: the worker took the job. */
+  async onInferenceStarted(body: { jobId: string; startedAt: string }, env: Envelope): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      if (!(await firstDelivery(tx, 'retrieval', env.messageId, env.type))) return;
+      await tx.query(`UPDATE retrieval.jobs SET job_status_id = $2, started_at = $3 WHERE job_id = $1 AND job_status_id = $4`,
+        [body.jobId, JobStatus.running, body.startedAt, JobStatus.queued]);
+    });
   }
 
   /**
-   * Runs one job: queued → running → inference → result stored in the registry → succeeded.
-   * Any failure ends the job as failed with a message the user can act on; the rest of a batch continues.
+   * InferenceCompleted: build the result with its provenance and announce it (ResultProduced) for the registry. The job
+   * stays running until the registry confirms that the result is stored (ResultStored), so a client that sees
+   * "succeeded" always finds the result.
    */
-  async process(jobId: string, user: AuthUser, mv: ModelVersion): Promise<void> {
-    const started = new Date();
-    await this.jobs.update({ id: jobId }, { statusId: JobStatus.running, startedAt: started });
-    try {
-      const job = await this.jobs.findOneByOrFail({ id: jobId });
-      const [spectrum] = await this.db.query('SELECT checksum_sha256 FROM retrieval.spectra WHERE spectrum_id = $1', [job.spectrumId]);
-      const points = await this.db.query(`
-        SELECT b.wavelength_um::float8 AS wavelength_um, p.transit_depth AS depth, p.depth_uncertainty AS depth_err
-        FROM retrieval.spectrum_points p JOIN retrieval.grid_bins b ON b.grid_id = p.grid_id AND b.bin_index = p.bin_index
-        WHERE p.spectrum_id = $1 ORDER BY b.wavelength_um`, [job.spectrumId]);
-
-      const out = await this.deps.infer({ modelVersionId: mv.id, parameters: mv.parameters.map((p) => p.code), spectrum: points });
-      const ended = new Date();
-      const inDistribution = out.oodScore <= out.oodThreshold;
-      const byCode = new Map(mv.parameters.map((p) => [p.code, p.id]));
-      await this.deps.storeResult({
-        jobId, ownerUserId: user.userId, modelVersionId: mv.id,
-        isInDistribution: inDistribution, oodScore: out.oodScore, oodThreshold: out.oodThreshold,
-        oodReason: inDistribution ? undefined : `Distance score ${out.oodScore.toFixed(1)} is above the threshold ${out.oodThreshold}`,
-        parameters: out.parameters.filter((p) => byCode.has(p.code)).map((p) => ({
-          parameterId: byCode.get(p.code), median: p.median, ci68Low: p.ci68[0], ci68High: p.ci68[1], ci95Low: p.ci95[0], ci95High: p.ci95[1],
-        })),
-        provenance: {
-          spectrumSha256: spectrum.checksum_sha256, modelArtifactSha256: mv.artifactSha256, datasetVersionId: mv.trainedOnDatasetVersionId,
-          softwareVersion: out.softwareVersion, activityStartedAt: started.toISOString(), activityEndedAt: ended.toISOString(),
-          agentUserId: user.userId, agentService: 'retrieval-service',
-        },
-      });
-      await this.jobs.update({ id: jobId }, { statusId: JobStatus.succeeded, finishedAt: new Date() });
-    } catch (e) {
-      const reason = (e as Error).message ?? 'unknown error';
-      this.logger.write('error', 'retrieval job failed', { jobId, reason });
-      await this.jobs.update({ id: jobId }, { statusId: JobStatus.failed, finishedAt: new Date(), errorMessage: reason.slice(0, 500) });
-    }
+  async onInferenceCompleted(body: InferenceCompleted, env: Envelope): Promise<void> {
+    const [job] = await this.db.query(`
+      SELECT j.job_status_id, j.model_version_id, s.owner_user_id, s.checksum_sha256
+      FROM retrieval.jobs j JOIN retrieval.spectra s ON s.spectrum_id = j.spectrum_id WHERE j.job_id = $1`, [body.jobId]);
+    if (!job) throw new Error(`job ${body.jobId} does not exist`);
+    if (job.job_status_id === JobStatus.succeeded || job.job_status_id === JobStatus.failed) return; // already decided
+    const mv = await this.deps.modelVersion(job.model_version_id, 60_000); // catalog: parameter IDs, model file, training data
+    await this.db.transaction(async (tx) => {
+      if (!(await firstDelivery(tx, 'retrieval', env.messageId, env.type))) return;
+      await writeOutbox(tx, 'retrieval', 'ResultProduced', resultProduced(body, job, mv));
+      await tx.query(`UPDATE retrieval.jobs SET job_status_id = $2, started_at = COALESCE(started_at, $3) WHERE job_id = $1 AND job_status_id IN ($4, $2)`,
+        [body.jobId, JobStatus.running, body.startedAt, JobStatus.queued]);
+    });
+    this.relay.wake();
   }
 
+  /** InferenceFailed: the run cannot be done; the user sees the reason and may Retry. */
+  async onInferenceFailed(body: { jobId: string; reason: string; finishedAt: string }, env: Envelope): Promise<void> {
+    await this.fail(body.jobId, body.reason, env);
+  }
+
+  /** ResultStored: the registry holds the result; the job has succeeded. */
+  async onResultStored(body: { jobId: string; resultId: string }, env: Envelope): Promise<void> {
+    const changed = await this.db.transaction(async (tx) => {
+      if (!(await firstDelivery(tx, 'retrieval', env.messageId, env.type))) return 0;
+      const rows = await tx.query(
+        // started_at: a job queued again by Retry has none yet when a late ResultStored arrives (CHECK jobs_check1).
+        `UPDATE retrieval.jobs SET job_status_id = $2, started_at = COALESCE(started_at, now()), finished_at = now(), error_message = NULL
+         WHERE job_id = $1 AND job_status_id <> $2 RETURNING job_id`,
+        [body.jobId, JobStatus.succeeded]);
+      return rows.length;
+    });
+    if (changed) jobsFinished.inc({ status: 'succeeded' });
+  }
+
+  /** ResultRejected: the registry could not store the result (compensation: the job fails with the reason). */
+  async onResultRejected(body: { jobId: string; reason: string }, env: Envelope): Promise<void> {
+    await this.fail(body.jobId, `The result could not be stored: ${body.reason}`, env);
+  }
+
+  /** A message about a job could not be handled after all retries: the job fails instead of staying open. */
+  async onExhausted(body: { jobId?: string }, env: Envelope, error: Error): Promise<void> {
+    if (body?.jobId) await this.fail(body.jobId, 'The result could not be processed. Try again in a minute.', env, error.message);
+  }
+
+  /**
+   * A message about a job breaks its contract (it goes to the dead-letter queue): the job fails instead of waiting.
+   * Not recorded in the inbox: the message may have no valid ID, and the update only changes an open job anyway.
+   */
+  async onInvalid(body: unknown, env: Envelope, problem: string): Promise<void> {
+    const jobId = (body as { jobId?: unknown } | undefined)?.jobId;
+    if (typeof jobId !== 'string' || !UUID_RE.test(jobId)) return;
+    await this.fail(jobId, 'A service sent an invalid answer for this job. Try again in a minute.', undefined, problem);
+  }
+
+  private async fail(jobId: string, reason: string, env: Envelope | undefined, detail?: string): Promise<void> {
+    const changed = await this.db.transaction(async (tx) => {
+      if (env && !(await firstDelivery(tx, 'retrieval', env.messageId, env.type))) return 0;
+      // A job that fails before it started (invalid command, worker gave up) gets started_at = finished_at: the table
+      // requires a start time for every finished job (CHECK on retrieval.jobs, migration 0003).
+      const rows = await tx.query(
+        `UPDATE retrieval.jobs SET job_status_id = $2, started_at = COALESCE(started_at, now()), finished_at = now(), error_message = $3
+         WHERE job_id = $1 AND job_status_id IN ($4, $5) RETURNING job_id`,
+        [jobId, JobStatus.failed, reason.slice(0, 500), JobStatus.queued, JobStatus.running]);
+      return rows.length;
+    });
+    if (changed) {
+      jobsFinished.inc({ status: 'failed' });
+      this.logger.write('warn', 'retrieval job failed', { jobId, reason, detail });
+    }
+  }
 }

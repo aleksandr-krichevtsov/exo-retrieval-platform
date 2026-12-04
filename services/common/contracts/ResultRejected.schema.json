@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/services/common/contracts/ResultRejected.schema.json",
+  "title": "ResultRejected",
+  "description": "Domain event of the registry: the result of a job cannot be stored. Routing key registry.result.rejected.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jobId",
+    "reason"
+  ],
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    }
+  }
+}

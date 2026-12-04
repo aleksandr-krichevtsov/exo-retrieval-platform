@@ -539,6 +539,25 @@ Constraints:
 
 Privileges: `app_read`: SELECT; `retrieval_rw`: DELETE, INSERT, SELECT, UPDATE.
 
+### Table `retrieval.inbox`
+
+Messages the retrieval service has already handled (idempotent consumers).
+
+Rows in the test data: 0.
+
+| Column | Type | Null | Default | Key | Description |
+|---|---|---|---|---|---|
+| `message_id` | uuid | no |  | PK | AMQP message ID of the handled message. |
+| `message_type` | text | no |  |  | Message name of the AsyncAPI description. |
+| `handled_at` | timestamp with time zone | no | now() |  | When the change caused by the message was committed. |
+
+Constraints:
+
+- `inbox_pkey`: `PRIMARY KEY (message_id)`
+- `inbox_message_type_check`: `CHECK (((length(message_type) >= 1) AND (length(message_type) <= 100)))`
+
+Privileges: `app_read`: SELECT; `retrieval_rw`: DELETE, INSERT, SELECT, UPDATE.
+
 ### Table `retrieval.job_statuses`
 
 Reference table: states of a retrieval job.
@@ -594,6 +613,40 @@ Indexes (besides those of the keys):
 
 - `jobs_batch_idx`: `btree (batch_id) WHERE (batch_id IS NOT NULL)`
 - `jobs_status_time_idx`: `btree (job_status_id, submitted_at)`
+
+Privileges: `app_read`: SELECT; `retrieval_rw`: DELETE, INSERT, SELECT, UPDATE.
+
+### Table `retrieval.outbox`
+
+Messages of the retrieval service waiting to be published to RabbitMQ (transactional outbox).
+
+Rows in the test data: 0.
+
+| Column | Type | Null | Default | Key | Description |
+|---|---|---|---|---|---|
+| `message_id` | uuid | no | gen_random_uuid() | PK | AMQP message ID; consumers use it to recognise a repeated delivery. |
+| `exchange` | text | no |  |  | RabbitMQ exchange: exo.commands (work for one consumer) or exo.events (domain events for every subscriber). |
+| `routing_key` | text | no |  |  | Routing key, for example inference.request or retrieval.result.produced. |
+| `message_type` | text | no |  |  | Message name of the AsyncAPI description, for example InferenceRequested. |
+| `payload` | jsonb | no |  |  | Message body (JSON), valid against the message schema. |
+| `headers` | jsonb | no | '{}'::jsonb |  | AMQP headers captured when the message was written: correlation ID and trace context (traceparent). |
+| `created_at` | timestamp with time zone | no | now() |  | When the message was written, in the transaction of the change it announces. |
+| `published_at` | timestamp with time zone | yes |  |  | When the broker confirmed the message; NULL while it waits. |
+| `attempts` | integer | no | 0 |  | How many times publishing failed. |
+| `last_error` | text | yes |  |  | Last publishing error, for the operator. |
+
+Constraints:
+
+- `outbox_pkey`: `PRIMARY KEY (message_id)`
+- `outbox_attempts_check`: `CHECK ((attempts >= 0))`
+- `outbox_check`: `CHECK (((published_at IS NULL) OR (published_at >= created_at)))`
+- `outbox_exchange_check`: `CHECK ((exchange = ANY (ARRAY['exo.commands'::text, 'exo.events'::text])))`
+- `outbox_message_type_check`: `CHECK (((length(message_type) >= 1) AND (length(message_type) <= 100)))`
+- `outbox_routing_key_check`: `CHECK (((length(routing_key) >= 1) AND (length(routing_key) <= 100)))`
+
+Indexes (besides those of the keys):
+
+- `outbox_pending_idx`: `btree (created_at) WHERE (published_at IS NULL)`
 
 Privileges: `app_read`: SELECT; `retrieval_rw`: DELETE, INSERT, SELECT, UPDATE.
 
@@ -762,6 +815,59 @@ Constraints:
 Indexes (besides those of the keys):
 
 - `exports_user_time_idx`: `btree (requested_by_user_id, requested_at DESC)`
+
+Privileges: `app_read`: SELECT; `registry_rw`: DELETE, INSERT, SELECT, UPDATE.
+
+### Table `registry.inbox`
+
+Messages the registry service has already handled (idempotent consumers).
+
+Rows in the test data: 0.
+
+| Column | Type | Null | Default | Key | Description |
+|---|---|---|---|---|---|
+| `message_id` | uuid | no |  | PK | AMQP message ID of the handled message. |
+| `message_type` | text | no |  |  | Message name of the AsyncAPI description. |
+| `handled_at` | timestamp with time zone | no | now() |  | When the change caused by the message was committed. |
+
+Constraints:
+
+- `inbox_pkey`: `PRIMARY KEY (message_id)`
+- `inbox_message_type_check`: `CHECK (((length(message_type) >= 1) AND (length(message_type) <= 100)))`
+
+Privileges: `app_read`: SELECT; `registry_rw`: DELETE, INSERT, SELECT, UPDATE.
+
+### Table `registry.outbox`
+
+Messages of the registry service waiting to be published to RabbitMQ (transactional outbox).
+
+Rows in the test data: 0.
+
+| Column | Type | Null | Default | Key | Description |
+|---|---|---|---|---|---|
+| `message_id` | uuid | no | gen_random_uuid() | PK | AMQP message ID; consumers use it to recognise a repeated delivery. |
+| `exchange` | text | no |  |  | RabbitMQ exchange: exo.commands (work for one consumer) or exo.events (domain events for every subscriber). |
+| `routing_key` | text | no |  |  | Routing key, for example registry.result.stored. |
+| `message_type` | text | no |  |  | Message name of the AsyncAPI description, for example ResultStored. |
+| `payload` | jsonb | no |  |  | Message body (JSON), valid against the message schema. |
+| `headers` | jsonb | no | '{}'::jsonb |  | AMQP headers captured when the message was written: correlation ID and trace context (traceparent). |
+| `created_at` | timestamp with time zone | no | now() |  | When the message was written, in the transaction of the change it announces. |
+| `published_at` | timestamp with time zone | yes |  |  | When the broker confirmed the message; NULL while it waits. |
+| `attempts` | integer | no | 0 |  | How many times publishing failed. |
+| `last_error` | text | yes |  |  | Last publishing error, for the operator. |
+
+Constraints:
+
+- `outbox_pkey`: `PRIMARY KEY (message_id)`
+- `outbox_attempts_check`: `CHECK ((attempts >= 0))`
+- `outbox_check`: `CHECK (((published_at IS NULL) OR (published_at >= created_at)))`
+- `outbox_exchange_check`: `CHECK ((exchange = ANY (ARRAY['exo.commands'::text, 'exo.events'::text])))`
+- `outbox_message_type_check`: `CHECK (((length(message_type) >= 1) AND (length(message_type) <= 100)))`
+- `outbox_routing_key_check`: `CHECK (((length(routing_key) >= 1) AND (length(routing_key) <= 100)))`
+
+Indexes (besides those of the keys):
+
+- `outbox_pending_idx`: `btree (created_at) WHERE (published_at IS NULL)`
 
 Privileges: `app_read`: SELECT; `registry_rw`: DELETE, INSERT, SELECT, UPDATE.
 

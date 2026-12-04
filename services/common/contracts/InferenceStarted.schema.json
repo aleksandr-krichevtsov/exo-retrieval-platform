@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/services/common/contracts/InferenceStarted.schema.json",
+  "title": "InferenceStarted",
+  "description": "Event of the inference worker: it has started a run. Routing key inference.started.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jobId",
+    "startedAt"
+  ],
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

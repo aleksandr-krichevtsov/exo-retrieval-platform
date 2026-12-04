@@ -6,3 +6,6 @@ export * from './http-client';
 export * from './auth';
 export * from './health';
 export * from './bootstrap';
+export * from './metrics';
+export * from './messaging';
+export * from './outbox';

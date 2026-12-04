@@ -13,26 +13,34 @@ export class RegistryRepository {
 
   /** Result, values and provenance are written in one transaction. Repeated calls for the same job return the first result. */
   async create(dto: CreateResultDto): Promise<string> {
-    return this.db.transaction(async (tx: EntityManager) => {
-      const existing = await tx.query('SELECT result_id FROM registry.results WHERE job_id = $1', [dto.jobId]);
-      if (existing.length) return existing[0].result_id as string;
-      const [r] = await tx.query(
-        `INSERT INTO registry.results (job_id, owner_user_id, model_version_id, is_in_distribution, ood_score, ood_threshold, ood_reason)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING result_id`,
-        [dto.jobId, dto.ownerUserId, dto.modelVersionId, dto.isInDistribution, dto.oodScore, dto.oodThreshold ?? null, dto.oodReason ?? null]);
-      for (const p of dto.parameters) {
-        await tx.query(
-          `INSERT INTO registry.result_parameters (result_id, parameter_id, median, ci68_low, ci68_high, ci95_low, ci95_high)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`, [r.result_id, p.parameterId, p.median, p.ci68Low, p.ci68High, p.ci95Low, p.ci95High]);
-      }
-      const v = dto.provenance;
+    return this.db.transaction((tx: EntityManager) => this.createIn(tx, dto));
+  }
+
+  /** The same inside a transaction the caller holds (the message handler adds the inbox and outbox rows to it). */
+  async createIn(tx: EntityManager, dto: CreateResultDto): Promise<string> {
+    // One result per job (UNIQUE job_id). Two messages for the same job at the same moment cannot both insert: the
+    // second finds the row of the first (ON CONFLICT waits for its commit) and returns the same result ID.
+    const inserted = await tx.query(
+      `INSERT INTO registry.results (job_id, owner_user_id, model_version_id, is_in_distribution, ood_score, ood_threshold, ood_reason)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (job_id) DO NOTHING RETURNING result_id`,
+      [dto.jobId, dto.ownerUserId, dto.modelVersionId, dto.isInDistribution, dto.oodScore, dto.oodThreshold ?? null, dto.oodReason ?? null]);
+    if (!inserted.length) {
+      const [existing] = await tx.query('SELECT result_id FROM registry.results WHERE job_id = $1', [dto.jobId]);
+      return existing.result_id as string;
+    }
+    const [r] = inserted;
+    for (const p of dto.parameters) {
       await tx.query(
-        `INSERT INTO registry.provenance_records (result_id, spectrum_sha256, model_artifact_sha256, dataset_version_id, software_version,
-           activity_started_at, activity_ended_at, agent_user_id, agent_service) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [r.result_id, v.spectrumSha256, v.modelArtifactSha256, v.datasetVersionId, v.softwareVersion,
-          v.activityStartedAt, v.activityEndedAt, v.agentUserId, v.agentService]);
-      return r.result_id as string;
-    });
+        `INSERT INTO registry.result_parameters (result_id, parameter_id, median, ci68_low, ci68_high, ci95_low, ci95_high)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`, [r.result_id, p.parameterId, p.median, p.ci68Low, p.ci68High, p.ci95Low, p.ci95High]);
+    }
+    const v = dto.provenance;
+    await tx.query(
+      `INSERT INTO registry.provenance_records (result_id, spectrum_sha256, model_artifact_sha256, dataset_version_id, software_version,
+         activity_started_at, activity_ended_at, agent_user_id, agent_service) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [r.result_id, v.spectrumSha256, v.modelArtifactSha256, v.datasetVersionId, v.softwareVersion,
+        v.activityStartedAt, v.activityEndedAt, v.agentUserId, v.agentService]);
+    return r.result_id as string;
   }
 
   /** Loads full results (values and provenance) in three queries, whatever the number of results. */

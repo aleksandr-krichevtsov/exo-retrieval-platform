@@ -6,35 +6,27 @@ export interface ModelVersion {
   artifactSha256: string; trainedOnDatasetVersionId: string; parameters: { id: number; code: string }[];
 }
 
-export interface InferenceOutput {
-  parameters: { code: string; median: number; ci68: [number, number]; ci95: [number, number] }[];
-  oodScore: number;
-  oodThreshold: number;
-  softwareVersion: string;
-}
-
 /** Clients for the services that retrieval depends on. Timeouts, retries and circuit breakers are in ServiceClient. */
 @Injectable()
 export class Dependencies {
   private readonly logger = new JsonLogger('retrieval');
   readonly catalog = new ServiceClient('catalog', required('CATALOG_URL'), this.logger);
-  readonly inference = new ServiceClient('inference', required('INFERENCE_URL'), this.logger);
   readonly registry = new ServiceClient('registry', required('REGISTRY_URL'), this.logger);
 
-  modelVersion(id: string): Promise<ModelVersion> {
-    return this.catalog.call<ModelVersion>(`/model-versions/${id}`, { timeoutMs: 2000 });
-  }
+  private readonly cache = new Map<string, { at: number; value: ModelVersion }>();
 
-  infer(body: unknown): Promise<InferenceOutput> {
-    // Inference is idempotent: the same spectrum and model give the same answer, so one retry is safe.
-    return this.inference.call<InferenceOutput>('/infer', { method: 'POST', body, timeoutMs: 5000, retries: 1 });
-  }
-
-  storeResult(body: unknown): Promise<{ id: string }> {
-    // Idempotent on the registry side: one result per job (unique job_id), so a retry cannot duplicate it.
-    return this.registry.call<{ id: string }>('/internal/results', {
-      method: 'POST', body, timeoutMs: 3000, retries: 2, headers: { 'x-internal-token': required('INTERNAL_TOKEN') },
-    });
+  /**
+   * A model version from the catalog. `maxAgeMs` > 0 accepts a copy fetched that recently: the result handler uses 60 s,
+   * because a batch of 1,000 results asks for the same version 1,000 times and the fields it uses (parameters, model
+   * file, training data) do not change for a registered version. Starting a job always asks the catalog (status and
+   * calibration may change).
+   */
+  async modelVersion(id: string, maxAgeMs = 0): Promise<ModelVersion> {
+    const hit = this.cache.get(id);
+    if (maxAgeMs > 0 && hit && Date.now() - hit.at < maxAgeMs) return hit.value;
+    const value = await this.catalog.call<ModelVersion>(`/model-versions/${id}`, { timeoutMs: 2000 });
+    this.cache.set(id, { at: Date.now(), value });
+    return value;
   }
 
   /** Visibility of the result of a job (registry is the system of record for sharing). */

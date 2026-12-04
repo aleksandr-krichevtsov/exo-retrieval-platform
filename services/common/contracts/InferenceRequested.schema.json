@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/services/common/contracts/InferenceRequested.schema.json",
+  "title": "InferenceRequested",
+  "description": "Command from retrieval to the inference worker: run the model on one spectrum. Published on exo.commands with the routing key inference.request.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jobId",
+    "modelVersionId",
+    "parameters",
+    "spectrum"
+  ],
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Retrieval job the run belongs to; every answer carries it."
+    },
+    "modelVersionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Model version to run (checked by retrieval: active, calibrated, stage 2)."
+    },
+    "parameters": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,40}$"
+      },
+      "description": "Codes of the parameters the model version retrieves."
+    },
+    "spectrum": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "description": "Transit spectrum on the wavelength grid, ordered by wavelength.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "wavelength_um",
+          "depth",
+          "depth_err"
+        ],
+        "properties": {
+          "wavelength_um": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "depth": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "depth_err": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    }
+  }
+}

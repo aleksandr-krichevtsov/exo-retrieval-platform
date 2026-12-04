@@ -1,0 +1,134 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/services/common/contracts/ResultProduced.schema.json",
+  "title": "ResultProduced",
+  "description": "Domain event of retrieval: a job has produced a result, which the registry should store. Routing key retrieval.result.produced.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jobId",
+    "ownerUserId",
+    "modelVersionId",
+    "isInDistribution",
+    "oodScore",
+    "parameters",
+    "provenance"
+  ],
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "ownerUserId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "modelVersionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "isInDistribution": {
+      "type": "boolean"
+    },
+    "oodScore": {
+      "type": "number",
+      "minimum": 0
+    },
+    "oodThreshold": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "oodReason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "parameters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "parameterId",
+          "median",
+          "ci68Low",
+          "ci68High",
+          "ci95Low",
+          "ci95High"
+        ],
+        "properties": {
+          "parameterId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "median": {
+            "type": "number"
+          },
+          "ci68Low": {
+            "type": "number"
+          },
+          "ci68High": {
+            "type": "number"
+          },
+          "ci95Low": {
+            "type": "number"
+          },
+          "ci95High": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spectrumSha256",
+        "modelArtifactSha256",
+        "datasetVersionId",
+        "softwareVersion",
+        "activityStartedAt",
+        "activityEndedAt",
+        "agentUserId",
+        "agentService"
+      ],
+      "properties": {
+        "spectrumSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "modelArtifactSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "datasetVersionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "softwareVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "activityStartedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "activityEndedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "agentUserId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "agentService": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        }
+      }
+    }
+  }
+}

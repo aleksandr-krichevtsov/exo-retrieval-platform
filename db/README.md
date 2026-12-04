@@ -165,7 +165,9 @@ with three or four distinct values would not be used.
   history of the database structure.
 - Reference data are part of the structure (migration `0005`); test data are not, and live in `test-data/`.
 - Changes after the first release, as new files: `0008` password-reset tokens (and two action types),
-  `0009` the out-of-distribution threshold stored with each result.
+  `0009` the out-of-distribution threshold stored with each result, `0010` the outbox and inbox tables of the
+  retrieval and registry services for the messages sent through RabbitMQ (transactional outbox, idempotent consumers;
+  docs/architecture/README.md, section Communication).
 - The `Down` part of `0005` removes the reference data and therefore works only while the data tables are empty.
 
 ## Test data

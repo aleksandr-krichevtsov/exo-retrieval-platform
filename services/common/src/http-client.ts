@@ -1,6 +1,7 @@
 import { ServiceUnavailableException, HttpException } from '@nestjs/common';
 import { CORRELATION_HEADER, requestContext } from './context';
 import { JsonLogger } from './logger';
+import { dependencyCalls } from './metrics';
 
 export interface CallOptions {
   method?: 'GET' | 'POST';
@@ -44,19 +45,67 @@ export class CircuitBreaker {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Bulkhead: at most `limit` calls to one dependency at the same time and at most `queueLimit` waiting. A slow
+ * dependency then ties up a bounded part of the service instead of every request it handles.
+ */
+export class Bulkhead {
+  private active = 0;
+  private readonly waiting: (() => void)[] = [];
+
+  constructor(private readonly limit = 10, private readonly queueLimit = 50) {}
+
+  async run<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.active >= this.limit) {
+      if (this.waiting.length >= this.queueLimit) throw new BulkheadFullError();
+      await new Promise<void>((resolve) => this.waiting.push(resolve));
+    }
+    this.active += 1;
+    try {
+      return await fn();
+    } finally {
+      this.active -= 1;
+      this.waiting.shift()?.();
+    }
+  }
+
+  get inUse(): number { return this.active; }
+  get queued(): number { return this.waiting.length; }
+}
+
+export class BulkheadFullError extends Error {
+  constructor() { super('too many calls in progress'); }
+}
+
+/**
  * HTTP client for calls to other services: timeout per attempt, retries with exponential
  * backoff, circuit breaker, and the correlation ID and the caller's token passed on.
  */
 export class ServiceClient {
   private readonly breaker = new CircuitBreaker();
+  private readonly bulkhead: Bulkhead;
 
-  constructor(private readonly name: string, private readonly baseUrl: string, private readonly logger: JsonLogger) {}
+  constructor(private readonly name: string, private readonly baseUrl: string, private readonly logger: JsonLogger, maxConcurrent = 10) {
+    this.bulkhead = new Bulkhead(maxConcurrent);
+  }
 
   async call<T>(path: string, options: CallOptions = {}): Promise<T> {
-    const { method = 'GET', body, timeoutMs = 3000, retries = method === 'GET' ? 2 : 0, headers = {} } = options;
     if (!this.breaker.canCall()) {
+      dependencyCalls.inc({ dependency: this.name, outcome: 'rejected' });
       throw new ServiceUnavailableException(`The ${this.name} service is temporarily unavailable`);
     }
+    try {
+      return await this.bulkhead.run(() => this.attempts<T>(path, options));
+    } catch (e) {
+      if (e instanceof BulkheadFullError) {
+        dependencyCalls.inc({ dependency: this.name, outcome: 'rejected' });
+        throw new ServiceUnavailableException(`Too many requests to the ${this.name} service are in progress. Try again in a minute.`);
+      }
+      throw e;
+    }
+  }
+
+  private async attempts<T>(path: string, options: CallOptions): Promise<T> {
+    const { method = 'GET', body, timeoutMs = 3000, retries = method === 'GET' ? 2 : 0, headers = {} } = options;
     const ctx = requestContext.getStore();
     const allHeaders: Record<string, string> = { 'content-type': 'application/json', ...headers };
     if (ctx?.correlationId) allHeaders[CORRELATION_HEADER] = ctx.correlationId;
@@ -74,7 +123,11 @@ export class ServiceClient {
         const data = text ? JSON.parse(text) : undefined;
         if (res.status >= 500) throw new Error(`${this.name} answered ${res.status}`);
         this.breaker.success();
-        if (!res.ok) throw new HttpException(data ?? { message: res.statusText }, res.status); // 4xx: not retried
+        if (!res.ok) {
+          dependencyCalls.inc({ dependency: this.name, outcome: 'client_error' });
+          throw new HttpException(data ?? { message: res.statusText }, res.status); // 4xx: not retried
+        }
+        dependencyCalls.inc({ dependency: this.name, outcome: 'ok' });
         return data as T;
       } catch (err) {
         if (err instanceof HttpException) throw err;
@@ -83,6 +136,7 @@ export class ServiceClient {
       }
     }
     this.breaker.failure();
+    dependencyCalls.inc({ dependency: this.name, outcome: 'failed' });
     throw new ServiceUnavailableException(`The ${this.name} service did not answer: ${(lastError as Error)?.message}`);
   }
 }
