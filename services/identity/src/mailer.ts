@@ -9,8 +9,17 @@ import { JsonLogger } from '@exo/common';
 @Injectable()
 export class Mailer {
   private readonly logger = new JsonLogger('identity');
+  // Timeouts as for the HTTP calls between services: a slow or silent mail server must not hold the request for
+  // minutes (nodemailer waits up to 2 minutes to connect and 10 minutes on an idle socket by default).
   private readonly transport: Transporter | null = process.env.SMTP_HOST
-    ? createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT ?? 1025), secure: false })
+    ? createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT ?? 1025),
+        secure: false,
+        connectionTimeout: 5_000,
+        greetingTimeout: 5_000,
+        socketTimeout: 10_000,
+      })
     : null;
 
   get configured(): boolean {

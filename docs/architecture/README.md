@@ -1,6 +1,6 @@
 # Microservice architecture
 
-Status on 15 November 2026, updated 27 November 2026 (Section 8a): five services and the gateway run, are covered by an
+Status on 15 November 2026, updated 30 November 2026 (Section 8a): five services and the gateway run, are covered by an
 end-to-end script (28 checks) and 17 unit tests. The inference service is a **stub** until the model is trained. What is not done yet is listed
 at the end, with the plan.
 
@@ -86,7 +86,7 @@ All calls are synchronous REST with JSON. The longest chain is gateway → retri
 | retrieval → registry | Store the result | 3 s | 2 (idempotent: one result per job) | The job ends as `failed`; a retry cannot create a second result |
 | retrieval → registry | May a curator read the input spectrum of this job (is its result shared)? | 2 s | 1 | 503 for `GET /jobs/{id}/spectrum`; nothing is shown |
 | registry → catalog | Check the terms of the training data before an export | 2 s | 2 | 503; **nothing is exported**, because the terms cannot be checked |
-| identity → mail server | Send the password-reset e-mail (SMTP) | — | 0 | 503; no reset link is created |
+| identity → mail server | Send the password-reset e-mail (SMTP) | 5 s to connect, 5 s for the greeting, 10 s idle | 0 | 503; no reset link is created |
 | gateway → services | Routing | 10 s | 0 | 503 with the name of the service; the other routes keep working |
 
 A **circuit breaker** in the shared HTTP client stops calling a dependency after 5 failures in a row for 15 s and
@@ -141,7 +141,7 @@ How to run: see the root README.
 | API contract | 103 checks of the public API through the gateway against `docs/api/reference/openapi.yaml`: recorded answers, every `GET`, 401 without a token, 403 for missing roles | `cd docs/api/tools && npm ci && npm run contract` |
 | Failure | Checked by hand on 15.11: inference stopped → job `failed` with the reason; catalog stopped → export 503 and nothing exported, gateway `/health/ready` reports `degraded`, other routes work | — |
 
-## 8a. Changes after the Stage 2 submission (24–27 November 2026)
+## 8a. Changes after the Stage 2 submission (24–30 November 2026)
 
 Made while building the web interface (criterion Front-end) and the API documentation; listed here so that the state of the repository matches
 this document.
@@ -168,6 +168,7 @@ this document.
 | The gateway's own errors (401, 404, 429, 503) have the field `error` like the services' errors | One error format for clients, as this document already stated |
 | Uploading the same file again answers 409 with the ID of the stored spectrum (before: "The object already exists") | The client learns which spectrum to use |
 | `provenance.agentUserId` is optional in the description of a result | Public results leave it out; the contract test found that the description required it |
+| SMTP timeouts in identity: 5 s to connect, 5 s for the greeting, 10 s idle (30.11) | Without them a mail server that does not answer could hold the reset request for up to 2 minutes (connect), 30 s (greeting) or 10 minutes (stalled connection); checked with a server that accepts the connection and never answers: 503 after 5 s |
 
 ## 9. Compliance with the Microservices rubric and what is not done
 
@@ -196,3 +197,8 @@ this document.
 Known limitation: jobs are queued inside the retrieval process. If the process restarts, queued jobs of a running
 batch stay `queued`, and sending them again does not help (`POST /jobs` returns the existing job; a batch leaves it
 out). The planned message broker removes this.
+
+## Use of AI tools
+
+The author uses Claude (Anthropic) as an assistant for drafting code and documentation, running checks and review;
+the author decides the design and reviews every change. See [Use of AI tools](../../README.md#use-of-ai-tools) in the root README.
