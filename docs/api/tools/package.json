@@ -12,9 +12,11 @@
     "contract": "node contract-test.mjs",
     "html": "node build-html.mjs",
     "mock": "prism mock ../reference/openapi.yaml --port 4010",
-    "all": "npm run fetch && npm run capture && npm run bundle && npm run lint && npm run html && npm run contract"
+    "all": "npm run fetch && npm run capture && npm run bundle && npm run lint && npm run html && npm run contract",
+    "asyncapi": "node asyncapi-validate.mjs"
   },
   "devDependencies": {
+    "@asyncapi/parser": "3.6.6",
     "@redocly/cli": "2.72.1",
     "@stoplight/prism-cli": "5.14.2",
     "@stoplight/spectral-cli": "6.17.0",
