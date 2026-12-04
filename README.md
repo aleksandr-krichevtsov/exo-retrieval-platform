@@ -61,6 +61,7 @@ docs/adaptive/       Adaptive UI: specification (PDF), breakpoints, screenshots,
 scripts/e2e.sh       end-to-end check through the gateway
 docker-compose.yml   local stack
 .env.example         names of the required environment variables (no real values)
+THIRD_PARTY_NOTICES.md  licences of third-party code stored in the repository
 ```
 
 ## Quick start
@@ -93,6 +94,11 @@ The API is available at `http://localhost:8080/api/<service>/...`; each service'
   that exist only in a local sandbox (the test users, the end-to-end test account, example accounts of the API
   documentation) or are deliberately wrong ones used in tests.
 - The test data in `db/test-data` are invented and are not scientific results.
+
+## Licence
+
+No licence has been chosen yet for the project's own code, so the default applies (all rights reserved by the author).
+Third-party code stored in this repository and its licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Use of AI tools
 

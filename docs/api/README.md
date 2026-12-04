@@ -159,3 +159,8 @@ result, exports). Run it on the sandbox only.
 | Diagrams: sequence, component, dependency map, request–response lifecycle; cross-service contracts | `guides/architecture.md` (context, lifecycle, tutorial and failure sequences, component diagram, dependency map, cross-service contracts), `guides/authentication.md` (auth sequence) |
 | Quality tools: linting, schema validation, contract test, auto-generated examples, mock server, sandbox | `tools/`: Redocly, Spectral, Ajv contract test, capture script, Prism, Docker Compose sandbox |
 | Release notes and versioning documentation | `CHANGELOG.md`, `guides/versioning.md` |
+
+## Use of AI tools
+
+The author uses Claude (Anthropic) as an assistant for drafting code and documentation, running checks and review;
+the author decides the design and reviews every change. See [Use of AI tools](../../README.md#use-of-ai-tools) in the root README.

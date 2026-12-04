@@ -377,7 +377,7 @@ of each role); the other pages share their components.
 | Promised in the application | State |
 |---|---|
 | SPA on a modern framework; components, pages and services; routing; state management; error and loading states | ✅ This document |
-| Catalogue of datasets | ✅ Models and data → Datasets (administrator), with licence, redistribution and export terms |
+| Catalogue of datasets | ⚠️ A read-only list for administrators (Models and data → Datasets) with licence, redistribution and export terms; researchers and curators see the training data of each model version and its export terms in Reports, but cannot browse the datasets |
 | Launch of the processing pipeline | ✅ New retrieval (one spectrum) and Batches (up to 1,000) |
 | Visualisation of transit spectra | ✅ Spectrum plot on the result page |
 | Visualisation of retrieved parameters | ✅ Table with intervals and interval bars |
@@ -489,3 +489,8 @@ Legend: ✅ fully implemented · ⚠️ partially implemented · ❌ not impleme
   https://tailwindcss.com · Vitest: https://vitest.dev · Playwright: https://playwright.dev · axe-core:
   https://github.com/dequelabs/axe-core · Lighthouse: https://developer.chrome.com/docs/lighthouse
 - WCAG 2.1: https://www.w3.org/TR/WCAG21/
+
+## Use of AI tools
+
+The author uses Claude (Anthropic) as an assistant for drafting code and documentation, running checks and review;
+the author decides the design and reviews every change. See [Use of AI tools](../../README.md#use-of-ai-tools) in the root README.

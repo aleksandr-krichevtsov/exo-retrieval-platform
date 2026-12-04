@@ -182,3 +182,8 @@ private, shared and public results, flagged results, a delivered and a refused e
   migration after the dataset has been inspected.
 - The schema for the evaluation service (calibration reports) is not designed yet.
 - Posterior samples are not stored, only their summaries.
+
+## Use of AI tools
+
+The author uses Claude (Anthropic) as an assistant for drafting code, SQL and documentation, running checks and review;
+the author decides the design and reviews every change. See [Use of AI tools](../README.md#use-of-ai-tools) in the root README.
