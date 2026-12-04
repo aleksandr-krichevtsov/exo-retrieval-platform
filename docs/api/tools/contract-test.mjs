@@ -83,7 +83,9 @@ const researcher = await signIn('tom.novak@example.org');
 const curator = await signIn('anna.weber@example.org');
 const results = await get('/api/registry/results?limit=5', researcher);
 const shared = await get('/api/registry/registry/results?limit=5', curator);
-const batches = await get('/api/retrieval/batches', researcher);
+// The batches of the test data belong to Lea Martin (researcher and curator); Tom has none until he uploads one.
+const batchOwner = await signIn('Lea.Martin@Example.org');
+const batches = await get('/api/retrieval/batches', batchOwner);
 const models = await get('/api/catalog/model-versions?usable=true', researcher);
 const ownResult = results.body.items[0];
 // The public result of the test data (db/test-data); it is always there.
@@ -99,8 +101,8 @@ const live = [
   ['listSpectra', '/api/retrieval/spectra', researcher],
   ['getJob', `/api/retrieval/jobs/${ownResult.jobId}`, researcher],
   ['getJobSpectrum', `/api/retrieval/jobs/${ownResult.jobId}/spectrum`, researcher],
-  ['listBatches', '/api/retrieval/batches', researcher],
-  ['getBatch', `/api/retrieval/batches/${batches.body[0]?.id}`, researcher],
+  ['listBatches', '/api/retrieval/batches', batchOwner],
+  ['getBatch', `/api/retrieval/batches/${batches.body[0]?.id}`, batchOwner],
   ['listMyResults', '/api/registry/results?limit=5&order=oldest&inDistribution=true', researcher],
   ['getResult', `/api/registry/results/${ownResult.id}`, researcher],
   ['getPublicResult', `/api/registry/public/results/${PUBLIC_ID}`],

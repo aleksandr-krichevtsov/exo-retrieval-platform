@@ -36,14 +36,16 @@ const PAGES = [
   ['tom.novak@example.org', 'RESULT'],
   ['tom.novak@example.org', '/batches'],
   ['tom.novak@example.org', '/batches/new'],
-  ['tom.novak@example.org', 'BATCH'],
   ['tom.novak@example.org', '/reports'],
   ['anna.weber@example.org', '/registry'],
   ['admin@example.org', '/admin/models'],
   [null, 'PUBLIC'],
   [null, '/design-system'],
-  // A user with two roles has five sections in the tab bar (the most of any user in the test data).
+  // A user with two roles has five sections in the tab bar (the most of any user in the test data). She also owns
+  // the batches of the test data, so the batch pages are opened as her.
   ['Lea.Martin@Example.org', '/results'],
+  ['Lea.Martin@Example.org', '/batches'],
+  ['Lea.Martin@Example.org', 'BATCH'],
   ['Lea.Martin@Example.org', '/registry'],
 ];
 const browser = await chromium.launch();

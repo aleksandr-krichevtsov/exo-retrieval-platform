@@ -1,7 +1,9 @@
 import { cn } from '@/lib/utils';
 
+/** A grey bar. Never wider than its container: on a watch a fixed width (w-72 = 18rem) would widen the page while
+ *  it loads. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('h-3 animate-pulse rounded-full bg-surface2', className)} aria-hidden />;
+  return <div className={cn('h-3 max-w-full animate-pulse rounded-full bg-surface2', className)} aria-hidden />;
 }
 
 /** Loading placeholder in the shape of a table, so the layout does not jump when data arrive (UX spec, page states). */

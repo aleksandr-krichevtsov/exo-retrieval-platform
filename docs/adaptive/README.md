@@ -91,13 +91,17 @@ node scripts/adaptive-screens.mjs http://localhost:8081               # screensh
 npm run test:e2e                                                      # includes e2e/adaptive.spec.ts
 ```
 
-The audit opens 15 pages (two of them also as a user with two roles, who has the most sections) on 11 viewports
+The audit opens 15 pages (three of them also as a user with two roles, who has the most sections and owns the test
+batches, so the list of batches with rows and the page of a batch are opened as her) on 11 viewports
 (phone portrait and landscape, tablet portrait and landscape, desktop 1440 × 900, 200 % zoom as a 720 × 450 viewport,
 320 px reflow, watch 200 × 240, QHD 2560 × 1440, 4K 3840 × 2160, ultrawide 3440 × 1440) and reports page overflow,
 content cut off in fixed bars, links and buttons under 44 px on touch screens, and pages without exactly one h1.
 
 Results on 26 November 2026: audit **NO ISSUES** at standard and at 125 % text size (below 22em the text size choice is not applied, so there
-the second run repeats the standard check); end-to-end **98 passed,
+the second run repeats the standard check). Run again on 30 November 2026 on freshly loaded test data, after
+fixes (the batch pages are opened as their owner; on a watch, a long public identifier in the registry list and the
+loading placeholder widened the page, and a status chip could run into the edge of a card): **NO ISSUES** at both
+text sizes; end-to-end, axe-core and unit tests were run again with the same results: end-to-end **98 passed,
 2 skipped** (the touch-only scenarios on the desktop profile); axe-core **0 violations** on 15 pages × 2 themes ×
 2 devices; unit tests **44 passed**.
 
@@ -143,3 +147,8 @@ Legend: ✅ fully implemented · ⚠️ implemented, with the limit stated · �
 - Viewport Segments API (MDN): https://developer.mozilla.org/en-US/docs/Web/API/Viewport_segments_API
 - `interactive-widget` in the viewport meta tag: https://developer.chrome.com/blog/viewport-resize-behavior
 - UX specification: [docs/ux/ux-specification.pdf](../ux/ux-specification.pdf); Front-end: [docs/frontend](../frontend/README.md).
+
+## Use of AI tools
+
+The author uses Claude (Anthropic) as an assistant for drafting code and documentation, running checks and review;
+the author decides the design and reviews every change. See [Use of AI tools](../../README.md#use-of-ai-tools) in the root README.

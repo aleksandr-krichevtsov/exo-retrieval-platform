@@ -291,8 +291,12 @@ export function RegistryPage() {
                       />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                      <span className="flex items-center justify-between gap-2">
-                        <Link to={`/results/${r.id}`} className="inline-flex min-h-touch items-center font-mono">
+                      <span className="flex flex-wrap items-center justify-between gap-x-2">
+                        {/* A public identifier is one long word: it may break anywhere, so it never widens a watch screen. */}
+                        <Link
+                          to={`/results/${r.id}`}
+                          className="inline-flex min-h-touch min-w-0 items-center break-all font-mono"
+                        >
                           {resultLabel(r)}
                         </Link>
                         <span className="text-[0.8125rem] text-muted">{r.sharedAt ? formatDay(r.sharedAt) : ''}</span>
