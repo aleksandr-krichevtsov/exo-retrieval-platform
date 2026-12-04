@@ -11,7 +11,10 @@ page is the part an API user needs.
 *Source: [diagrams/context.mmd](diagrams/context.mmd)*
 
 Clients (the web interface, your scripts) talk only to the **API gateway**. Behind it are four business services, each
-with its own schema in PostgreSQL and its own database role; no service reads another service's tables.
+with its own schema in PostgreSQL and its own database role; no service reads another service's tables. The work of a
+retrieval itself moves between the services as messages through RabbitMQ (described in
+[docs/architecture/asyncapi.yaml](../../architecture/asyncapi.yaml)); for an API client this is invisible except that
+`POST /api/retrieval/jobs` answers at once and the job is polled.
 
 | Service | Resources | Base path |
 |---|---|---|
@@ -19,7 +22,7 @@ with its own schema in PostgreSQL and its own database role; no service reads an
 | catalog | datasets and their terms, atmospheric parameters, model versions | `/api/catalog` |
 | retrieval | the wavelength grid, spectra, jobs, batches | `/api/retrieval` |
 | registry | results with provenance, sharing, public pages, registry search, exports | `/api/registry` |
-| inference | runs the model (a stub today); called only by retrieval, not exposed | — |
+| inference | worker that runs the model (a stub today); takes work from RabbitMQ, not exposed | — |
 
 ## The life of a request
 
@@ -52,34 +55,37 @@ The same flow inside the retrieval service, with the calls it makes, is in
 
 ## Failure flows
 
-What a client sees when a service behind the retrieval fails, and how it recovers. Both flows were run on the sandbox
-on 26–27 November 2026 with the service stopped by hand; the messages are the ones the API answered.
+What a client sees when a service behind the retrieval fails, and how it recovers. Flow B was run on the sandbox on
+26–27 November 2026 with the catalog stopped by hand; flow A (and the same with the registry or RabbitMQ stopped) is
+checked by `scripts/resilience.mjs` since 30 November 2026.
 
 ![Failure flows](diagrams/sequence-failure.png)
 
 *Source: [diagrams/sequence-failure.mmd](diagrams/sequence-failure.mmd)*
 
-- **A.** The job ends `failed` with the reason in `error`; sending the same `POST /api/retrieval/jobs` again queues
-  the same job again, and it succeeds once the inference service is back ([Idempotency](idempotency.md)).
+- **A.** The job stays `queued` (the command waits in RabbitMQ) and succeeds once the worker is back; nothing has to be
+  sent again. A job ends `failed` only when the model cannot process the spectrum, or a step keeps failing after three
+  attempts; then the same `POST /api/retrieval/jobs` queues it again ([Idempotency](idempotency.md)).
 - **B.** Nothing is started; the client waits and sends the request again ([Errors](errors.md), 503).
 
 ## Cross-service contracts
 
-The services call each other with synchronous REST and JSON. These calls are not part of the public API, but they
-decide how the public API behaves when something fails:
+The services call each other with synchronous REST and JSON for questions that need an answer at once, and with
+messages for the work (see [asyncapi.yaml](../../architecture/asyncapi.yaml)). Neither is part of the public API, but
+both decide how the public API behaves when something fails:
 
 | Caller → callee | Endpoint | Why | Timeout | Retries | Public effect when the callee is down |
 |---|---|---|---|---|---|
 | retrieval → catalog | `GET /model-versions/{id}` | Is the version active and calibrated? | 2 s | 2 | `POST /jobs`, `POST /batches` answer `503`; nothing is started |
-| retrieval → inference | `POST /infer` | Run the model | 5 s | 1 | The job ends `failed` with the reason; the other jobs of a batch go on |
-| retrieval → registry | `POST /internal/results` | Store the result (internal token) | 3 s | 2 | The job ends `failed`; a retry cannot create a second result (one per job) |
+| retrieval → inference (message) | `InferenceRequested` | Run the model | — | Up to 5 deliveries, 5 s apart (when handling fails) | The job stays `queued` until the worker is back |
+| retrieval → registry (message) | `ResultProduced` | Store the result | — | Up to 5 deliveries, 5 s apart (when handling fails) | The job stays `running` until the registry is back; after 15 minutes it fails, and a result stored later still makes it `succeeded`; one result per job |
 | retrieval → registry | `GET /internal/results/by-job/{id}/visibility` | May a curator read this input spectrum? | 2 s | 1 | `GET /jobs/{id}/spectrum` answers `503` |
 | registry → catalog | `GET /model-versions/{id}` | Terms of the training data before an export | 2 s | 2 | `POST /exports` answers `503`; **nothing is exported** |
 
 Retries happen only after a timeout, a network error or a 5xx answer, never after a 4xx answer, and wait 100 ms, then
 200 ms. A **circuit breaker** in the shared HTTP client (`services/common`) stops calling a dependency for 15 s after
 5 failed calls in a row (each after its retries), then lets one call through. The figures come from
-`services/common/src/http-client.ts` and the `clients.ts` of each service.
+`services/common/src/http-client.ts`, the `clients.ts` of each service and `services/common/src/messaging.ts`.
 
 The internal endpoints are described in the per-service files [`reference/services`](../reference/services) (with
 the security scheme `internal`). The contract test checks the public side of these contracts: the answers of every
@@ -100,8 +106,9 @@ The components of the platform with their databases and the calls between them:
 | gateway | identity, catalog, retrieval, registry (routing; readiness) | clients |
 | identity | PostgreSQL, mail server | gateway |
 | catalog | PostgreSQL | gateway, retrieval, registry |
-| retrieval | PostgreSQL, catalog, inference, registry | gateway |
-| registry | PostgreSQL, catalog | gateway, retrieval |
-| inference | — (stub) | retrieval |
+| retrieval | PostgreSQL, catalog, registry, RabbitMQ | gateway |
+| registry | PostgreSQL, catalog, RabbitMQ | gateway, retrieval |
+| inference | RabbitMQ | retrieval (through RabbitMQ) |
 
-`GET /health/ready` on the gateway reports each of the four business services as `ok` or `down`.
+`GET /health/ready` on the gateway reports each of the four business services as `ok` or `down` (retrieval and
+registry are `down` also when they lost RabbitMQ).

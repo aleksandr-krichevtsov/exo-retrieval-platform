@@ -9,7 +9,11 @@ digraph arch {
     catalog [label="catalog\ndatasets, licences,\nmodel versions"];
     retrieval [label="retrieval\nspectrum upload, validation,\njobs and batches"];
     registry [label="registry\nresults, provenance,\nsharing, export"]; }
-  inference [label="inference (Python)\nSTUB until the model\nis trained", fillcolor="#FCEFCF", color="#B07D12"];
+  inference [label="inference worker (Python)\nmodel: STUB until\nthe surrogate is trained", fillcolor="#FCEFCF", color="#B07D12"];
+  mq [label="RabbitMQ\nexo.commands (direct) · exo.events (topic)\nretry and dead-letter queues", shape=box3d, fillcolor="#FFF4E5", color="#B07D12"];
+  subgraph cluster_obs { label="Observability"; style="rounded,dashed"; color="#8A93AB"; fontsize=12;
+    jaeger [label="Jaeger\ntraces (OTLP)", fillcolor="#FFFFFF"]; prom [label="Prometheus\nmetrics, alert rules", fillcolor="#FFFFFF"];
+    loki [label="Loki\nlogs", fillcolor="#FFFFFF"]; grafana [label="Grafana\ndashboard", fillcolor="#FFFFFF"]; }
   mail [label="mail server\n(Mailpit locally)", fillcolor="#FFFFFF"];
   subgraph cluster_db { label="PostgreSQL 16, one database, one schema and one role per service"; style="rounded,filled"; fillcolor="#F6F7FB"; color="#8A93AB"; fontsize=12;
     s_id [label="schema identity\nrole identity_app", shape=cylinder, fillcolor="#E8E1FF"];
@@ -20,9 +24,16 @@ digraph arch {
   gateway -> identity [label="/api/identity/*"]; gateway -> catalog [label="/api/catalog/*"];
   gateway -> retrieval [label="/api/retrieval/*"]; gateway -> registry [label="/api/registry/*"];
   retrieval -> catalog [label="GET /model-versions/{id}\n2 s timeout, 2 retries", color="#1D5FD1", fontcolor="#1D5FD1"];
-  retrieval -> inference [label="POST /infer\n5 s timeout, 1 retry", color="#1D5FD1", fontcolor="#1D5FD1"];
-  retrieval -> registry [label="POST /internal/results\nGET /internal/results/by-job/{id}/visibility\ninternal token", color="#1D5FD1", fontcolor="#1D5FD1"];
+  retrieval -> registry [label="GET /internal/results/by-job/{id}/visibility\ninternal token, 2 s", color="#1D5FD1", fontcolor="#1D5FD1"];
+  retrieval -> mq [label="InferenceRequested, ResultProduced\n(outbox)", color="#B07D12", fontcolor="#8A5A00", style=bold];
+  mq -> inference [label="InferenceRequested", color="#B07D12", fontcolor="#8A5A00", style=bold];
+  inference -> mq [label="InferenceStarted / Completed / Failed", color="#B07D12", fontcolor="#8A5A00", style=bold];
+  mq -> retrieval [label="inference.* , registry.result.*", color="#B07D12", fontcolor="#8A5A00", style=bold];
+  mq -> registry [label="ResultProduced", color="#B07D12", fontcolor="#8A5A00", style=bold];
+  registry -> mq [label="ResultStored / ResultRejected\n(outbox)", color="#B07D12", fontcolor="#8A5A00", style=bold];
   registry -> catalog [label="GET /model-versions/{id}\n(terms of the training data)", color="#1D5FD1", fontcolor="#1D5FD1"];
   identity -> mail [label="SMTP: password-reset e-mail", color="#1D5FD1", fontcolor="#1D5FD1"];
   identity -> s_id; catalog -> s_cat; retrieval -> s_ret; registry -> s_reg;
+  legend [shape=plaintext, label=<<table border="0" cellborder="0" cellspacing="2"><tr><td align="left"><font color="#1D5FD1">blue: synchronous HTTP (timeouts, retries, circuit breaker, bulkhead)</font></td></tr><tr><td align="left"><font color="#8A5A00">brown, bold: asynchronous messages through RabbitMQ</font></td></tr><tr><td align="left">every service → Jaeger (traces), Loki (logs); Prometheus scrapes every service</td></tr></table>>];
+  retrieval -> jaeger [style=invis]; prom -> grafana [style=dotted, arrowhead=none]; loki -> grafana [style=dotted, arrowhead=none]; jaeger -> grafana [style=dotted, arrowhead=none];
 }

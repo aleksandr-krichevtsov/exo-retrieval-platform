@@ -5,7 +5,7 @@ sequenceDiagram
   participant ID as identity
   participant RE as retrieval
   participant CA as catalog
-  participant INF as inference
+  participant INF as inference worker
   participant RG as registry
   Client->>GW: POST /api/identity/auth/login
   GW->>ID: forward (public path)
@@ -21,8 +21,10 @@ sequenceDiagram
   GW->>RE: forward
   RE->>CA: GET /model-versions/{id} (active, calibrated?)
   RE-->>Client: 201 job queued
-  RE->>INF: POST /infer (in the background)
-  RE->>RG: POST /internal/results (internal token)
+  RE-)INF: InferenceRequested (RabbitMQ, in the background)
+  INF-)RE: InferenceCompleted
+  RE-)RG: ResultProduced (RabbitMQ)
+  RG-)RE: ResultStored → job succeeded
   loop every 1 s until succeeded or failed
     Client->>GW: GET /api/retrieval/jobs/{id}
     GW->>RE: forward

@@ -4,11 +4,11 @@ sequenceDiagram
     participant G as gateway
     participant RT as retrieval
     participant C as catalog
-    participant I as inference
+    participant MQ as RabbitMQ
+    participant I as inference worker
     participant RG as registry
     R->>G: POST /api/retrieval/spectra (CSV, Bearer JWT)
-    G->>G: check JWT, rate limit, add correlation ID
-    G->>RT: POST /spectra
+    G->>RT: POST /spectra (JWT checked, rate limit, correlation ID)
     RT->>RT: validate against the wavelength grid
     alt file invalid
         RT-->>R: 422 with what is wrong and what is expected
@@ -18,14 +18,22 @@ sequenceDiagram
     end
     R->>G: POST /api/retrieval/jobs
     G->>RT: POST /jobs
-    RT->>C: GET /model-versions/{id} (2 s, retries)
+    RT->>C: GET /model-versions/{id} (2 s, retries, circuit breaker)
     C-->>RT: active, calibrated, parameters
+    RT->>RT: job queued + InferenceRequested in the outbox (one transaction)
     RT-->>R: 201 job queued
-    RT->>I: POST /infer (5 s, 1 retry)
-    I-->>RT: medians, intervals, OOD score
-    RT->>RG: POST /internal/results (internal token)
-    RG->>RG: result + values + provenance (one transaction)
-    RG-->>RT: 201 result id
-    RT->>RT: job succeeded
-    R->>G: GET /api/retrieval/jobs/{id}
+    RT->>MQ: outbox relay publishes InferenceRequested (confirmed)
+    MQ->>I: InferenceRequested (queue inference.requests, one at a time)
+    I->>MQ: InferenceStarted
+    MQ->>RT: InferenceStarted → job running
+    I->>MQ: InferenceCompleted (medians, intervals, OOD score)
+    MQ->>RT: InferenceCompleted
+    RT->>RT: result with provenance → ResultProduced in the outbox (inbox: once)
+    RT->>MQ: ResultProduced
+    MQ->>RG: ResultProduced
+    RG->>RG: result + values + provenance + ResultStored in the outbox (one transaction, once per job)
+    RG->>MQ: ResultStored
+    MQ->>RT: ResultStored → job succeeded
+    R->>G: GET /api/retrieval/jobs/{id} (polling)
     G-->>R: status succeeded
+    Note over RT,RG: A failed handler: the message comes back after 5 s (retry queue), and after the fifth delivery it goes to <queue>.dlq and the job fails with a reason.

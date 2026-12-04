@@ -14,7 +14,8 @@ flowchart LR
     RE[retrieval<br/>spectra, jobs, batches]
     RG[registry<br/>results, sharing, export]
   end
-  INF[inference<br/>model, stub for now]
+  INF[inference worker<br/>model, stub for now]
+  MQ{{RabbitMQ<br/>commands and events}}
   DB[(PostgreSQL<br/>one schema per service)]
   M[Mailpit<br/>local mail inbox]
   R --> W
@@ -25,8 +26,13 @@ flowchart LR
   X -->|/api| GW
   GW --> I & CA & RE & RG
   RE -->|model version| CA
-  RE -->|run| INF
-  RE -->|store result, internal| RG
+  RE -->|InferenceRequested,<br/>ResultProduced| MQ
+  MQ --> INF
+  INF -->|inference events| MQ
+  MQ -->|ResultProduced| RG
+  RG -->|ResultStored| MQ
+  MQ -->|events| RE
+  RE -->|visibility, internal| RG
   RG -->|terms of training data| CA
   I --> M
   I & CA & RE & RG --> DB

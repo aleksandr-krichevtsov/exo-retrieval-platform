@@ -7,21 +7,30 @@ digraph deploy {
     port [label="127.0.0.1:8080\n(GATEWAY_PORT)", shape=note, fillcolor="#FFFFFF"];
     wport [label="127.0.0.1:8081\n(WEB_PORT)", shape=note, fillcolor="#FFFFFF"];
     mport [label="127.0.0.1:8025\n(MAIL_UI_PORT)", shape=note, fillcolor="#FFFFFF"];
+    oport [label="127.0.0.1: 3000 Grafana · 16686 Jaeger\n9090 Prometheus · 15672 RabbitMQ", shape=note, fillcolor="#FFFFFF"];
     subgraph cluster_net { label="Compose network (internal DNS names)"; style="rounded,dashed"; color="#8A93AB"; fontsize=11;
       web [label="container web\nnginx (non-root)\nstatic files, /api → gateway\nport 8080", fillcolor="#E4EDFC"];
       gw [label="container gateway\nimage exo/gateway\nport 8080", fillcolor="#E4DEFB"];
       mail [label="container mailpit\nSMTP 1025, inbox 8025", fillcolor="#FFFFFF"];
       id [label="container identity\nport 3000"]; cat [label="container catalog\nport 3000"];
       ret [label="container retrieval\nport 3000"]; reg [label="container registry\nport 3000"];
-      inf [label="container inference\nport 8000", fillcolor="#FCEFCF"];
+      inf [label="container inference\nworker (Python)\nhealth and /metrics: 8000", fillcolor="#FCEFCF"];
+      mq [label="container rabbitmq\nrabbitmq:3.13.7-management\nAMQP 5672, UI 15672, metrics 15692", shape=box3d, fillcolor="#FFF4E5"];
+      jg [label="container jaeger\nOTLP 4318, UI 16686", fillcolor="#FFFFFF"];
+      pr [label="container prometheus\n9090", fillcolor="#FFFFFF"];
+      lk [label="container loki\n3100", fillcolor="#FFFFFF"];
+      gf [label="container grafana\n3000", fillcolor="#FFFFFF"];
       db [label="container db\npostgres:16\nport 5432", shape=cylinder, fillcolor="#DDF5E4"];
       mig [label="one-off: migrate\n(node-pg-migrate)", style="rounded,dashed,filled", fillcolor="white"]; }
     vol [label="volume exo-db-data", shape=folder, fillcolor="#F6F7FB"];
-    env [label=".env (not in Git)\npasswords, JWT_SECRET,\nINTERNAL_TOKEN", shape=note, fillcolor="#FBE5E3"]; }
+    mvol [label="volume exo-rabbitmq-data", shape=folder, fillcolor="#F6F7FB"];
+    env [label=".env (not in Git)\npasswords, JWT_SECRET,\nINTERNAL_TOKEN, RABBITMQ_PASSWORD,\nGRAFANA_ADMIN_PASSWORD", shape=note, fillcolor="#FBE5E3"]; }
   user -> port -> gw; user -> wport -> web -> gw; user -> mport -> mail; id -> mail [label="reset e-mail"];
   gw -> id; gw -> cat; gw -> ret; gw -> reg;
-  ret -> inf; ret -> cat; ret -> reg; reg -> cat;
+  ret -> cat; ret -> reg; reg -> cat;
+  ret -> mq [label="AMQP"]; reg -> mq [label="AMQP"]; inf -> mq [label="AMQP"]; mq -> mvol [style=dashed, arrowhead=none];
+  user -> oport -> gf; gf -> pr; gf -> lk; gf -> jg;
   id -> db; cat -> db; ret -> db; reg -> db; mig -> db [style=dashed];
   db -> vol [style=dashed, arrowhead=none];
-  env -> gw [style=dotted, arrowhead=none]; env -> db [style=dotted, arrowhead=none];
+  env -> gw [style=dotted, arrowhead=none]; env -> db [style=dotted, arrowhead=none]; env -> mq [style=dotted, arrowhead=none];
 }

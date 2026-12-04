@@ -1,0 +1,182 @@
+asyncapi: 3.0.0
+info:
+  title: Exo Retrieval — messages between the services
+  version: 1.0.0
+  description: |
+    Asynchronous contracts of the platform (docs/architecture/README.md, section Communication). The HTTP contracts are in
+    docs/api/reference/openapi.yaml.
+
+    **Flow of one retrieval** (choreography; every step is a separate message):
+    1. retrieval writes the job and an `InferenceRequested` command in one transaction (outbox) and publishes it;
+    2. the inference worker answers `InferenceStarted`, then `InferenceCompleted` (or `InferenceFailed`);
+    3. retrieval turns the run into a result with its provenance and announces `ResultProduced`;
+    4. the registry stores the result and announces `ResultStored` (or `ResultRejected`);
+    5. retrieval marks the job `succeeded` (or `failed` with the reason).
+
+    **Delivery**: at least once. Every consumer is idempotent (inbox table, or the same answer for the same input).
+    A failed handler gets the message again after 5 s from `<queue>.retry`; after the fifth delivery the message goes
+    to `<queue>.dlq` and the job fails with a reason. A message that breaks its schema goes to `<queue>.dlq` at once,
+    and the job it names fails with a reason.
+
+    **Headers** of every message: `x-correlation-id` (the ID of the HTTP request that started the work) and
+    `traceparent` (W3C Trace Context), so one trace in Jaeger follows the job across the services.
+  license:
+    name: MIT
+    url: https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/LICENSE
+
+defaultContentType: application/json
+
+servers:
+  local:
+    host: rabbitmq:5672
+    protocol: amqp
+    protocolVersion: 0-9-1
+    description: RabbitMQ of the local stack (docker-compose.yml); user `exo`, password from `.env`.
+
+channels:
+  inferenceRequests:
+    address: inference.request
+    description: Exchange `exo.commands` (direct), routing key `inference.request`, queue `inference.requests`.
+    messages:
+      InferenceRequested: { $ref: '#/components/messages/InferenceRequested' }
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: { name: exo.commands, type: direct, durable: true, autoDelete: false, vhost: / }
+        bindingVersion: 0.3.0
+  inferenceEvents:
+    address: 'inference.{event}'
+    description: Exchange `exo.events` (topic); retrieval subscribes with queue `retrieval.inference-events`.
+    parameters:
+      event:
+        enum: [started, completed, failed]
+    messages:
+      InferenceStarted: { $ref: '#/components/messages/InferenceStarted' }
+      InferenceCompleted: { $ref: '#/components/messages/InferenceCompleted' }
+      InferenceFailed: { $ref: '#/components/messages/InferenceFailed' }
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: { name: exo.events, type: topic, durable: true, autoDelete: false, vhost: / }
+        bindingVersion: 0.3.0
+  resultProduced:
+    address: retrieval.result.produced
+    description: Exchange `exo.events` (topic); the registry subscribes with queue `registry.result-events`.
+    messages:
+      ResultProduced: { $ref: '#/components/messages/ResultProduced' }
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: { name: exo.events, type: topic, durable: true, autoDelete: false, vhost: / }
+        bindingVersion: 0.3.0
+  registryEvents:
+    address: 'registry.result.{event}'
+    description: Exchange `exo.events` (topic); retrieval subscribes with queue `retrieval.registry-events`.
+    parameters:
+      event:
+        enum: [stored, rejected]
+    messages:
+      ResultStored: { $ref: '#/components/messages/ResultStored' }
+      ResultRejected: { $ref: '#/components/messages/ResultRejected' }
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: { name: exo.events, type: topic, durable: true, autoDelete: false, vhost: / }
+        bindingVersion: 0.3.0
+
+operations:
+  requestInference:
+    action: send
+    channel: { $ref: '#/channels/inferenceRequests' }
+    summary: retrieval → inference worker (through its outbox)
+    messages: [{ $ref: '#/channels/inferenceRequests/messages/InferenceRequested' }]
+  runInference:
+    action: receive
+    channel: { $ref: '#/channels/inferenceRequests' }
+    summary: The inference worker takes one command at a time (prefetch 1; the model runs on one CPU core).
+    messages: [{ $ref: '#/channels/inferenceRequests/messages/InferenceRequested' }]
+  announceInference:
+    action: send
+    channel: { $ref: '#/channels/inferenceEvents' }
+    summary: inference worker → anyone subscribed; answer IDs are derived from the command ID (repeat-safe)
+    messages:
+      - { $ref: '#/channels/inferenceEvents/messages/InferenceStarted' }
+      - { $ref: '#/channels/inferenceEvents/messages/InferenceCompleted' }
+      - { $ref: '#/channels/inferenceEvents/messages/InferenceFailed' }
+  followInference:
+    action: receive
+    channel: { $ref: '#/channels/inferenceEvents' }
+    summary: retrieval updates the job and, on completion, produces the result (inbox; one transaction with the outbox)
+    messages:
+      - { $ref: '#/channels/inferenceEvents/messages/InferenceStarted' }
+      - { $ref: '#/channels/inferenceEvents/messages/InferenceCompleted' }
+      - { $ref: '#/channels/inferenceEvents/messages/InferenceFailed' }
+  announceResult:
+    action: send
+    channel: { $ref: '#/channels/resultProduced' }
+    summary: retrieval → registry (through its outbox)
+    messages: [{ $ref: '#/channels/resultProduced/messages/ResultProduced' }]
+  storeResult:
+    action: receive
+    channel: { $ref: '#/channels/resultProduced' }
+    summary: The registry stores the result once per job (inbox and unique job_id)
+    messages: [{ $ref: '#/channels/resultProduced/messages/ResultProduced' }]
+  announceStorage:
+    action: send
+    channel: { $ref: '#/channels/registryEvents' }
+    summary: registry → anyone subscribed (through its outbox)
+    messages:
+      - { $ref: '#/channels/registryEvents/messages/ResultStored' }
+      - { $ref: '#/channels/registryEvents/messages/ResultRejected' }
+  finishJob:
+    action: receive
+    channel: { $ref: '#/channels/registryEvents' }
+    summary: retrieval marks the job succeeded, or failed with the reason (compensation)
+    messages:
+      - { $ref: '#/channels/registryEvents/messages/ResultStored' }
+      - { $ref: '#/channels/registryEvents/messages/ResultRejected' }
+
+components:
+  messageTraits:
+    common:
+      headers:
+        type: object
+        properties:
+          x-correlation-id: { type: string, format: uuid, description: ID of the request that started the work }
+          traceparent: { type: string, description: W3C Trace Context of the step that sent the message }
+  messages:
+    InferenceRequested:
+      name: InferenceRequested
+      title: Run the model on one spectrum
+      traits: [{ $ref: '#/components/messageTraits/common' }]
+      payload: { $ref: '../../services/common/contracts/InferenceRequested.schema.json' }
+    InferenceStarted:
+      name: InferenceStarted
+      title: The worker started a run
+      traits: [{ $ref: '#/components/messageTraits/common' }]
+      payload: { $ref: '../../services/common/contracts/InferenceStarted.schema.json' }
+    InferenceCompleted:
+      name: InferenceCompleted
+      title: A run finished with retrieved parameters
+      traits: [{ $ref: '#/components/messageTraits/common' }]
+      payload: { $ref: '../../services/common/contracts/InferenceCompleted.schema.json' }
+    InferenceFailed:
+      name: InferenceFailed
+      title: A run cannot be done
+      traits: [{ $ref: '#/components/messageTraits/common' }]
+      payload: { $ref: '../../services/common/contracts/InferenceFailed.schema.json' }
+    ResultProduced:
+      name: ResultProduced
+      title: A job produced a result with provenance
+      traits: [{ $ref: '#/components/messageTraits/common' }]
+      payload: { $ref: '../../services/common/contracts/ResultProduced.schema.json' }
+    ResultStored:
+      name: ResultStored
+      title: The registry stored the result
+      traits: [{ $ref: '#/components/messageTraits/common' }]
+      payload: { $ref: '../../services/common/contracts/ResultStored.schema.json' }
+    ResultRejected:
+      name: ResultRejected
+      title: The registry cannot store the result
+      traits: [{ $ref: '#/components/messageTraits/common' }]
+      payload: { $ref: '../../services/common/contracts/ResultRejected.schema.json' }

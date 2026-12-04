@@ -4,28 +4,25 @@ sequenceDiagram
   participant GW as Gateway
   participant RE as retrieval
   participant CA as catalog
-  participant INF as inference
-  Note over Client,INF: A. The inference service is down while a job runs
+  participant MQ as RabbitMQ
+  participant INF as inference worker
+  Note over Client,INF: A. The inference worker is down while a job waits
   Client->>GW: POST /api/retrieval/jobs
   GW->>RE: forward
   RE->>CA: GET /model-versions/{id}
   CA-->>RE: 200 active, calibrated
+  RE->>RE: job queued + InferenceRequested in the outbox (one transaction)
   RE-->>Client: 201 job queued
-  RE->>INF: POST /infer (5 s timeout, 1 retry)
-  INF--xRE: no answer
-  RE->>RE: job failed, error = "The inference service did not answer: fetch failed"
+  RE->>MQ: InferenceRequested (kept in the queue inference.requests)
   Client->>GW: GET /api/retrieval/jobs/{id}
   GW->>RE: forward
-  RE-->>Client: 200 status failed, error
-  Note over Client,INF: the client sends the same POST /api/retrieval/jobs again (Retry)
-  Client->>GW: POST /api/retrieval/jobs (same spectrum and model)
-  GW->>RE: forward
-  RE->>CA: GET /model-versions/{id}
-  CA-->>RE: 200
-  RE-->>Client: 201 the same job, queued again
-  RE->>INF: POST /infer
-  INF-->>RE: 200 parameters
-  RE-->>RE: result stored, job succeeded
+  RE-->>Client: 200 status queued (nothing is lost)
+  Note over MQ,INF: the worker starts again
+  MQ->>INF: InferenceRequested
+  INF->>MQ: InferenceStarted, InferenceCompleted
+  MQ->>RE: events → result produced and stored → job succeeded
+  Client->>GW: GET /api/retrieval/jobs/{id}
+  GW-->>Client: 200 status succeeded
   Note over Client,INF: B. The catalog is down when a job is created
   Client->>GW: POST /api/retrieval/jobs
   GW->>RE: forward
