@@ -7,6 +7,9 @@ info:
   contact:
     name: Aleksandr Krichevtsov (diploma project, EHU)
     url: https://github.com/aleksandr-krichevtsov/exo-retrieval-platform
+  license:
+    name: MIT
+    url: https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/blob/main/LICENSE
   description: |
     HTTP API of the **Exo Retrieval** platform: upload a transit spectrum of an exoplanet, get its atmospheric
     parameters with credible intervals and a reliability flag, share the result with a registry and export it with

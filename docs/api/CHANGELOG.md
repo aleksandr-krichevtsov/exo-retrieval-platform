@@ -14,6 +14,7 @@ client sends or receives has changed.
 - Links to the guides and the changelog in the descriptions (API overview, `bearerAuth` scheme, `ErrorBody`) now point
   to GitHub, so they work from the published page too.
 - The reference page no longer sends usage telemetry of the Redoc viewer to Redocly.
+- `info.license`: MIT, the licence of the project (30 November 2026).
 
 ### Planned (not promised)
 
@@ -51,4 +52,4 @@ First published contract of the public API through the gateway.
 - A batch label of only spaces is refused with `400` "Enter a label for the batch" (before: `422` from the database).
 
 Earlier changes made during the web interface work (24 November) are listed in
-[docs/architecture, Section 8a](../architecture/README.md).
+[docs/architecture, Changes after the Stage 2 submission](../architecture/README.md#changes-after-the-stage-2-submission).
