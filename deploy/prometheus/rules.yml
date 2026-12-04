@@ -1,0 +1,39 @@
+# Alert rules: what an operator of the platform must look at. They are shown in Prometheus (Alerts) and Grafana;
+# no notification channel is configured in the local stack.
+groups:
+  - name: exo-retrieval
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.job }} target {{ $labels.instance }} does not answer"
+      - alert: MessagesDeadLettered
+        expr: increase(exo_messages_consumed_total{outcome="dead_lettered"}[10m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.type }} messages moved to a dead-letter queue in the last 10 minutes (see RabbitMQ, queues *.dlq)"
+      - alert: OutboxNotDraining
+        expr: exo_outbox_pending_messages > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} has had messages waiting in its outbox for 5 minutes (broker unreachable?)"
+      - alert: RetrievalFailuresHigh
+        expr: sum(rate(exo_retrieval_jobs_finished_total{status="failed"}[15m])) / clamp_min(sum(rate(exo_retrieval_jobs_finished_total[15m])), 1e-9) > 0.1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 10 % of the retrieval jobs failed in the last 15 minutes"
+      - alert: DeadLetterQueueNotEmpty
+        expr: rabbitmq_queue_messages_ready{queue=~".*\\.dlq"} > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.queue }} holds {{ $value }} message(s): inspect them in the RabbitMQ management UI"
+      - alert: ServiceErrors
+        expr: sum by (service) (rate(exo_http_request_duration_seconds_count{job="services",status=~"5.."}[5m])) > 0.1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service }} answers more than 0.1 requests per second with 5xx errors"

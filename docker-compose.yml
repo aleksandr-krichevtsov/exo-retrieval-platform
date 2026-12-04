@@ -1,4 +1,6 @@
-# Local stack: database, migrations, five services, the gateway, the web interface and Mailpit (local mail inbox).
+# Local stack: database, migrations, five services, the gateway, the web interface and Mailpit (local mail inbox),
+# RabbitMQ (messages between the services) and the observability tools: Jaeger (traces), Prometheus (metrics),
+# Loki (logs) and Grafana (one place to look at all three).
 #
 #   cp .env.example .env            # then set your own passwords and secrets
 #   docker compose up -d db         # start PostgreSQL (first start runs db/bootstrap)
@@ -7,19 +9,28 @@
 #   docker compose run --rm dbtools bash db/scripts/verify.sh
 #   docker compose up -d --build    # build and start the services; API at http://localhost:8080/api/...
 #                                   # web interface at http://localhost:8081, mail inbox at http://localhost:8025
+#                                   # Grafana http://localhost:3000, Jaeger http://localhost:16686,
+#                                   # Prometheus http://localhost:9090, RabbitMQ http://localhost:15672
 #   bash scripts/e2e.sh http://localhost:8080   # end-to-end check through the gateway
+
+# Observability settings shared by every service: traces to Jaeger (OTLP/HTTP), logs to Loki, metrics on port 9464
+# for Prometheus (not published, not routed by the gateway).
+x-observability: &observability
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  LOKI_URL: http://loki:3100
+  METRICS_PORT: "9464"
 
 x-service: &service
   build: { context: ./services }
   restart: unless-stopped
   environment: &service-env
+    <<: *observability
     JWT_SECRET: ${JWT_SECRET:?set in .env}
     INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set in .env}
     PORT: "3000"
     CATALOG_URL: http://catalog:3000
-    INFERENCE_URL: http://inference:8000
     REGISTRY_URL: http://registry:3000
-  depends_on:
+  depends_on: &service-depends
     db:
       condition: service_healthy
 
@@ -103,6 +114,11 @@ services:
     environment:
       <<: *service-env
       DATABASE_URL: postgres://retrieval_app:${RETRIEVAL_APP_PASSWORD}@db:5432/exo
+      AMQP_URL: amqp://exo:${RABBITMQ_PASSWORD:?set in .env}@rabbitmq:5672
+    depends_on:
+      <<: *service-depends
+      rabbitmq:
+        condition: service_healthy
 
   registry:
     <<: *service
@@ -110,15 +126,36 @@ services:
     environment:
       <<: *service-env
       DATABASE_URL: postgres://registry_app:${REGISTRY_APP_PASSWORD}@db:5432/exo
+      AMQP_URL: amqp://exo:${RABBITMQ_PASSWORD:?set in .env}@rabbitmq:5672
+    depends_on:
+      <<: *service-depends
+      rabbitmq:
+        condition: service_healthy
 
   inference:
+    # Inference worker: takes InferenceRequested from RabbitMQ (the model is still a stub, see services/inference).
     build: { context: ./services/inference }
     restart: unless-stopped
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      LOKI_URL: http://loki:3100
+      OTEL_SERVICE_NAME: inference       # metrics on its HTTP port 8000 (/metrics), next to /health
+      AMQP_URL: amqp://exo:${RABBITMQ_PASSWORD:?set in .env}@rabbitmq:5672
+    healthcheck:   # ready = connected to RabbitMQ (the gateway's readiness covers only the HTTP services behind it)
+      test: ["CMD", "python3", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2).status == 200 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
   gateway:
     build: { context: ./services, args: { SERVICE: gateway } }
     restart: unless-stopped
     environment:
+      <<: *observability
       PORT: "8080"
       JWT_SECRET: ${JWT_SECRET:?set in .env}
       IDENTITY_URL: http://identity:3000
@@ -131,6 +168,64 @@ services:
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
     depends_on: [identity, catalog, retrieval, registry]
+
+  rabbitmq:
+    # Message broker. Queues and exchanges are declared by the services themselves (services/common/src/messaging.ts).
+    image: rabbitmq:3.13.7-management
+    restart: unless-stopped
+    hostname: rabbitmq                 # the node name, and so the stored data, stay the same across restarts
+    environment:
+      RABBITMQ_DEFAULT_USER: exo
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set in .env}
+    volumes:
+      - exo-rabbitmq-data:/var/lib/rabbitmq
+      - ./deploy/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+    ports:
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"   # management UI and API: queues, dead-letter queues
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  jaeger:
+    # Distributed tracing: receives OTLP from every service; UI with the trace of each request and the service map.
+    image: jaegertracing/all-in-one:1.62.0
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
+
+  prometheus:
+    # Metrics: scrapes every service, the inference worker and RabbitMQ; alert rules in deploy/prometheus/rules.yml.
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    volumes:
+      - ./deploy/prometheus:/etc/prometheus:ro
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+
+  loki:
+    # Central log store: every service pushes its JSON log lines here (LOKI_URL); default single-node configuration.
+    image: grafana/loki:3.3.2
+    restart: unless-stopped
+
+  grafana:
+    # One place for metrics (Prometheus), logs (Loki) and traces (Jaeger); data sources and the dashboard are
+    # provisioned from deploy/grafana.
+    image: grafana/grafana:11.4.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on: [prometheus, loki, jaeger]
 
   mailpit:
     image: axllent/mailpit:v1.21.8   # local SMTP server with a web inbox; nothing is delivered outside this machine
@@ -147,3 +242,4 @@ services:
 
 volumes:
   exo-db-data:
+  exo-rabbitmq-data:

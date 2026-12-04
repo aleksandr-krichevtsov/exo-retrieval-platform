@@ -1,0 +1,26 @@
+# Grafana data sources of the local stack. In log lines, the trace ID links to the trace in Jaeger.
+# ($$ keeps Grafana from reading ${__value.raw} as an environment variable.)
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+  - name: Loki
+    type: loki
+    uid: loki
+    access: proxy
+    url: http://loki:3100
+    jsonData:
+      derivedFields:
+        - name: TraceID
+          datasourceUid: jaeger
+          matcherRegex: '"traceId":\s*"(\w+)"'
+          url: '$${__value.raw}'
+  - name: Jaeger
+    type: jaeger
+    uid: jaeger
+    access: proxy
+    url: http://jaeger:16686

@@ -1,0 +1,9 @@
+# Dashboards loaded from deploy/grafana/dashboards (mounted at /var/lib/grafana/dashboards).
+apiVersion: 1
+providers:
+  - name: exo-retrieval
+    folder: Exo Retrieval
+    type: file
+    disableDeletion: true
+    options:
+      path: /var/lib/grafana/dashboards
