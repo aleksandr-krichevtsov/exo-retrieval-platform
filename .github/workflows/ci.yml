@@ -1,0 +1,211 @@
+# Continuous integration of the back end (criterion Back-end, quality gates). Runs on every push and pull request.
+#
+#   node        lint (ESLint), build, unit tests with the coverage gate (lines >= 70 %), npm audit of services and db
+#   python      lint (pyflakes), unit tests with the coverage gate (>= 80 %), pip-audit of the inference service
+#   integration PostgreSQL + RabbitMQ + Redis as service containers: migrations, database checks (verify.sh),
+#               unit + integration tests with the coverage gate (lines >= 80 %), then the services started natively:
+#               end-to-end test (scripts/e2e.sh), HTTP contract test, AsyncAPI validation
+#   sonarcloud  static analysis and the SonarCloud quality gate (runs only when the SONAR_TOKEN secret exists)
+#   images      Docker images of every service, the migration job and the web interface; pushed to GitHub Container
+#               Registry only from main and only when all checks above passed (no image of failing code is ever
+#               published). Deployment of the images: criterion Cloud (CD job added there).
+#
+# Secrets: none are stored in the repository. The test passwords below are throwaway values for the CI containers
+# only. GITHUB_TOKEN (automatic) pushes the images; SONAR_TOKEN is a repository secret set by the owner.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  node:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: services } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: services/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - name: Unit tests and coverage gate (lines >= 70 %)
+        run: node scripts/coverage.mjs --min-lines 70
+      - name: Dependency audit (services, migrations)
+        run: |
+          npm audit --audit-level=moderate
+          cd ../db && npm ci && npm audit --omit=dev --audit-level=moderate
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: coverage-node-unit, path: services/coverage/, if-no-files-found: ignore }
+
+  python:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: services/inference } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: "services/inference/requirements*.txt" }
+      - run: pip install -r requirements.txt -r requirements-dev.txt pyflakes
+      - run: python -m pyflakes *.py
+      - name: Unit tests and coverage gate (>= 80 %, .coveragerc)
+        run: |
+          python -m coverage run -m unittest -v
+          python -m coverage report
+          python -m coverage xml -o coverage.xml
+      - name: Dependency audit
+        run: python -m pip_audit -r requirements.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: coverage-python, path: services/inference/coverage.xml, if-no-files-found: ignore }
+
+  integration:
+    runs-on: ubuntu-24.04
+    needs: [node, python]
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      POSTGRES_DB: exo
+      POSTGRES_USER: postgres
+      PGPASSWORD: ci-superuser-pw
+      EXO_ADMIN_PASSWORD: ci-admin-pw
+      IDENTITY_APP_PASSWORD: ci-identity-pw
+      CATALOG_APP_PASSWORD: ci-catalog-pw
+      RETRIEVAL_APP_PASSWORD: ci-retrieval-pw
+      REGISTRY_APP_PASSWORD: ci-registry-pw
+      READONLY_PASSWORD: ci-readonly-pw
+      JWT_SECRET: ci-jwt-secret-0123456789abcdef0123456789abcdef
+      INTERNAL_TOKEN: ci-internal-token-0123456789abcdef
+      AMQP_URL: amqp://exo:ci-rabbit-pw@127.0.0.1:5672
+      RABBITMQ_USER: exo
+      RABBITMQ_PASSWORD: ci-rabbit-pw
+      REDIS_URL: redis://127.0.0.1:6379
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_DB: exo, POSTGRES_PASSWORD: ci-superuser-pw }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+      rabbitmq:
+        image: rabbitmq:3.13.7-management
+        env: { RABBITMQ_DEFAULT_USER: exo, RABBITMQ_DEFAULT_PASS: ci-rabbit-pw }
+        ports: ["5672:5672", "15672:15672"]
+        options: --health-cmd "rabbitmq-diagnostics -q ping" --health-interval 10s --health-retries 12
+      redis:
+        image: redis:8.2.12-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: "**/package-lock.json" }
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: "services/inference/requirements*.txt" }
+      - name: Install
+        run: |
+          (cd services && npm ci && npm run build)
+          (cd db && npm ci)
+          (cd docs/api/tools && npm ci)
+          pip install -r services/inference/requirements.txt
+      - name: Database roles (as on the first start of the database container), migrations, test data
+        run: |
+          bash db/bootstrap/00-roles.sh
+          export DATABASE_URL=postgres://exo_admin:$EXO_ADMIN_PASSWORD@127.0.0.1:5432/exo
+          (cd db && npm run migrate)
+          bash db/scripts/load-test-data.sh
+      - name: Database rules (roles, constraints, triggers)
+        run: bash db/scripts/verify.sh
+      - name: Unit + integration tests and coverage gate (lines >= 80 %)
+        run: |
+          DATABASE_URL=postgres://exo_admin:$EXO_ADMIN_PASSWORD@127.0.0.1:5432/exo bash db/scripts/load-test-data.sh
+          cd services && node scripts/coverage.mjs --integration --min-lines 80
+      - name: Start the services (without Docker)
+        run: |
+          DATABASE_URL=postgres://exo_admin:$EXO_ADMIN_PASSWORD@127.0.0.1:5432/exo bash db/scripts/load-test-data.sh
+          bash scripts/start-services.sh
+      - name: End-to-end test through the gateway
+        run: bash scripts/e2e.sh http://localhost:8080
+      - name: HTTP contract test (OpenAPI) and AsyncAPI validation
+        working-directory: docs/api/tools
+        run: |
+          npm run -s contract
+          npm run -s asyncapi
+      - name: Service logs
+        if: always()
+        run: bash scripts/stop-services.sh; tail -n 40 logs/services/*.log || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: coverage-node-all, path: services/coverage/, if-no-files-found: ignore }
+
+  sonarcloud:
+    runs-on: ubuntu-24.04
+    needs: [node, python]
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }   # full history: SonarCloud needs it for new-code detection
+      - uses: actions/download-artifact@v7
+        if: env.SONAR_TOKEN != ''
+        with: { name: coverage-python, path: services/inference }
+      - uses: actions/download-artifact@v7
+        if: env.SONAR_TOKEN != ''
+        with: { name: coverage-node-unit, path: services/coverage }
+      - name: SonarCloud analysis and quality gate
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v8
+      - name: SonarCloud not configured
+        if: env.SONAR_TOKEN == ''
+        run: echo "SONAR_TOKEN is not set; SonarCloud analysis skipped (see docs/backend/README.md, CI)."
+
+  images:
+    runs-on: ubuntu-24.04
+    needs: [node, python, integration, sonarcloud]   # sonarcloud passes when its quality gate passes (or is not configured)
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: identity, context: services, service: identity }
+          - { name: catalog, context: services, service: catalog }
+          - { name: retrieval, context: services, service: retrieval }
+          - { name: registry, context: services, service: registry }
+          - { name: gateway, context: services, service: gateway }
+          - { name: inference, context: services/inference, service: "" }
+          - { name: migrate, context: db, service: "" }
+          - { name: web, context: web, service: "" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Build (and push from main) ghcr.io/<owner>/exo-${{ matrix.name }}
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          build-args: ${{ matrix.service && format('SERVICE={0}', matrix.service) || '' }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/exo-${{ matrix.name }}:sha-${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/exo-${{ matrix.name }}:main
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
