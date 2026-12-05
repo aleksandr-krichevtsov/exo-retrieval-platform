@@ -2,17 +2,31 @@
   "name": "exo-retrieval-services",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["common", "identity", "catalog", "retrieval", "registry", "gateway"],
+  "workspaces": [
+    "common",
+    "identity",
+    "catalog",
+    "retrieval",
+    "registry",
+    "gateway"
+  ],
   "scripts": {
     "build": "tsc -b common identity catalog retrieval registry gateway",
     "test": "npm run build && node --test \"*/dist/**/*.test.js\"",
-    "clean": "rm -rf */dist */tsconfig.tsbuildinfo"
+    "test:integration": "npm run build && node scripts/coverage.mjs --integration --min-lines 0 --min-branches 0 --min-functions 0",
+    "coverage": "npm run build && node scripts/coverage.mjs --min-lines 70",
+    "coverage:all": "npm run build && node scripts/coverage.mjs --integration --min-lines 80",
+    "lint": "eslint . --max-warnings 25",
+    "clean": "rm -rf */dist */tsconfig.tsbuildinfo coverage"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.7",
-    "@types/multer": "^1.4.12",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.10.0",
-    "typescript": "^5.6.3"
+    "eslint": "^10.16.0",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.74.0"
   }
 }

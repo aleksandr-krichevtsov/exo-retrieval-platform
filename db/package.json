@@ -8,7 +8,7 @@
     "migrate:down": "node-pg-migrate down --migrations-dir migrations --migrations-table schema_migrations --migrations-schema public"
   },
   "dependencies": {
-    "node-pg-migrate": "^7.9.1",
+    "node-pg-migrate": "^9.0.1",
     "pg": "^8.13.1"
   }
 }
