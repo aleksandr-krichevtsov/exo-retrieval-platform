@@ -1,0 +1,36 @@
+# DEBUG settings on top of development: every Node.js service starts with the inspector and publishes its debugger
+# port on 127.0.0.1 only. Never use it outside your own computer: the inspector gives full control of the process.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.debug.yml up -d --build
+#
+# Attach VS Code ("Attach to Node.js", address 127.0.0.1, one port per service; docs/containerization/README.md has
+# the launch.json) or chrome://inspect. Debugger ports: identity 9231, catalog 9232, retrieval 9233, registry 9234,
+# gateway 9235. Source maps are compiled in (dist/*.js.map); the source files are in the images' compiled form only.
+# The inference service has no debugger port (Python: attach debugpy by installing it into a local copy).
+
+services:
+  identity:
+    command: ["node", "--inspect=0.0.0.0:9229", "identity/dist/main.js"]
+    ports: ["127.0.0.1:9231:9229"]
+    networks:
+      public: {}
+  catalog:
+    command: ["node", "--inspect=0.0.0.0:9229", "catalog/dist/main.js"]
+    ports: ["127.0.0.1:9232:9229"]
+    networks:
+      public: {}
+  retrieval:
+    command: ["node", "--inspect=0.0.0.0:9229", "retrieval/dist/main.js"]
+    ports: ["127.0.0.1:9233:9229"]
+    networks:
+      public: {}
+  registry:
+    command: ["node", "--inspect=0.0.0.0:9229", "registry/dist/main.js"]
+    ports: ["127.0.0.1:9234:9229"]
+    networks:
+      public: {}
+  gateway:
+    command: ["node", "--inspect=0.0.0.0:9229", "gateway/dist/main.js"]
+    ports: ["127.0.0.1:9235:9229"]
+    networks:
+      public: {}

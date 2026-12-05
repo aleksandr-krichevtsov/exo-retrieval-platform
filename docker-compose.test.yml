@@ -1,0 +1,71 @@
+# TEST stack on top of development: a throw-away system for end-to-end tests. The database lives in memory (tmpfs),
+# no container restarts by itself, the observability tools are not started (profile "observability"), and the gateway
+# listens on its own port, so a test run does not disturb the development stack.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.test.yml -p exo-test up -d --build --wait db
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.test.yml -p exo-test run --rm migrate
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.test.yml -p exo-test up -d --wait
+#   bash scripts/e2e.sh http://localhost:18080
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.test.yml -p exo-test down -v
+#
+# (-p exo-test gives the stack its own project name: its containers, networks and volumes are separate.)
+
+x-no-telemetry: &no-telemetry    # an empty value switches the exporter off (services/common/src/tracing.ts, logger.ts)
+  OTEL_EXPORTER_OTLP_ENDPOINT: ""
+  LOKI_URL: ""
+
+services:
+  db:
+    volumes: !override
+      - ./db/bootstrap:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    restart: "no"
+    ports: !override
+      - "127.0.0.1:${TEST_DB_PORT:-15432}:5432"
+  rabbitmq:
+    restart: "no"
+    ports: !reset []
+  redis:
+    restart: "no"
+  identity:
+    restart: "no"
+    environment: *no-telemetry
+  catalog:
+    restart: "no"
+    environment: *no-telemetry
+  retrieval:
+    restart: "no"
+    environment: *no-telemetry
+  registry:
+    restart: "no"
+    environment: *no-telemetry
+  inference:
+    restart: "no"
+    environment: *no-telemetry
+  gateway:
+    restart: "no"
+    environment: *no-telemetry
+    ports: !override
+      - "127.0.0.1:${TEST_GATEWAY_PORT:-18080}:8080"
+  web:
+    restart: "no"
+    ports: !override
+      - "127.0.0.1:${TEST_WEB_PORT:-18081}:8080"
+  mailpit:
+    restart: "no"
+    ports: !reset []
+  jaeger:
+    profiles: ["observability"]
+    ports: !reset []
+  prometheus:
+    profiles: ["observability"]
+    ports: !reset []
+  alertmanager:
+    profiles: ["observability"]
+    ports: !reset []
+  loki:
+    profiles: ["observability"]
+  grafana:
+    profiles: ["observability"]
+    ports: !reset []

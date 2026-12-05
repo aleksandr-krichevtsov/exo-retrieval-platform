@@ -1,0 +1,137 @@
+# DEVELOPMENT settings, read automatically together with docker-compose.yml by every plain `docker compose ...`.
+# Adds to the base definition: the secrets (from .env, never committed), ports published on 127.0.0.1 only, the
+# "public" network for the containers that publish a port, and the tools for the test data.
+# Production uses docker-compose.prod.yml instead (secrets from files, no development tools).
+
+x-database-env: &database-env    # shared by the services that use PostgreSQL: passwords from .env
+  JWT_SECRET: ${JWT_SECRET:?set in .env}
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set in .env}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?set in .env}@redis:6379   # cache; the services work without it (slower)
+
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set in .env}   # superuser: used only by the bootstrap
+      EXO_ADMIN_PASSWORD: ${EXO_ADMIN_PASSWORD:?set in .env}
+      IDENTITY_APP_PASSWORD: ${IDENTITY_APP_PASSWORD:?set in .env}
+      CATALOG_APP_PASSWORD: ${CATALOG_APP_PASSWORD:?set in .env}
+      RETRIEVAL_APP_PASSWORD: ${RETRIEVAL_APP_PASSWORD:?set in .env}
+      REGISTRY_APP_PASSWORD: ${REGISTRY_APP_PASSWORD:?set in .env}
+      READONLY_PASSWORD: ${READONLY_PASSWORD:?set in .env}
+    ports:
+      # Host port for tools on your computer; change DB_PORT in .env if 5432 is already taken.
+      # The services inside Compose always use db:5432.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    networks:
+      public: {}
+
+  migrate:
+    environment:
+      DATABASE_URL: postgres://exo_admin:${EXO_ADMIN_PASSWORD:?set in .env}@db:5432/exo
+
+  dbtools:
+    image: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    working_dir: /work
+    entrypoint: []
+    restart: "no"
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: exo
+      DATABASE_URL: postgres://exo_admin:${EXO_ADMIN_PASSWORD:?set in .env}@db:5432/exo
+      EXO_ADMIN_PASSWORD: ${EXO_ADMIN_PASSWORD}
+      IDENTITY_APP_PASSWORD: ${IDENTITY_APP_PASSWORD}
+      CATALOG_APP_PASSWORD: ${CATALOG_APP_PASSWORD}
+      RETRIEVAL_APP_PASSWORD: ${RETRIEVAL_APP_PASSWORD}
+      REGISTRY_APP_PASSWORD: ${REGISTRY_APP_PASSWORD}
+      READONLY_PASSWORD: ${READONLY_PASSWORD}
+    volumes:
+      - ./db:/work/db:ro
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [data]
+    profiles: ["tools"]
+
+  rabbitmq:
+    environment:
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set in .env}
+    ports:
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"   # management UI and API: queues, dead-letter queues
+    networks:
+      public: {}
+
+  redis:
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set in .env}
+
+  identity:
+    environment:
+      <<: *database-env
+      DATABASE_URL: postgres://identity_app:${IDENTITY_APP_PASSWORD:?set in .env}@db:5432/exo
+
+  catalog:
+    environment:
+      <<: *database-env
+      DATABASE_URL: postgres://catalog_app:${CATALOG_APP_PASSWORD:?set in .env}@db:5432/exo
+
+  retrieval:
+    environment:
+      <<: *database-env
+      DATABASE_URL: postgres://retrieval_app:${RETRIEVAL_APP_PASSWORD:?set in .env}@db:5432/exo
+      AMQP_URL: amqp://exo:${RABBITMQ_PASSWORD:?set in .env}@rabbitmq:5672
+
+  registry:
+    environment:
+      <<: *database-env
+      DATABASE_URL: postgres://registry_app:${REGISTRY_APP_PASSWORD:?set in .env}@db:5432/exo
+      AMQP_URL: amqp://exo:${RABBITMQ_PASSWORD:?set in .env}@rabbitmq:5672
+
+  inference:
+    environment:
+      AMQP_URL: amqp://exo:${RABBITMQ_PASSWORD:?set in .env}@rabbitmq:5672
+
+  gateway:
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    networks:
+      public: {}
+
+  web:
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8081}:8080"
+    networks:
+      public: {}
+
+  jaeger:
+    ports:
+      - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
+    networks:
+      public: {}
+
+  prometheus:
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    networks:
+      public: {}
+
+  alertmanager:
+    ports:
+      - "127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"
+    networks:
+      public: {}
+
+  grafana:
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set in .env}
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    networks:
+      public: {}
+
+  mailpit:
+    ports:
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+    networks:
+      public: {}

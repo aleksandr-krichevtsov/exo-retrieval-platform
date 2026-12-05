@@ -1,5 +1,11 @@
-node_modules
-*/node_modules
-*/dist
-*/tsconfig.tsbuildinfo
+# Build context of the Node service images (context: services/). Everything that is rebuilt inside the image or is
+# not needed to build it stays out: installed packages, compiled output, coverage, the Python service (own image).
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+coverage
 inference
+scripts
+README.md
+eslint.config.mjs
+**/*.md

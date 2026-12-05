@@ -1,0 +1,39 @@
+# syntax=docker/dockerfile:1
+# registry service: its compiled code on top of the shared base image (services/base/Dockerfile).
+# The six service Dockerfiles differ only in the service name and the port (scripts/check-containers.mjs checks it).
+# Build: docker compose build registry   (or: bash scripts/build-images.sh)
+ARG NODE_IMAGE=node:22.23.5-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+
+# --- build stage: compiler and development dependencies; nothing of it reaches the final image -----------------
+FROM ${NODE_IMAGE} AS build
+WORKDIR /app
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY common/package.json common/
+COPY identity/package.json identity/
+COPY catalog/package.json catalog/
+COPY retrieval/package.json retrieval/
+COPY registry/package.json registry/
+COPY gateway/package.json gateway/
+RUN --mount=type=cache,target=/root/.npm npm ci
+COPY common common
+COPY registry registry
+RUN npx tsc -b common registry
+
+# --- final stage: the shared base image (named build context "base") plus this service's compiled code ------------
+# hadolint ignore=DL3006
+FROM base
+ARG EXO_VERSION=0.0.0-unversioned
+WORKDIR /app
+ENV SERVICE=registry PORT=3000
+COPY --from=build /app/common/package.json ./common/package.json
+COPY --from=build /app/common/dist ./common/dist
+COPY --from=build /app/common/contracts ./common/contracts
+COPY --from=build /app/registry/package.json ./registry/package.json
+COPY --from=build /app/registry/dist ./registry/dist
+EXPOSE 3000
+LABEL org.opencontainers.image.title="exo-registry" \
+      org.opencontainers.image.version="${EXO_VERSION}" \
+      org.opencontainers.image.source="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform" \
+      org.opencontainers.image.licenses="MIT"
+# Exec form: node is the main process and receives SIGTERM (graceful shutdown) directly.
+CMD ["node", "registry/dist/main.js"]

@@ -1,7 +1,21 @@
-# Image that applies the database migrations (node-pg-migrate, plain SQL files).
-FROM node:22-alpine
+# syntax=docker/dockerfile:1
+# Job image that applies the database migrations (node-pg-migrate, plain SQL files) and exits. Alpine: the job needs
+# only Node.js and pure-JavaScript packages. Not a long-running service, so it has no healthcheck.
+# Build: docker compose build migrate   (or: bash scripts/build-images.sh)
+ARG NODE_IMAGE=node:22.23.5-alpine3.25@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694
+FROM ${NODE_IMAGE}
+ARG EXO_VERSION=0.0.0-unversioned
+ENV NODE_ENV=production
 WORKDIR /db
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
 COPY migrations ./migrations
+COPY docker-entrypoint.sh /usr/local/bin/migrate-entrypoint.sh
+USER 1000:1000
+HEALTHCHECK NONE
+LABEL org.opencontainers.image.title="exo-migrate" \
+      org.opencontainers.image.version="${EXO_VERSION}" \
+      org.opencontainers.image.source="https://github.com/aleksandr-krichevtsov/exo-retrieval-platform" \
+      org.opencontainers.image.licenses="MIT"
+ENTRYPOINT ["sh", "/usr/local/bin/migrate-entrypoint.sh"]
 CMD ["npm", "run", "migrate"]

@@ -1,0 +1,25 @@
+flowchart TB
+  user(("Browser / client"))
+  subgraph pub["public (published ports, 127.0.0.1 only)"]
+    web["web :8081"] ; gw["gateway :8080"] ; gf["grafana :3000"]
+  end
+  subgraph app["app (internal)"]
+    web2["web"] ; gw2["gateway"] ; idn["identity"] ; cat["catalog"] ; ret["retrieval"] ; reg["registry"]
+  end
+  subgraph data["data (internal)"]
+    pg[("db")] ; mq[("rabbitmq")] ; rd[("redis")] ; inf["inference"]
+  end
+  subgraph mon["monitoring (internal)"]
+    prom["prometheus"] ; lk["loki"] ; jg["jaeger"] ; am["alertmanager"]
+  end
+  subgraph mail["mail (internal)"]
+    mp["mailpit"]
+  end
+  user --> web
+  user -. "dev + prod: grafana; dev only: gateway" .-> gf
+  web --> gw2 --> idn & cat & ret & reg
+  idn & cat & ret & reg --> pg
+  ret & reg --> mq --> inf
+  idn --> mp
+  am --> mp
+  prom -. scrapes .-> idn

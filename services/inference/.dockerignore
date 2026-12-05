@@ -1,0 +1,12 @@
+# Allow-list: only what the image needs (requirements.txt and the application modules named in the Dockerfile).
+# Tests, dev requirements, coverage data, caches and this file are never sent to the build.
+*
+!requirements.txt
+!model_backend.py
+!service.py
+!api.py
+!observability.py
+!messages.py
+!worker.py
+!secret_env.py
+!main.py

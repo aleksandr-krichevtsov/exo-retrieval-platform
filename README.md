@@ -28,6 +28,7 @@ Work in progress. This table is kept up to date.
 | Database: schemas, migrations, roles, test data, checks | Done, see [db/README.md](db/README.md) |
 | Services: gateway, identity, catalog, retrieval, registry, inference | Working: REST between services, work through RabbitMQ (outbox, retries, dead letters), Redis cache, tracing, central logs, metrics, alerts by e-mail (Alertmanager); unit and integration tests with coverage gates; CI workflow; see [docs/architecture](docs/architecture/README.md) and [docs/backend](docs/backend/README.md) |
 | Inference model | Stub behind the `ModelBackend` interface of the FastAPI inference service; the surrogate model is not trained yet |
+| Containerization | Dockerfile per service (multi-stage, non-root, shared base image), `.dockerignore`, Compose base + dev/debug/test/prod files, Docker secrets, limits, healthchecks, measurement scripts; **not yet run with Docker**: see the status table in [docs/containerization](docs/containerization/README.md) |
 | Production deployment (cloud, public URL) | Planned (criterion Cloud) |
 | Evaluation service (calibration reports) | Planned |
 | UX design specification | Done, see [docs/ux](docs/ux/ux-specification.pdf) |
@@ -68,7 +69,9 @@ scripts/check-all.sh every back-end check from fresh test data (summary table); 
 .github/workflows/   CI: lint, tests with coverage gates, audits, integration and end-to-end tests, images to GHCR
 scripts/e2e.sh       end-to-end check through the gateway
 scripts/resilience.mjs  failure check: worker, registry, retrieval and RabbitMQ stopped in turn; invalid messages
-docker-compose.yml   local stack
+docker-compose.yml   base of the stack (images, networks, limits, healthchecks; no secrets, no ports)
+docker-compose.{override,debug,test,prod}.yml   development (loaded automatically), debugger, throw-away test stack, production with Docker secrets
+docs/containerization/  Containerization criterion: claimed → where → how to check, images, containers, metrics
 .env.example         names of the required environment variables (no real values)
 LICENSE              MIT License of the project
 THIRD_PARTY_NOTICES.md  licences of third-party code stored in the repository

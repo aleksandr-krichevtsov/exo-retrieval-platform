@@ -1,5 +1,14 @@
+# Build context of the web image (context: web/): sources and configuration only.
 node_modules
 dist
 test-results
 playwright-report
+coverage
+e2e
+scripts
 *.tsbuildinfo
+README.md
+Dockerfile
+.dockerignore
+.env
+.env.*

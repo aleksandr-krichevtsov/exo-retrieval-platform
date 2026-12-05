@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+// Pins every base image to its content digest: "node:22.23.5-slim" becomes "node:22.23.5-slim@sha256:<digest>".
+// The tag stays for humans, the digest makes the build reproducible (a re-pushed tag cannot change the image).
+// Needs Docker and access to the registries, so it runs on a developer machine or in CI, not in the cloud sandbox.
+//   node scripts/pin-digests.mjs            resolve and rewrite the files
+//   node scripts/pin-digests.mjs --check    exit 1 when an image is not pinned or its digest no longer matches the tag
+//   node scripts/pin-digests.mjs --update   re-resolve digests that are already pinned (picks up rebuilt base images)
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const check = process.argv.includes('--check');
+const update = process.argv.includes('--update');
+const DOCKERFILES = ['services/base', 'services/inference', 'web', 'db'].map((d) => `${d}/Dockerfile`);
+// Third-party images are pinned in the base Compose file; the images built by this repository (exo/...) are not.
+const COMPOSE = 'docker-compose.yml';
+const ARG_RE = /^(ARG \w+_IMAGE=)(\S+?)(@sha256:[0-9a-f]{64})?(\s*)$/gm;
+const IMAGE_RE = /^(\s+image:\s+)((?!exo\/)[^\s@$]+)(@sha256:[0-9a-f]{64})?(\s*(#.*)?)$/gm;
+
+function digestOf(ref) {
+  let r = spawnSync('docker', ['buildx', 'imagetools', 'inspect', ref, '--format', '{{.Manifest.Digest}}'], { encoding: 'utf8' });
+  const out = r.stdout.trim();
+  if (r.status === 0 && /^sha256:[0-9a-f]{64}$/.test(out)) return out; // digest of the multi-platform index
+  spawnSync('docker', ['pull', ref], { encoding: 'utf8' });
+  r = spawnSync('docker', ['image', 'inspect', ref, '--format', '{{index .RepoDigests 0}}'], { encoding: 'utf8' });
+  const m = /@(sha256:[0-9a-f]{64})/.exec(r.stdout);
+  return m ? m[1] : null;
+}
+
+const cache = new Map();
+const resolve = (ref) => { if (!cache.has(ref)) cache.set(ref, digestOf(ref)); return cache.get(ref); };
+let problems = 0;
+
+function process_(file, re) {
+  const path = join(root, file);
+  const text = readFileSync(path, 'utf8');
+  const next = text.replace(re, (all, pre, ref, pinned, post) => {
+    if (check) {
+      const d = resolve(ref);
+      if (!pinned) { problems += 1; console.log(`NOT PINNED  ${file}: ${ref}`); } else if (!d) { problems += 1; console.log(`UNRESOLVED  ${file}: ${ref} (cannot compare; is the registry reachable?)`); } else if (pinned.slice(1) !== d) { problems += 1; console.log(`STALE       ${file}: ${ref} is now ${d}`); } else console.log(`ok          ${file}: ${ref}`);
+      return all;
+    }
+    if (pinned && !update) { console.log(`kept        ${file}: ${ref}${pinned}`); return all; }
+    const d = resolve(ref);
+    if (!d) { problems += 1; console.log(`UNRESOLVED  ${file}: ${ref} (is Docker running and the registry reachable?)`); return all; }
+    console.log(`pinned      ${file}: ${ref}@${d}`);
+    return `${pre}${ref}@${d}${post}`;
+  });
+  if (!check && next !== text) writeFileSync(path, next);
+}
+
+for (const f of DOCKERFILES) process_(f, ARG_RE);
+process_(COMPOSE, IMAGE_RE);
+process_('docker-compose.override.yml', IMAGE_RE);   // dbtools uses the PostgreSQL image
+// The five Node service Dockerfiles and the web/db build stages take their image from the same ARG default; the
+// services/* Dockerfiles only name a build stage image, which must equal services/base, so they are pinned too.
+for (const s of ['identity', 'catalog', 'retrieval', 'registry', 'gateway']) process_(`services/${s}/Dockerfile`, ARG_RE);
+console.log(problems ? `\n${problems} problem(s)` : '\nAll base images are pinned by digest.');
+process.exit(problems ? 1 : 0);

@@ -11,3 +11,4 @@ export * from './messaging';
 export * from './outbox';
 export * from './cache';
 export * from './vocabulary';
+export * from './secrets';

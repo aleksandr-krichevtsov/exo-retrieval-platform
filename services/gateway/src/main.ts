@@ -1,4 +1,5 @@
-import '@exo/common/dist/tracing'; // first: instruments http and express before they are loaded
+import '@exo/common/dist/load-secrets'; // first: NAME_FILE secrets become NAME before anything reads its configuration
+import '@exo/common/dist/tracing'; // then: instruments http and express before they are loaded
 import { JsonLogger, required, startMetricsServer } from '@exo/common';
 import { createGateway } from './app';
 

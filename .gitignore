@@ -34,3 +34,5 @@ logs/
 # coverage of the Python service
 .coverage
 coverage.xml
+secrets/
+docs/containerization/evidence/*.build.log

@@ -2,7 +2,8 @@
 
 Configuration (environment variables, nothing hard-coded):
     PORT            HTTP port (8000)
-    AMQP_URL        RabbitMQ connection, e.g. amqp://user:password@rabbitmq:5672
+    AMQP_URL        RabbitMQ connection, e.g. amqp://user:password@rabbitmq:5672 (a password may be ${NAME} with
+                    NAME_FILE=/run/secrets/..., see secret_env.py)
     MODEL_BACKEND   which model to load (model_backend.available_backends(); default "stub")
     MODEL_PATH      weights/artefacts of the model, for backends that need them
     OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SERVICE_NAME, LOKI_URL, LOG_LEVEL   observability (observability.py)
@@ -19,11 +20,13 @@ import uvicorn
 from api import create_app
 from model_backend import create_backend
 from observability import log, setup_logging, setup_tracing
+from secret_env import load_secret_env
 from service import InferenceService
 from worker import Worker
 
 
 def build_app():
+    load_secret_env()  # NAME_FILE secrets become NAME (docker secrets); before anything reads its configuration
     setup_logging()
     setup_tracing()
     backend = create_backend(os.environ.get("MODEL_BACKEND", "stub"), os.environ.get("MODEL_PATH") or None)

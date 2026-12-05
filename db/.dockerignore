@@ -1,5 +1,11 @@
+# Build context of the migration image (context: db/): only package files, migrations and the entrypoint are needed.
 node_modules
 docs
 test-data
 scripts
 bootstrap
+README.md
+Dockerfile
+.dockerignore
+.env
+.env.*

@@ -313,7 +313,7 @@ Microservices rubric (diploma knowledge base). Legend: ✅ done · ⚠️ partly
 | 7 | No shared database | ✅ | one schema and role per service; `db/scripts/verify.sh` checks the denials |
 | 8 | REST between services, versioned contracts, timeouts and retries for all calls, unavailable dependencies handled | ✅ | [Communication](#communication); `services/common/src/http-client.ts` |
 | 9 | Rate limiting at the entry point | ✅ | gateway token bucket |
-| 10 | Own code base and image per service; health/ready; logs with correlation ID | ✅ | `services/<name>`, `services/Dockerfile`, `services/inference/Dockerfile`, `common/src/health.ts`, `common/src/logger.ts` |
+| 10 | Own code base and image per service; health/ready; logs with correlation ID | ✅ | `services/<name>`, `services/<name>/Dockerfile`, `services/inference/Dockerfile`, `common/src/health.ts`, `common/src/logger.ts` |
 | 11 | Gateway: single entry point, routing, authentication/authorisation, rate limiting | ✅ | [API gateway](#api-gateway) |
 | 12 | Graceful degradation, partial results, correct HTTP codes | ✅ | e.g. export refuses only results whose terms forbid it; 503 with the service name |
 | 13 | Centralised error logging | ✅ | Loki (all services, levels as labels); Grafana logs panel "Warnings and errors" |

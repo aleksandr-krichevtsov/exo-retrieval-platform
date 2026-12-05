@@ -6,6 +6,12 @@
 # Passwords come from environment variables (.env, never committed).
 set -euo pipefail
 
+# Docker secrets: NAME_FILE (a path) fills NAME, as the official image does for POSTGRES_PASSWORD_FILE.
+for name in EXO_ADMIN_PASSWORD IDENTITY_APP_PASSWORD CATALOG_APP_PASSWORD RETRIEVAL_APP_PASSWORD REGISTRY_APP_PASSWORD READONLY_PASSWORD; do
+  file_var="${name}_FILE"
+  if [ -n "${!file_var:-}" ]; then export "$name"="$(cat "${!file_var}")"; fi
+done
+
 : "${POSTGRES_DB:?}" "${EXO_ADMIN_PASSWORD:?}" "${IDENTITY_APP_PASSWORD:?}" "${CATALOG_APP_PASSWORD:?}"
 : "${RETRIEVAL_APP_PASSWORD:?}" "${REGISTRY_APP_PASSWORD:?}" "${READONLY_PASSWORD:?}"
 

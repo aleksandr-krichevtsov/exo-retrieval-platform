@@ -1,0 +1,15 @@
+flowchart LR
+  subgraph ctx["Build contexts (filtered by .dockerignore)"]
+    S["services/"] ; I["services/inference/"] ; W["web/"] ; D["db/"]
+  end
+  S --> NB["node-base<br/>deps once"]
+  NB -->|"named context base"| N["identity · catalog · retrieval · registry · gateway<br/>build stage (tsc) → runtime stage"]
+  I --> INF["inference<br/>venv stage → runtime stage"]
+  W --> WEB["web<br/>vite build → nginx-unprivileged"]
+  D --> MIG["migrate"]
+  N --> REG[("registry<br/>exo-name:VERSION<br/>exo-name:sha-commit")]
+  INF --> REG
+  WEB --> REG
+  MIG --> REG
+  CI["CI: containers job (lint, rules)"] -.-> N
+  PIN["pin-digests.mjs"] -.->|"base image digests"| NB
