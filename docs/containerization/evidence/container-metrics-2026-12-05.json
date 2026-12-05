@@ -8,73 +8,73 @@
     "node": "v24.20.0"
   },
   "build": {
-    "baselineColdSeconds": 57.4505548,
-    "coldSeconds": 66.2251352,
-    "warmSeconds": 4.1052215,
-    "changeSeconds": 5.0334921,
-    "baselineTotalBytes": 662363522,
-    "afterTotalBytes": 663250844
+    "baselineColdSeconds": 58.128949,
+    "coldSeconds": 66.2499225,
+    "warmSeconds": 3.8938611,
+    "changeSeconds": 4.9580133,
+    "baselineTotalBytes": 662367364,
+    "afterTotalBytes": 663248962
   },
   "sizes": [
     {
       "ref": "exo/node-base:0.1.0",
-      "bytes": 104075590,
+      "bytes": 104075257,
       "layers": 15,
       "user": "1000:1000",
       "label": "0.1.0"
     },
     {
       "ref": "exo/identity:0.1.0",
-      "bytes": 104159469,
+      "bytes": 104159112,
       "layers": 21,
       "user": "1000:1000",
       "label": "0.1.0"
     },
     {
       "ref": "exo/catalog:0.1.0",
-      "bytes": 104151980,
+      "bytes": 104151619,
       "layers": 21,
       "user": "1000:1000",
       "label": "0.1.0"
     },
     {
       "ref": "exo/retrieval:0.1.0",
-      "bytes": 104186118,
+      "bytes": 104185744,
       "layers": 21,
       "user": "1000:1000",
       "label": "0.1.0"
     },
     {
       "ref": "exo/registry:0.1.0",
-      "bytes": 104174469,
+      "bytes": 104174101,
       "layers": 21,
       "user": "1000:1000",
       "label": "0.1.0"
     },
     {
       "ref": "exo/inference:0.1.0",
-      "bytes": 55983532,
+      "bytes": 55983472,
       "layers": 7,
       "user": "65534:65534",
       "label": "0.1.0"
     },
     {
       "ref": "exo/gateway:0.1.0",
-      "bytes": 104148911,
+      "bytes": 104148556,
       "layers": 21,
       "user": "1000:1000",
       "label": "0.1.0"
     },
     {
       "ref": "exo/web:0.1.0",
-      "bytes": 21870532,
+      "bytes": 21870529,
       "layers": 12,
       "user": "101:101",
       "label": "0.1.0"
     },
     {
       "ref": "exo/migrate:0.1.0",
-      "bytes": 64575833,
+      "bytes": 64575829,
       "layers": 9,
       "user": "1000:1000",
       "label": "0.1.0"
@@ -82,135 +82,135 @@
   ],
   "baseline": [
     {
-      "ref": "exo-baseline-identity",
-      "bytes": 103587000,
-      "layers": 12,
-      "user": "node",
-      "label": ""
-    },
-    {
-      "ref": "exo-baseline-registry",
-      "bytes": 103601917,
-      "layers": 12,
-      "user": "node",
-      "label": ""
-    },
-    {
       "ref": "exo-baseline-catalog",
-      "bytes": 103579449,
-      "layers": 12,
-      "user": "node",
-      "label": ""
-    },
-    {
-      "ref": "exo-baseline-gateway",
-      "bytes": 103576347,
-      "layers": 12,
-      "user": "node",
-      "label": ""
-    },
-    {
-      "ref": "exo-baseline-web",
-      "bytes": 21869915,
-      "layers": 12,
-      "user": "101",
-      "label": "1.27.5-alpine"
-    },
-    {
-      "ref": "exo-baseline-retrieval",
-      "bytes": 103613565,
+      "bytes": 103580190,
       "layers": 12,
       "user": "node",
       "label": ""
     },
     {
       "ref": "exo-baseline-inference",
-      "bytes": 55438469,
+      "bytes": 55438711,
       "layers": 8,
       "user": "nobody",
       "label": ""
     },
     {
+      "ref": "exo-baseline-identity",
+      "bytes": 103587739,
+      "layers": 12,
+      "user": "node",
+      "label": ""
+    },
+    {
       "ref": "exo-baseline-migrate",
-      "bytes": 67096860,
+      "bytes": 67096783,
       "layers": 8,
       "user": "",
+      "label": ""
+    },
+    {
+      "ref": "exo-baseline-gateway",
+      "bytes": 103577084,
+      "layers": 12,
+      "user": "node",
+      "label": ""
+    },
+    {
+      "ref": "exo-baseline-registry",
+      "bytes": 103602659,
+      "layers": 12,
+      "user": "node",
+      "label": ""
+    },
+    {
+      "ref": "exo-baseline-web",
+      "bytes": 21869906,
+      "layers": 12,
+      "user": "101",
+      "label": "1.27.5-alpine"
+    },
+    {
+      "ref": "exo-baseline-retrieval",
+      "bytes": 103614292,
+      "layers": 12,
+      "user": "node",
       "label": ""
     }
   ],
   "startup": {
-    "seconds": 44.548,
-    "dbSeconds": 6.2501035,
-    "testDataSeconds": 1.5209339,
-    "migrateSeconds": 6.9351804,
-    "allSeconds": 29.8405404
+    "seconds": 44.239,
+    "dbSeconds": 6.1176123,
+    "testDataSeconds": 1.4062444,
+    "migrateSeconds": 6.8510035,
+    "allSeconds": 29.8625836
   },
   "memory": [
     {
       "name": "web",
-      "usedMiB": 17.3,
+      "usedMiB": 15.44,
       "limitMiB": 64,
-      "cpu": "1.69%"
+      "cpu": "0.00%"
     },
     {
       "name": "gateway",
-      "usedMiB": 63.53,
+      "usedMiB": 62.19,
       "limitMiB": 384,
-      "cpu": "0.41%"
+      "cpu": "0.46%"
     },
     {
       "name": "retrieval",
-      "usedMiB": 73.39,
+      "usedMiB": 72.07,
       "limitMiB": 384,
-      "cpu": "0.66%"
-    },
-    {
-      "name": "inference",
-      "usedMiB": 45.9,
-      "limitMiB": 256,
-      "cpu": "0.16%"
+      "cpu": "0.74%"
     },
     {
       "name": "registry",
-      "usedMiB": 73.25,
+      "usedMiB": 72.77,
       "limitMiB": 384,
-      "cpu": "0.81%"
+      "cpu": "0.84%"
     },
     {
-      "name": "catalog",
-      "usedMiB": 66.52,
-      "limitMiB": 384,
-      "cpu": "0.40%"
+      "name": "inference",
+      "usedMiB": 48.29,
+      "limitMiB": 256,
+      "cpu": "2.12%"
     },
     {
       "name": "redis",
-      "usedMiB": 6.461,
+      "usedMiB": 7.176,
       "limitMiB": 128,
-      "cpu": "0.38%"
+      "cpu": "0.32%"
     },
     {
-      "name": "identity",
-      "usedMiB": 69.31,
-      "limitMiB": 512,
-      "cpu": "0.39%"
-    },
-    {
-      "name": "rabbitmq",
-      "usedMiB": 135.7,
-      "limitMiB": 768,
-      "cpu": "0.23%"
+      "name": "catalog",
+      "usedMiB": 68.14,
+      "limitMiB": 384,
+      "cpu": "0.44%"
     },
     {
       "name": "mailpit",
-      "usedMiB": 7.371,
+      "usedMiB": 8.676,
       "limitMiB": 128,
       "cpu": "0.00%"
     },
     {
-      "name": "db",
-      "usedMiB": 101.8,
+      "name": "rabbitmq",
+      "usedMiB": 134.3,
+      "limitMiB": 768,
+      "cpu": "0.19%"
+    },
+    {
+      "name": "identity",
+      "usedMiB": 70.99,
       "limitMiB": 512,
-      "cpu": "0.36%"
+      "cpu": "0.45%"
+    },
+    {
+      "name": "db",
+      "usedMiB": 89.34,
+      "limitMiB": 512,
+      "cpu": "0.42%"
     }
   ],
   "audit": [
@@ -363,7 +363,7 @@
     },
     {
       "service": "rabbitmq",
-      "exitCode": 137
+      "exitCode": 0
     },
     {
       "service": "redis",
@@ -382,8 +382,8 @@
       "exitCode": 0
     }
   ],
-  "commit": "baab4ac9a4ba",
+  "commit": "a7483b6cb2da",
   "dirty": false,
-  "totalIdleMiB": 660.5319999999999,
-  "stopSeconds": 4.385
+  "totalIdleMiB": 649.382,
+  "stopSeconds": 4.447
 }
