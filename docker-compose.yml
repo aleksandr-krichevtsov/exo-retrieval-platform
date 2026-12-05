@@ -1,6 +1,6 @@
 # Local stack: database, migrations, five services, the gateway, the web interface and Mailpit (local mail inbox),
-# RabbitMQ (messages between the services) and the observability tools: Jaeger (traces), Prometheus (metrics),
-# Loki (logs) and Grafana (one place to look at all three).
+# RabbitMQ (messages between the services), Redis (cache) and the observability tools: Jaeger (traces), Prometheus
+# (metrics), Alertmanager (alert e-mails, into Mailpit), Loki (logs) and Grafana (one place to look at all of them).
 #
 #   cp .env.example .env            # then set your own passwords and secrets
 #   docker compose up -d db         # start PostgreSQL (first start runs db/bootstrap)
@@ -10,7 +10,8 @@
 #   docker compose up -d --build    # build and start the services; API at http://localhost:8080/api/...
 #                                   # web interface at http://localhost:8081, mail inbox at http://localhost:8025
 #                                   # Grafana http://localhost:3000, Jaeger http://localhost:16686,
-#                                   # Prometheus http://localhost:9090, RabbitMQ http://localhost:15672
+#                                   # Prometheus http://localhost:9090, RabbitMQ http://localhost:15672,
+#                                   # Alertmanager http://localhost:9093
 #   bash scripts/e2e.sh http://localhost:8080   # end-to-end check through the gateway
 
 # Observability settings shared by every service: traces to Jaeger (OTLP/HTTP), logs to Loki, metrics on port 9464
@@ -30,6 +31,7 @@ x-service: &service
     PORT: "3000"
     CATALOG_URL: http://catalog:3000
     REGISTRY_URL: http://registry:3000
+    REDIS_URL: redis://:${REDIS_PASSWORD:?set in .env}@redis:6379   # cache; the services work without it (slower)
   depends_on: &service-depends
     db:
       condition: service_healthy
@@ -133,7 +135,8 @@ services:
         condition: service_healthy
 
   inference:
-    # Inference worker: takes InferenceRequested from RabbitMQ (the model is still a stub, see services/inference).
+    # Inference service (FastAPI): takes InferenceRequested from RabbitMQ and runs the model backend
+    # (MODEL_BACKEND; still the stub until the surrogate is trained, see services/inference/model_backend.py).
     build: { context: ./services/inference }
     restart: unless-stopped
     environment:
@@ -141,7 +144,10 @@ services:
       LOKI_URL: http://loki:3100
       OTEL_SERVICE_NAME: inference       # metrics on its HTTP port 8000 (/metrics), next to /health
       AMQP_URL: amqp://exo:${RABBITMQ_PASSWORD:?set in .env}@rabbitmq:5672
-    healthcheck:   # ready = connected to RabbitMQ (the gateway's readiness covers only the HTTP services behind it)
+      MODEL_BACKEND: ${MODEL_BACKEND:-stub}
+      MODEL_PATH: ${MODEL_PATH:-}
+    stop_grace_period: 20s   # the worker finishes the message in hand (up to 10 s) before the process exits
+    healthcheck:   # ready = model loaded and connected to RabbitMQ (the gateway's readiness covers only the HTTP services behind it)
       test: ["CMD", "python3", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2).status == 200 else 1)"]
       interval: 10s
       timeout: 3s
@@ -188,6 +194,21 @@ services:
       timeout: 5s
       retries: 12
 
+  redis:
+    # Cache shared by the replicas of a service (common/src/cache.ts): catalog reference data, model versions, the
+    # wavelength grid, public result pages. No persistence: it is a cache, the database is the source of truth.
+    image: redis:8.2.12-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set in .env}", "--maxmemory", "64mb",
+              "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?set in .env}   # for the healthcheck's redis-cli only
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   jaeger:
     # Distributed tracing: receives OTLP from every service; UI with the trace of each request and the service map.
     image: jaegertracing/all-in-one:1.62.0
@@ -198,13 +219,26 @@ services:
       - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
 
   prometheus:
-    # Metrics: scrapes every service, the inference worker and RabbitMQ; alert rules in deploy/prometheus/rules.yml.
+    # Metrics: scrapes every service, the inference worker and RabbitMQ; alert rules in deploy/prometheus/rules.yml,
+    # firing alerts are sent to Alertmanager.
     image: prom/prometheus:v2.55.1
     restart: unless-stopped
     volumes:
       - ./deploy/prometheus:/etc/prometheus:ro
     ports:
       - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    depends_on: [alertmanager]
+
+  alertmanager:
+    # Receives the firing alerts from Prometheus and sends them as e-mails (deploy/alertmanager/alertmanager.yml);
+    # locally they arrive in Mailpit (http://localhost:8025).
+    image: prom/alertmanager:v0.28.1
+    restart: unless-stopped
+    volumes:
+      - ./deploy/alertmanager:/etc/alertmanager:ro
+    ports:
+      - "127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"
+    depends_on: [mailpit]
 
   loki:
     # Central log store: every service pushes its JSON log lines here (LOKI_URL); default single-node configuration.

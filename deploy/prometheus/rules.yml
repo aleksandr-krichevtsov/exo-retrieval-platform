@@ -1,5 +1,5 @@
-# Alert rules: what an operator of the platform must look at. They are shown in Prometheus (Alerts) and Grafana;
-# no notification channel is configured in the local stack.
+# Alert rules: what an operator of the platform must look at. They are shown in Prometheus (Alerts) and Grafana and
+# sent by Alertmanager as e-mails (deploy/alertmanager/alertmanager.yml; locally into Mailpit).
 groups:
   - name: exo-retrieval
     rules:

@@ -1,0 +1,37 @@
+# Alertmanager of the local stack: receives the alerts of deploy/prometheus/rules.yml and sends them by e-mail.
+# Locally the SMTP server is Mailpit, so every notification is visible at http://localhost:8025 and nothing leaves
+# the computer. For a real team, replace the receiver (e-mail to the operators, Telegram or Slack webhook) and keep
+# its credentials in secrets, never in this file.
+global:
+  smtp_smarthost: mailpit:1025
+  smtp_from: Exo Retrieval alerts <alerts@exo.local>
+  smtp_require_tls: false        # Mailpit inside the Compose network; a real SMTP server needs TLS
+  resolve_timeout: 5m
+
+route:
+  receiver: operators
+  group_by: [alertname, service]
+  group_wait: 10s                # first notification of a new group after 10 s
+  group_interval: 1m             # changes in a group are sent at most once a minute
+  repeat_interval: 4h            # an alert that is still firing is repeated every 4 hours
+  routes:
+    - matchers: [severity="critical"]
+      receiver: operators-critical
+      group_wait: 0s
+      repeat_interval: 1h
+
+receivers:
+  - name: operators
+    email_configs:
+      - to: operators@exo.local
+        send_resolved: true
+  - name: operators-critical
+    email_configs:
+      - to: operators@exo.local, on-call@exo.local
+        send_resolved: true
+
+inhibit_rules:
+  # While a service is down, its other warnings are noise: send only ServiceDown.
+  - source_matchers: [alertname="ServiceDown"]
+    target_matchers: [severity="warning"]
+    equal: [service]
