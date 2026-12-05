@@ -160,10 +160,11 @@ stack('pull', '--ignore-buildable', '--quiet'); // third-party images are pulled
 const t0 = Date.now();
 const upDb = stack('up', '-d', '--no-build', '--wait', 'db');
 const mig = stack('run', '--rm', 'migrate');
+const load = stack('run', '--rm', 'dbtools', 'bash', 'db/scripts/load-test-data.sh'); // the e2e script needs the test data
 const upAll = stack('up', '-d', '--no-build', '--wait');
 const startSeconds = (Date.now() - t0) / 1000;
-data.startup = { seconds: startSeconds, dbSeconds: upDb.seconds, migrateSeconds: mig.seconds, allSeconds: upAll.seconds };
-record('startup', 'cold start to "all services healthy" (db, migrations, everything else)', fmtSec(startSeconds), upDb.ok && mig.ok && upAll.ok, `db ${fmtSec(upDb.seconds)}, migrate ${fmtSec(mig.seconds)}, rest ${fmtSec(upAll.seconds)}`);
+data.startup = { seconds: startSeconds, dbSeconds: upDb.seconds, testDataSeconds: load.seconds, migrateSeconds: mig.seconds, allSeconds: upAll.seconds };
+record('startup', 'cold start to "all services healthy" (db, migrations, everything else)', fmtSec(startSeconds), upDb.ok && mig.ok && load.ok && upAll.ok, `db ${fmtSec(upDb.seconds)}, migrate ${fmtSec(mig.seconds)}, test data ${fmtSec(load.seconds)}, rest ${fmtSec(upAll.seconds)}`);
 const ps = JSON.parse(`[${stack('ps', '-a', '--format', 'json').out.split('\n').filter(Boolean).join(',')}]`);
 const unhealthy = ps.filter((c) => c.Service !== 'migrate' && c.Service !== 'dbtools' && (c.State !== 'running' || (c.Health && c.Health !== 'healthy')));
 record('startup', 'every running container is healthy', `${ps.filter((c) => c.Health === 'healthy').length} healthy, ${unhealthy.length} not`, unhealthy.length === 0, unhealthy.map((c) => c.Service).join(','));

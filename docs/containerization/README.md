@@ -253,7 +253,7 @@ All numbers come from the file `docs/containerization/evidence/container-metrics
 | Idle memory and CPU per container | `memory` | ⚠️ |
 | Exit codes and time of a graceful stop | `stop` | ⚠️ |
 
-What the measurements mean: *cold start* is measured with the images present and no containers (`up --wait` for the database, migrations, then everything else, in an isolated project); *idle memory* is `docker stats` after 60 s without load (or after the end-to-end run with `--e2e`); a container passes when it stays below 90 % of its limit; a stop passes when every exit code is 0 or 143 (137 means the process had to be killed).
+What the measurements mean: *cold start* is measured with the images present and no containers (`up --wait` for the database, migrations, test data, then everything else, in an isolated project); *idle memory* is `docker stats` after 60 s without load (or after the end-to-end run with `--e2e`); a container passes when it stays below 90 % of its limit; a stop passes when every exit code is 0 or 143 (137 means the process had to be killed).
 
 ## Measure and verify
 

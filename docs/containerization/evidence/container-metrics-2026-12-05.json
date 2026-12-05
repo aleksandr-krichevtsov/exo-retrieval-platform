@@ -1,0 +1,329 @@
+{
+  "date": "2026-12-05",
+  "version": "0.1.0",
+  "host": {
+    "docker": "29.1.3",
+    "compose": "2.40.3-desktop.1",
+    "os": "Docker Desktop / x86_64 / 16 CPU / 7946301440 bytes RAM",
+    "node": "v24.20.0"
+  },
+  "build": {
+    "baselineColdSeconds": 2.6744343,
+    "coldSeconds": 65.588744,
+    "warmSeconds": 3.6251234,
+    "changeSeconds": 4.7850247
+  },
+  "sizes": [
+    {
+      "ref": "exo/node-base:0.1.0",
+      "bytes": 104074863,
+      "layers": 15,
+      "user": "1000:1000",
+      "label": "0.1.0"
+    },
+    {
+      "ref": "exo/identity:0.1.0",
+      "bytes": 104158711,
+      "layers": 21,
+      "user": "1000:1000",
+      "label": "0.1.0"
+    },
+    {
+      "ref": "exo/catalog:0.1.0",
+      "bytes": 104151222,
+      "layers": 21,
+      "user": "1000:1000",
+      "label": "0.1.0"
+    },
+    {
+      "ref": "exo/retrieval:0.1.0",
+      "bytes": 104185322,
+      "layers": 21,
+      "user": "1000:1000",
+      "label": "0.1.0"
+    },
+    {
+      "ref": "exo/registry:0.1.0",
+      "bytes": 104173696,
+      "layers": 21,
+      "user": "1000:1000",
+      "label": "0.1.0"
+    },
+    {
+      "ref": "exo/inference:0.1.0",
+      "bytes": 55982041,
+      "layers": 7,
+      "user": "65534:65534",
+      "label": "0.1.0"
+    },
+    {
+      "ref": "exo/gateway:0.1.0",
+      "bytes": 104148156,
+      "layers": 21,
+      "user": "1000:1000",
+      "label": "0.1.0"
+    },
+    {
+      "ref": "exo/web:0.1.0",
+      "bytes": 21870523,
+      "layers": 12,
+      "user": "101:101",
+      "label": "0.1.0"
+    },
+    {
+      "ref": "exo/migrate:0.1.0",
+      "bytes": 64576089,
+      "layers": 9,
+      "user": "1000:1000",
+      "label": "0.1.0"
+    }
+  ],
+  "baseline": [],
+  "startup": {
+    "seconds": 43.053,
+    "dbSeconds": 6.1265058,
+    "migrateSeconds": 6.972311,
+    "allSeconds": 29.9527684
+  },
+  "memory": [
+    {
+      "name": "web",
+      "usedMiB": 13.48,
+      "limitMiB": 64,
+      "cpu": "0.00%"
+    },
+    {
+      "name": "gateway",
+      "usedMiB": 63.09,
+      "limitMiB": 384,
+      "cpu": "0.53%"
+    },
+    {
+      "name": "registry",
+      "usedMiB": 68.3,
+      "limitMiB": 384,
+      "cpu": "0.95%"
+    },
+    {
+      "name": "retrieval",
+      "usedMiB": 69.6,
+      "limitMiB": 384,
+      "cpu": "0.94%"
+    },
+    {
+      "name": "inference",
+      "usedMiB": 42.63,
+      "limitMiB": 256,
+      "cpu": "0.20%"
+    },
+    {
+      "name": "catalog",
+      "usedMiB": 68.91,
+      "limitMiB": 384,
+      "cpu": "2.48%"
+    },
+    {
+      "name": "redis",
+      "usedMiB": 3.516,
+      "limitMiB": 128,
+      "cpu": "2.30%"
+    },
+    {
+      "name": "rabbitmq",
+      "usedMiB": 130.1,
+      "limitMiB": 768,
+      "cpu": "0.20%"
+    },
+    {
+      "name": "identity",
+      "usedMiB": 74.73,
+      "limitMiB": 512,
+      "cpu": "3.62%"
+    },
+    {
+      "name": "mailpit",
+      "usedMiB": 5.934,
+      "limitMiB": 128,
+      "cpu": "0.00%"
+    },
+    {
+      "name": "db",
+      "usedMiB": 83.27,
+      "limitMiB": 512,
+      "cpu": "0.35%"
+    }
+  ],
+  "audit": [
+    {
+      "service": "catalog",
+      "restart": "no",
+      "memoryMiB": 384,
+      "cpus": 0.5,
+      "user": "1000:1000",
+      "readOnly": true,
+      "privileged": false,
+      "health": "healthy",
+      "capDrop": "[\"ALL\"]"
+    },
+    {
+      "service": "db",
+      "restart": "no",
+      "memoryMiB": 512,
+      "cpus": 1,
+      "user": "image default",
+      "readOnly": false,
+      "privileged": false,
+      "health": "healthy",
+      "capDrop": "null"
+    },
+    {
+      "service": "gateway",
+      "restart": "no",
+      "memoryMiB": 384,
+      "cpus": 0.5,
+      "user": "1000:1000",
+      "readOnly": true,
+      "privileged": false,
+      "health": "healthy",
+      "capDrop": "[\"ALL\"]"
+    },
+    {
+      "service": "identity",
+      "restart": "no",
+      "memoryMiB": 512,
+      "cpus": 0.5,
+      "user": "1000:1000",
+      "readOnly": true,
+      "privileged": false,
+      "health": "healthy",
+      "capDrop": "[\"ALL\"]"
+    },
+    {
+      "service": "inference",
+      "restart": "no",
+      "memoryMiB": 256,
+      "cpus": 0.5,
+      "user": "65534:65534",
+      "readOnly": true,
+      "privileged": false,
+      "health": "healthy",
+      "capDrop": "[\"ALL\"]"
+    },
+    {
+      "service": "mailpit",
+      "restart": "no",
+      "memoryMiB": 128,
+      "cpus": 0.25,
+      "user": "image default",
+      "readOnly": false,
+      "privileged": false,
+      "health": "healthy",
+      "capDrop": "null"
+    },
+    {
+      "service": "rabbitmq",
+      "restart": "no",
+      "memoryMiB": 768,
+      "cpus": 1,
+      "user": "image default",
+      "readOnly": false,
+      "privileged": false,
+      "health": "healthy",
+      "capDrop": "null"
+    },
+    {
+      "service": "redis",
+      "restart": "no",
+      "memoryMiB": 128,
+      "cpus": 0.5,
+      "user": "image default",
+      "readOnly": false,
+      "privileged": false,
+      "health": "healthy",
+      "capDrop": "null"
+    },
+    {
+      "service": "registry",
+      "restart": "no",
+      "memoryMiB": 384,
+      "cpus": 0.5,
+      "user": "1000:1000",
+      "readOnly": true,
+      "privileged": false,
+      "health": "healthy",
+      "capDrop": "[\"ALL\"]"
+    },
+    {
+      "service": "retrieval",
+      "restart": "no",
+      "memoryMiB": 384,
+      "cpus": 0.5,
+      "user": "1000:1000",
+      "readOnly": true,
+      "privileged": false,
+      "health": "healthy",
+      "capDrop": "[\"ALL\"]"
+    },
+    {
+      "service": "web",
+      "restart": "no",
+      "memoryMiB": 64,
+      "cpus": 0.25,
+      "user": "101:101",
+      "readOnly": false,
+      "privileged": false,
+      "health": "healthy",
+      "capDrop": "[\"ALL\"]"
+    }
+  ],
+  "stop": [
+    {
+      "service": "catalog",
+      "exitCode": 143
+    },
+    {
+      "service": "db",
+      "exitCode": 0
+    },
+    {
+      "service": "gateway",
+      "exitCode": 0
+    },
+    {
+      "service": "identity",
+      "exitCode": 143
+    },
+    {
+      "service": "inference",
+      "exitCode": 143
+    },
+    {
+      "service": "mailpit",
+      "exitCode": 0
+    },
+    {
+      "service": "rabbitmq",
+      "exitCode": 137
+    },
+    {
+      "service": "redis",
+      "exitCode": 0
+    },
+    {
+      "service": "registry",
+      "exitCode": 143
+    },
+    {
+      "service": "retrieval",
+      "exitCode": 143
+    },
+    {
+      "service": "web",
+      "exitCode": 0
+    }
+  ],
+  "commit": "6d928a5339de",
+  "dirty": false,
+  "totalIdleMiB": 623.56,
+  "stopSeconds": 4.469
+}
