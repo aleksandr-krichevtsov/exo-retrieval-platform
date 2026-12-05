@@ -1,0 +1,15 @@
+# Static check of .github/workflows/ci.yml — 2026-12-05T07:41:44Z. The workflow has not run on GitHub yet.
+
+$ actionlint .github/workflows/ci.yml   (actionlint 1.7.12, release archive, SHA-256 checked)
+no problems found
+
+# Latest major tag of each action (git ls-remote) and whether every input the workflow uses is declared in that tag's action.yml
+  SonarSource/sonarqube-scan-action@v8          latest major v8  inputs used: -  undeclared: none
+  actions/checkout@v7                           latest major v7  inputs used: fetch-depth  undeclared: none
+  actions/download-artifact@v7                  latest major v8  inputs used: name, path  undeclared: none
+  actions/setup-node@v7                         latest major v7  inputs used: cache, cache-dependency-path, node-version  undeclared: none
+  actions/setup-python@v7                       latest major v7  inputs used: cache, cache-dependency-path, python-version  undeclared: none
+  actions/upload-artifact@v7                    latest major v7  inputs used: if-no-files-found, name, path  undeclared: none
+  docker/build-push-action@v7                   latest major v7  inputs used: build-args, cache-from, cache-to, context, labels, push, tags  undeclared: none
+  docker/login-action@v4                        latest major v4  inputs used: password, registry, username  undeclared: none
+  docker/setup-buildx-action@v4                 latest major v4  inputs used: -  undeclared: none

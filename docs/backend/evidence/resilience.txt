@@ -1,0 +1,13 @@
+# node scripts/resilience.mjs — native stack (scripts of the cloud run kit stop/start the parts), 2026-12-05T07:38:15Z
+PASS  worker down: the job is accepted and stays queued
+PASS  worker back: the job succeeds
+PASS  registry down: the job waits (not succeeded, not failed)
+PASS  registry back: the result is stored and the job succeeds
+PASS  the result is in my results
+PASS  retrieval back: it consumes the waiting answers and the job succeeds
+PASS  broker down: a job is still accepted (outbox)
+PASS  broker down: readiness reports the retrieval service as down
+PASS  broker back: the outbox is published and the job succeeds
+PASS  invalid command goes to the dead-letter queue
+PASS  invalid answer: its job fails with a reason instead of waiting
+Passed: 11   Failed: 0

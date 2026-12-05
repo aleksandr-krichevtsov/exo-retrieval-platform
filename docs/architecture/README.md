@@ -121,13 +121,15 @@ services/
 │   ├── contracts/          JSON Schemas of the messages (used by every producer and consumer)
 │   └── src/                logger (JSON, Loki), tracing (OpenTelemetry), metrics (Prometheus), HTTP client
 │                           (timeout, retries, circuit breaker, bulkhead), messaging (RabbitMQ topology, publish,
-│                           consume, retries, dead letters), outbox relay and inbox, errors, auth, health, bootstrap
-├── gateway/                API gateway (Express): routing, JWT check, rate limit, correlation ID
+│                           consume, retries, dead letters), outbox relay and inbox, Redis cache, errors, auth,
+│                           health, bootstrap; testing/ (support of the integration tests)
+├── gateway/                API gateway (Express): app.ts (routing, JWT check, rate limit, correlation ID), main.ts
 ├── identity/ catalog/      NestJS services: controller → service → repository (TypeORM / SQL)
 ├── retrieval/              + messaging.ts (consumers, outbox relay), messages.ts (message builders)
 ├── registry/               + messaging.ts (stores ResultProduced, announces ResultStored / ResultRejected)
-└── inference/              Python worker: worker.py (RabbitMQ), messages.py (contract, answers), server.py (model stub, health, metrics)
-deploy/                     RabbitMQ plugins, Prometheus scrape config and alert rules, Grafana data sources and dashboard
+└── inference/              Python, FastAPI: api.py (HTTP) → service.py → model_backend.py (ModelBackend, stub);
+                            worker.py (RabbitMQ consumer thread), messages.py (contract, answers), observability.py, main.py
+deploy/                     RabbitMQ plugins, Prometheus scrape config and alert rules, Alertmanager routing, Grafana data sources and dashboard
 db/migrations/0010_messaging.sql   outbox and inbox tables of retrieval and registry
 docs/architecture/asyncapi.yaml    message contracts (AsyncAPI 3.0)
 scripts/e2e.sh, scripts/resilience.mjs   end-to-end and failure checks
@@ -142,7 +144,7 @@ scripts/e2e.sh, scripts/resilience.mjs   end-to-end and failure checks
 | `catalog` | 3000 | `GET /datasets`, `GET /parameters`, `GET /model-versions`, `GET /model-versions/{id}` | used by retrieval and registry; metrics 9464 | schema `catalog`, role `catalog_app` |
 | `retrieval` | 3000 | `GET /grid`, `POST /spectra`, `GET /spectra`, `POST /jobs`, `GET /jobs/{id}`, `GET /jobs/{id}/spectrum`, `GET /batches`, `POST /batches`, `GET /batches/{id}` | publishes `InferenceRequested`, `ResultProduced`; consumes `retrieval.inference-events`, `retrieval.registry-events`; metrics 9464 | schema `retrieval` (incl. outbox, inbox), role `retrieval_app` |
 | `registry` | 3000 | `GET /results`, `GET /results/{id}`, `POST /results/{id}/share`, `GET /registry/results`, `POST /exports`, `GET /public/results/{publicId}` | consumes `registry.result-events`, publishes `ResultStored` / `ResultRejected`; `POST /internal/results` (kept for tools; the platform uses the event), `GET /internal/results/by-job/{jobId}/visibility`; metrics 9464 | schema `registry` (incl. outbox, inbox), role `registry_app` |
-| `inference` (worker, model stub) | 8000 | not exposed | consumes `inference.requests`, publishes `inference.*` events; `/health/*`, `/metrics`, `POST /infer` for manual checks | none |
+| `inference` (FastAPI + worker; model still a stub) | 8000 | not exposed | consumes `inference.requests`, publishes `inference.*` events; `/health/*`, `/metrics`, `GET /model`, `POST /infer` for direct checks ([docs/backend](../backend/README.md#inference-service-fastapi)) | none |
 
 `services/common` contains only infrastructure code; it has no business logic.
 
@@ -233,7 +235,7 @@ Single entry point for clients (`gateway`, Express + http-proxy-middleware):
 | Logs | One JSON line per event (time, level, service, correlation ID, trace ID, span ID); request logs with route, status and duration; errors with stack trace. Written to stdout and pushed to **Loki** in batches (`LOKI_URL`) | Grafana → Explore → Loki, e.g. `{app="exo-retrieval"} \|= "<correlation-id>"`; a trace ID in a log line links to Jaeger |
 | Traces | OpenTelemetry SDK in every Node service (HTTP, Express, PostgreSQL, outgoing HTTP) and in the Python worker; spans of message handling continue the trace of the request that wrote the message (`traceparent` in the AMQP headers, captured in the outbox) | Jaeger http://localhost:16686 — one trace per retrieval across gateway, retrieval, catalog, inference and registry |
 | Metrics | Prometheus client in every service on port 9464 (worker: 8000/metrics; RabbitMQ: 15692 per queue): HTTP duration by route and status, messages published / consumed by outcome, outbox pending, dependency calls by outcome, jobs queued and finished by status, results stored / rejected, inference runs and duration, rate-limited requests, process metrics | Prometheus http://localhost:9090; Grafana dashboard "Exo Retrieval — overview" http://localhost:3000 |
-| Alerts | Six rules in `deploy/prometheus/rules.yml`: a target down, messages dead-lettered in the last 10 min, a dead-letter queue not empty, outbox not draining for 5 min, more than 10 % of jobs failed, 5xx answers per service | Prometheus → Alerts (no notification channel in the local stack) |
+| Alerts | Six rules in `deploy/prometheus/rules.yml`: a target down, messages dead-lettered in the last 10 min, a dead-letter queue not empty, outbox not draining for 5 min, more than 10 % of jobs failed, 5xx answers per service; sent by **Alertmanager** as e-mails (since 5 December; [docs/backend](../backend/README.md#alerts)) | Prometheus → Alerts; Alertmanager http://localhost:9093; the e-mails in Mailpit http://localhost:8025 |
 
 Checked in the build environment with the services run natively (no Docker there; RabbitMQ 3.12.1 from the Ubuntu
 package, while Compose uses the `rabbitmq:3.13.7-management` image). On 30 November one end-to-end run produced a
@@ -249,17 +251,18 @@ configuration is the documented default plus the provisioning in `deploy/`.
 ![Deployment](deployment.png)
 
 Docker Compose runs the database, a one-off migration job, the five services, the inference worker, the gateway, the
-web interface (nginx), Mailpit (local mail catcher), RabbitMQ, Jaeger, Prometheus, Loki and Grafana. Published on
+web interface (nginx), Mailpit (local mail catcher), RabbitMQ, Redis (cache), Jaeger, Prometheus, Alertmanager, Loki and Grafana. Published on
 the host, only on `127.0.0.1`: the gateway, the web interface, the Mailpit inbox, the database port for local tools,
-and the UIs of RabbitMQ, Jaeger, Prometheus and Grafana. Secrets come from `.env`, which is not in Git. How to run:
+and the UIs of RabbitMQ, Jaeger, Prometheus, Alertmanager and Grafana. Secrets come from `.env`, which is not in Git. How to run:
 see the root README.
 
 ### Tests
 
 | Kind | What | How to run |
 |---|---|---|
-| Unit (Node) | 46 tests: CSV validation (9), identity sign-in, password reset and registration rules (6), retrieval message handlers — failure, stored result, invalid message, stale jobs (6), catalog filters and mapping (4), messaging topology, contracts, bulkhead and delivery handling with a fake channel — ack, retry, dead letter, invalid message, closed channel (7), export formats (3), registry message handling — store once, reject, retry (3), rate limiter (3), circuit breaker and correlation ID (2), plus the message contract tests below (3) | `cd services && npm ci && npm test` |
-| Unit (Python) | 17 tests: model stub (4), worker messages and every rule of the command schema (6), delivery rules of the worker with a fake channel — answer, Started before the model runs, invalid command, wrong value types, NaN from the model, retries then failure, unexpected error (7) | `cd services/inference && pip install -r requirements.txt && python -m unittest` |
+| Unit (Node) | 101 tests in 21 files (5 December): CSV validation, identity rules and DTOs, retrieval business rules over an in-memory repository (uploads, ownership, model checks, idempotent jobs, Retry, batches, worker answers), message handlers, registry rules (visibility, sharing, public page, export terms), catalog, gateway (routing, auth, internal paths, rate limit, failures), errors, guard, health, logger, metrics, cache, outbox relay, messaging, HTTP client, export formats | `cd services && npm test`; coverage: `npm run coverage` |
+| Integration (Node) | 16 tests in 4 files: the real Nest application of identity, catalog, registry and retrieval (with the services it calls) in the test process against PostgreSQL, RabbitMQ and Redis | `cd services && npm run coverage:all` (environment: `scripts/check-all.sh`) |
+| Unit (Python) | 55 tests: HTTP API (FastAPI test client), model backend and its output rules, business layer, logs and Loki push, entry point, worker messages and every rule of the command schema, delivery rules of the worker with a fake channel | `cd services/inference && pip install -r requirements.txt -r requirements-dev.txt && python -m unittest` |
 | Contract between services | Messages built by retrieval, registry and the Python worker validated against the JSON Schemas (`services/retrieval/src/messages.test.ts`); AsyncAPI document validated and compared with the code; public HTTP API: 103 checks against `docs/api/reference/openapi.yaml` | `npm test` (services); `cd docs/api/tools && npm ci && npm run asyncapi && npm run contract` |
 | End-to-end | 28 checks through the gateway: sign-up and sign-in, token and role checks, internal route blocked, upload with validation errors, duplicate upload, job with an uncalibrated model refused, job run through RabbitMQ and result, sharing, curator search, export | `bash scripts/e2e.sh http://localhost:8080` |
 | Resilience | 11 checks: worker, registry, retrieval and RabbitMQ stopped in turn — the job is kept and finishes when the part is back; readiness reports the broker; an invalid command lands in the dead-letter queue; an invalid answer fails its job with a reason | `node scripts/resilience.mjs` (needs `RABBITMQ_PASSWORD` from `.env`) |
@@ -293,6 +296,7 @@ Listed so that the state of the repository matches this document (Stage 2 was su
 | `provenance.agentUserId` is optional in the description of a result | Public results leave it out; the contract test found that the description required it |
 | SMTP timeouts in identity: 5 s to connect, 5 s for the greeting, 10 s idle (30.11) | Without them a mail server that does not answer could hold the reset request for up to 2 minutes (connect), 30 s (greeting) or 10 minutes (stalled connection); checked with a server that accepts the connection and never answers: 503 after 5 s |
 | **30 November – 4 December (Stage 2 feedback: "only synchronous REST", "minimal logging", "no tests for some services"):** jobs and results move through RabbitMQ with transactional outbox, inbox, retry and dead-letter queues (migration `0010`); the inference service became a worker consuming `InferenceRequested`; the registry stores results from `ResultProduced`; OpenTelemetry tracing to Jaeger, logs to Loki, Prometheus metrics and alert rules, Grafana dashboard; bulkheads in the HTTP client; readiness includes the broker; unit tests for identity, catalog, registry messaging and the worker; message contract tests; AsyncAPI description; `scripts/resilience.mjs`. After an internal review (4 December): reconnect of broken channels, publish confirmations with a timeout, a message whose handling breaks is never lost or crashes a service, invalid messages fail their job, a timeout for jobs left running, one result per job under concurrent messages, five deliveries instead of three, alerts on non-empty dead-letter queues and 5xx per service, a healthcheck for the worker, unit tests of the message handlers | Asynchronous work that survives restarts, centralised logs and traces, tests for every service |
+| **5 December (criterion Back-end, [docs/backend](../backend/README.md)):** inference service on FastAPI + uvicorn with a `ModelBackend` interface (was Python `http.server`); Redis cache in catalog, retrieval and registry (replaces the in-process cache of model versions); Alertmanager; data access of retrieval and identity moved into repository classes, TypeORM entities added in catalog (`ParameterEntity`) and registry (`ResultEntity`); gateway split into `app.ts` and `main.ts`; NestJS 11, TypeORM 1.1, multer 2, nodemailer 10, node-pg-migrate 9 | Back-end rubric: no `http.server`, caching, alerting, layers; 18 + 4 dependency advisories fixed (npm audit 0) |
 
 ## Requirements Checklist
 
@@ -327,11 +331,11 @@ Microservices rubric (diploma knowledge base). Legend: ✅ done · ⚠️ partly
 
 | Limitation | Impact | Potential solution |
 |---|---|---|
-| The model is a stub (deterministic placeholders, `softwareVersion` `stub-…`) | Results are not science yet | The trained surrogate replaces `server.py`'s `infer()` (Machine Learning criterion); the messages stay the same |
+| The model is a stub (deterministic placeholders, `softwareVersion` `stub-…`) | Results are not science yet | The trained surrogate is added as a `ModelBackend` (`services/inference/model_backend.py`, Machine Learning criterion); the API and the messages stay the same |
 | One RabbitMQ node, no high availability | When the broker is down, jobs wait (they are not lost: outbox) | A RabbitMQ cluster with quorum queues, or a managed RabbitMQ in the cloud |
 | Rate limiting only at the gateway | A misbehaving internal caller is limited only by the bulkheads | Per-caller limits in the services |
 | Dead-letter queues are inspected by hand (RabbitMQ UI) | An operator must decide what to do with a dead letter | A small tool to re-publish or discard dead letters |
-| Grafana, Loki and Jaeger were not run in the build environment (no Docker there) | Their configuration is checked only by running Compose | Checked on the author's computer with `docker compose up` |
+| Grafana, Loki, Jaeger and the Redis and Alertmanager containers were not run in the build environment (no Docker there; Redis 7.0 and the Alertmanager 0.28.1 binary were run natively instead) | Their configuration is checked only by running Compose | Checked on the author's computer with `docker compose up` |
 | One RabbitMQ user (`exo`, administrator) for every service | A compromised service could read or change any queue | One user per service with permissions limited to its own queues and exchanges |
 | Outbox and inbox rows are kept for ever | The tables grow by a few rows per job | A daily job deleting published outbox rows and inbox rows older than 30 days |
 | Base images use floating tags (`node:22-slim`, `python:3.12-slim`, `postgres:16`) | A rebuild can pick up a newer patch release | Pin image digests and update them on purpose (Containerization criterion) |

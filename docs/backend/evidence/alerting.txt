@@ -1,0 +1,37 @@
+# Alerting check — 2026-12-05T07:39:57Z. Alertmanager 0.28.1 (release archive, SHA-256 checked against sha256sums.txt of the release), Prometheus 2.45 (Ubuntu package) with deploy/prometheus/rules.yml; SMTP: test receiver on 127.0.0.1:1025 instead of Mailpit.
+
+$ amtool check-config deploy/alertmanager/alertmanager.yml
+Checking 'deploy/alertmanager/alertmanager.yml'  SUCCESS
+Found:
+ - global config
+ - route
+ - 1 inhibit rules
+ - 2 receivers
+ - 0 templates
+
+
+$ promtool check rules deploy/prometheus/rules.yml
+Checking deploy/prometheus/rules.yml
+  SUCCESS: 6 rules found
+
+
+# Prometheus targets (up), with the service label
+  rabbitmq rabbitmq 1
+  inference inference 1
+  services identity 1
+  services catalog 1
+  services retrieval 1
+  services registry 1
+  services gateway 1
+
+# catalog stopped at 07:39:57Z; after 100 s:
+# Alertmanager: active alerts (name, service, state)
+  DeadLetterQueueNotEmpty rabbitmq warning active
+  DeadLetterQueueNotEmpty rabbitmq warning active
+  ServiceDown catalog critical active
+
+# e-mails received by the test SMTP receiver (headers)
+Subject: [FIRING:2] DeadLetterQueueNotEmpty rabbitmq (127.0.0.1:15692 rabbitmq warning /)
+To: operators@exo.local
+Subject: [FIRING:1] ServiceDown catalog (127.0.0.1:9462 services critical)
+To: operators@exo.local, on-call@exo.local

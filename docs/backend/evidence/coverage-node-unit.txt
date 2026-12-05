@@ -1,0 +1,52 @@
+Node services coverage (unit tests: 21 files)
+file                                        lines branches functions
+catalog/src/app.module.ts                     0.0    100.0     100.0  (not loaded by any test)
+catalog/src/catalog.controller.ts           100.0    100.0     100.0
+catalog/src/catalog.repository.ts           100.0    100.0     100.0
+catalog/src/catalog.service.ts              100.0    100.0     100.0
+catalog/src/dto.ts                           41.7     50.0      33.3
+catalog/src/entities.ts                      54.5     50.0       0.0
+common/src/auth.ts                           72.1     90.0      90.0
+common/src/bootstrap.ts                      24.3     66.7      20.0
+common/src/cache.ts                          78.5    100.0      83.3
+common/src/context.ts                        54.2     87.5     100.0
+common/src/errors.ts                        100.0     61.5     100.0
+common/src/health.ts                        100.0    100.0     100.0
+common/src/http-client.ts                    66.2    100.0      78.9
+common/src/index.ts                         100.0    100.0     100.0
+common/src/logger.ts                         53.3     60.7      88.9
+common/src/messaging.ts                      55.5     68.9      59.3
+common/src/metrics.ts                        46.3     76.9      85.7
+common/src/middleware.ts                     81.8     85.7     100.0
+common/src/outbox.ts                         89.4     90.0      91.7
+common/src/vocabulary.ts                    100.0    100.0     100.0
+gateway/src/app.ts                           74.6     95.2     100.0
+gateway/src/rate-limiter.ts                 100.0    100.0     100.0
+identity/src/app.module.ts                    0.0    100.0     100.0  (not loaded by any test)
+identity/src/dto.ts                          80.0     62.5      57.1
+identity/src/entities.ts                     47.8     33.3       0.0
+identity/src/identity.controller.ts         100.0    100.0     100.0
+identity/src/identity.repository.ts          81.7    100.0      66.7
+identity/src/identity.service.ts             62.5     95.7      61.5
+identity/src/mailer.ts                      100.0    100.0     100.0
+registry/src/app.module.ts                    0.0    100.0     100.0  (not loaded by any test)
+registry/src/clients.ts                      70.6     50.0       0.0
+registry/src/dto.ts                          76.0     72.0      73.9
+registry/src/entities.ts                     30.0     50.0       0.0
+registry/src/export-format.ts                92.7     80.0     100.0
+registry/src/messaging.ts                    81.8     78.9      75.0
+registry/src/registry.controller.ts         100.0    100.0     100.0
+registry/src/registry.repository.ts          12.2     50.0       0.0
+registry/src/registry.service.ts            100.0    100.0     100.0
+retrieval/src/app.module.ts                   0.0    100.0     100.0  (not loaded by any test)
+retrieval/src/clients.ts                    100.0    100.0     100.0
+retrieval/src/dto.ts                         50.8     30.0      22.2
+retrieval/src/entities.ts                    47.4     50.0       0.0
+retrieval/src/messages.ts                    79.1    100.0     100.0
+retrieval/src/messaging.tokens.ts           100.0    100.0     100.0
+retrieval/src/messaging.ts                   98.5    100.0      80.0
+retrieval/src/retrieval.controller.ts       100.0    100.0     100.0
+retrieval/src/retrieval.repository.ts        54.7    100.0      33.3
+retrieval/src/retrieval.service.ts           99.3     93.9     100.0
+retrieval/src/spectrum-csv.ts               100.0    100.0     100.0
+ALL                                          72.5     88.2      78.5

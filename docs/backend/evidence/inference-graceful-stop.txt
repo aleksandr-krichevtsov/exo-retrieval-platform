@@ -1,0 +1,6 @@
+# Graceful stop of the inference service: kill -TERM <pid of python main.py>, then the last log lines — 2026-12-05T07:39:35Z
+process exited after 0.2 s
+{"time": "2026-12-05T07:39:35.369Z", "level": "info", "service": "inference", "message": "Waiting for application shutdown.", "logger": "uvicorn.error"}
+{"time": "2026-12-05T07:39:35.372Z", "level": "info", "service": "inference", "message": "worker stopped"}
+{"time": "2026-12-05T07:39:35.372Z", "level": "info", "service": "inference", "message": "Application shutdown complete.", "logger": "uvicorn.error"}
+{"time": "2026-12-05T07:39:35.372Z", "level": "info", "service": "inference", "message": "Finished server process [5104]", "logger": "uvicorn.error"}

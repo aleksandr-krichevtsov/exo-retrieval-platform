@@ -1,0 +1,17 @@
+# Redis stopped (redis-cli shutdown nosave), then: bash scripts/e2e.sh http://localhost:8080 — 2026-12-05T07:39:09Z
+PASS  export the new shared result as CSV
+PASS  CSV contains the result
+Passed: 28   Failed: 0
+
+# cache counters of the catalog after that run (since the service started, so they include the resilience run before; "error" = Redis unavailable, the database answered)
+exo_cache_requests_total{area="model-versions",outcome="miss"} 1
+exo_cache_requests_total{area="model-version",outcome="miss"} 1
+exo_cache_requests_total{area="model-version",outcome="hit"} 5
+exo_cache_requests_total{area="model-versions",outcome="error"} 1
+exo_cache_requests_total{area="model-version",outcome="error"} 4
+
+# Redis started again; after 12 s two reads of GET /api/catalog/parameters
+200
+200
+exo_cache_requests_total{area="parameters",outcome="miss"} 1
+exo_cache_requests_total{area="parameters",outcome="hit"} 1

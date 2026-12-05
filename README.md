@@ -26,8 +26,9 @@ Work in progress. This table is kept up to date.
 | Part | State |
 |---|---|
 | Database: schemas, migrations, roles, test data, checks | Done, see [db/README.md](db/README.md) |
-| Services: gateway, identity, catalog, retrieval, registry, inference worker | Working: REST between services, work through RabbitMQ (outbox, retries, dead letters), tracing, central logs, metrics and alert rules; unit tests for every service; see [docs/architecture](docs/architecture/README.md) |
-| Inference model | Stub with the final interface; the surrogate model is not trained yet |
+| Services: gateway, identity, catalog, retrieval, registry, inference | Working: REST between services, work through RabbitMQ (outbox, retries, dead letters), Redis cache, tracing, central logs, metrics, alerts by e-mail (Alertmanager); unit and integration tests with coverage gates; CI workflow; see [docs/architecture](docs/architecture/README.md) and [docs/backend](docs/backend/README.md) |
+| Inference model | Stub behind the `ModelBackend` interface of the FastAPI inference service; the surrogate model is not trained yet |
+| Production deployment (cloud, public URL) | Planned (criterion Cloud) |
 | Evaluation service (calibration reports) | Planned |
 | UX design specification | Done, see [docs/ux](docs/ux/ux-specification.pdf) |
 | Web interface | Working: sign-in and password reset, retrieval of one spectrum and batches, results, registry with export, reports, models and data, public result page; see [docs/frontend](docs/frontend/README.md) |
@@ -41,13 +42,13 @@ Work in progress. This table is kept up to date.
 - **catalog**: datasets with licences and fixed splits; models and model versions.
 - **retrieval**: spectrum upload and validation; retrieval jobs and batches.
 - **registry**: results with provenance; search, sharing, export.
-- **inference** (Python worker): takes work from RabbitMQ and runs the model; at present a stub that returns marked
+- **inference** (Python, FastAPI): takes work from RabbitMQ and runs the model; at present a stub that returns marked
   placeholders.
 
 Each service owns one PostgreSQL schema and logs in with its own database role. Questions that need an answer at once
 go over REST; the work of a retrieval moves as messages through RabbitMQ.
-Stack: Node.js and TypeScript (NestJS) for the services, Python for the model, PostgreSQL 16, RabbitMQ,
-OpenTelemetry with Jaeger, Prometheus, Loki and Grafana, Docker Compose.
+Stack: Node.js and TypeScript (NestJS) for the services, Python (FastAPI) for the model, PostgreSQL 16, RabbitMQ,
+Redis, OpenTelemetry with Jaeger, Prometheus with Alertmanager, Loki and Grafana, Docker Compose, GitHub Actions.
 Web interface: React, TypeScript, Vite, served by nginx.
 
 ## Repository layout
@@ -55,13 +56,16 @@ Web interface: React, TypeScript, Vite, served by nginx.
 ```
 db/                  database: bootstrap, migrations, test data, checks, documentation
 services/            gateway, identity, catalog, retrieval, registry, inference worker, shared infrastructure code
-deploy/              configuration of RabbitMQ, Prometheus (alert rules) and Grafana (data sources, dashboard)
+deploy/              configuration of RabbitMQ, Prometheus (alert rules), Alertmanager and Grafana (data sources, dashboard)
 web/                 web interface (React single-page application)
 docs/architecture/   architecture, decomposition, communication, deployment, test state
+docs/backend/        Back-end criterion: claimed → where → how to check, cache, alerts, CI, test results
 docs/api/            API documentation: reference (OpenAPI), guides, examples, schemas, tools
 docs/ux/             UX design specification and design tokens
 docs/frontend/       web interface: architecture, user flows, stack, tests
 docs/adaptive/       Adaptive UI: specification (PDF), breakpoints, screenshots, checks
+scripts/check-all.sh every back-end check from fresh test data (summary table); start-services.sh / stop-services.sh
+.github/workflows/   CI: lint, tests with coverage gates, audits, integration and end-to-end tests, images to GHCR
 scripts/e2e.sh       end-to-end check through the gateway
 scripts/resilience.mjs  failure check: worker, registry, retrieval and RabbitMQ stopped in turn; invalid messages
 docker-compose.yml   local stack
@@ -93,8 +97,8 @@ The API is available at `http://localhost:8080/api/<service>/...`; each service'
 
 Operations (all on `127.0.0.1`): Grafana `http://localhost:3000` (user `admin`, password `GRAFANA_ADMIN_PASSWORD`;
 dashboard "Exo Retrieval — overview", logs in Explore → Loki), Jaeger `http://localhost:16686` (traces), Prometheus
-`http://localhost:9090` (metrics, alert rules), RabbitMQ `http://localhost:15672` (user `exo`, password
-`RABBITMQ_PASSWORD`; queues and dead-letter queues). Failure check:
+`http://localhost:9090` (metrics, alert rules), Alertmanager `http://localhost:9093` (alert e-mails arrive in Mailpit),
+RabbitMQ `http://localhost:15672` (user `exo`, password `RABBITMQ_PASSWORD`; queues and dead-letter queues). Failure check:
 `RABBITMQ_PASSWORD=<from .env> node scripts/resilience.mjs` (expected: `Passed: 11   Failed: 0`).
 
 ## Data and secrets
@@ -104,7 +108,8 @@ dashboard "Exo Retrieval — overview", logs in Explore → Loki), Jaeger `http:
   competition rules) stay with their publishers and are never redistributed here.
 - No real passwords, keys or tokens are stored in this repository. The passwords in it belong to invented accounts
   that exist only in a local sandbox (the test users, the end-to-end test account, example accounts of the API
-  documentation) or are deliberately wrong ones used in tests.
+  documentation), are deliberately wrong ones used in tests, or are throwaway values for the temporary containers of
+  the CI workflow.
 - The test data in `db/test-data` are invented and are not scientific results.
 
 ## Licence
