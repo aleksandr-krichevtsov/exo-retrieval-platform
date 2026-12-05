@@ -1,0 +1,481 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Exo Retrieval \u2014 inference service (internal)",
+    "description": "Runs the atmospheric-retrieval model. Internal: the platform sends its jobs through RabbitMQ (docs/architecture/asyncapi.yaml); this API is for health checks, metrics and direct checks. No authentication: the service is reachable only inside the Compose network (not routed by the gateway, no published port).",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    },
+    "version": "1.1.0"
+  },
+  "servers": [
+    {
+      "url": "http://inference:8000",
+      "description": "Inside the Compose network only"
+    }
+  ],
+  "paths": {
+    "/health/live": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Live",
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Ready",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/model": {
+      "get": {
+        "tags": [
+          "model"
+        ],
+        "summary": "Model",
+        "operationId": "model_model_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/infer": {
+      "post": {
+        "tags": [
+          "model"
+        ],
+        "summary": "Infer",
+        "operationId": "infer_infer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InferRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InferResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body over 1 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The model failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The model is loading",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorBody": {
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "title": "Statuscode"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "correlationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlationid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statusCode",
+          "error",
+          "message"
+        ],
+        "title": "ErrorBody"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "messageBroker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messagebroker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "HealthOut"
+      },
+      "InferRequest": {
+        "properties": {
+          "parameters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Parameters",
+            "description": "Parameter codes to estimate, in this order"
+          },
+          "spectrum": {
+            "items": {
+              "$ref": "#/components/schemas/SpectrumPointIn"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "minItems": 1,
+            "title": "Spectrum"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "parameters",
+          "spectrum"
+        ],
+        "title": "InferRequest",
+        "example": {
+          "parameters": [
+            "temperature",
+            "log_h2o"
+          ],
+          "spectrum": [
+            {
+              "depth": 0.0145,
+              "depth_err": 4e-05,
+              "wavelength_um": 1.0
+            },
+            {
+              "depth": 0.0146,
+              "depth_err": 4e-05,
+              "wavelength_um": 1.9
+            }
+          ]
+        }
+      },
+      "InferResponse": {
+        "properties": {
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterOut"
+            },
+            "type": "array",
+            "title": "Parameters"
+          },
+          "oodScore": {
+            "type": "number",
+            "title": "Oodscore",
+            "description": "Out-of-distribution score of the input; above oodThreshold the result is unreliable"
+          },
+          "oodThreshold": {
+            "type": "number",
+            "title": "Oodthreshold"
+          },
+          "softwareVersion": {
+            "type": "string",
+            "title": "Softwareversion",
+            "description": "Model version; 'stub-\u2026' means placeholder values, not a retrieval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parameters",
+          "oodScore",
+          "oodThreshold",
+          "softwareVersion"
+        ],
+        "title": "InferResponse"
+      },
+      "ModelOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "softwareVersion": {
+            "type": "string",
+            "title": "Softwareversion"
+          },
+          "stub": {
+            "type": "boolean",
+            "title": "Stub",
+            "description": "True while the placeholder model is loaded: its numbers are not a retrieval"
+          },
+          "parameters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Parameters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "softwareVersion",
+          "stub",
+          "parameters"
+        ],
+        "title": "ModelOut"
+      },
+      "ParameterOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "median": {
+            "type": "number",
+            "title": "Median"
+          },
+          "ci68": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Ci68",
+            "description": "[lower, upper] of the 68 % credible interval"
+          },
+          "ci95": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Ci95",
+            "description": "[lower, upper] of the 95 % credible interval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "median",
+          "ci68",
+          "ci95"
+        ],
+        "title": "ParameterOut"
+      },
+      "SpectrumPointIn": {
+        "properties": {
+          "wavelength_um": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Wavelength Um",
+            "description": "Wavelength of the bin centre, micrometres"
+          },
+          "depth": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Depth",
+            "description": "Transit depth (Rp/Rs)^2"
+          },
+          "depth_err": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Depth Err",
+            "description": "1-sigma uncertainty of the depth"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "wavelength_um",
+          "depth",
+          "depth_err"
+        ],
+        "title": "SpectrumPointIn"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "security": []
+}

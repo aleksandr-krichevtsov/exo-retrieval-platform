@@ -1,5 +1,6 @@
 """Unit tests of the worker's delivery rules with a fake channel: python -m unittest (needs requirements.txt)."""
 import json
+import time
 import unittest
 import uuid
 from types import SimpleNamespace
@@ -105,6 +106,41 @@ class DeliveryRules(unittest.TestCase):
         self.w.on_message(self.ch, method, props, raw)
         self.assertEqual(self.types(), ["InferenceFailed", "InferenceRequested"])
         self.assertEqual(self.ch.acked, [7])
+
+
+@unittest.skipIf(worker is None, "worker dependencies not installed")
+class Lifecycle(unittest.TestCase):
+    def test_the_worker_uses_the_run_it_was_given(self):
+        ch = FakeChannel()
+        calls = []
+        w = worker.Worker("amqp://unused", run=lambda body: calls.append(body) or {
+            "parameters": [{"code": "temperature", "median": 1.0, "ci68": [0.5, 1.5], "ci95": [0.0, 2.0]}],
+            "oodScore": 0.1, "oodThreshold": 3.0, "softwareVersion": "test-1"})
+        w.ch = ch
+        request = {"jobId": str(uuid.uuid4()), "modelVersionId": str(uuid.uuid4()), "parameters": ["temperature"], "spectrum": SPECTRUM}
+        method, props, raw = delivery(request)
+        w.on_message(ch, method, props, raw)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(ch.published[1][2]["softwareVersion"], "test-1")
+
+    def test_a_malformed_url_is_logged_and_retried_not_fatal(self):
+        w = worker.Worker("not-a-url://")
+        with self.assertLogs("exo", level="ERROR") as logs:
+            w.start()
+            time.sleep(0.3)
+        self.assertTrue(w._thread.is_alive(), "the consumer thread keeps trying")
+        self.assertIn("message consumer failed", "\n".join(logs.output))
+        w.stop(timeout=5)
+        self.assertFalse(w._thread.is_alive())
+
+    def test_start_and_stop_without_a_broker(self):
+        w = worker.Worker("amqp://guest:guest@127.0.0.1:1/")  # nothing listens on port 1
+        w.start()
+        time.sleep(0.3)
+        self.assertFalse(w.connected)
+        w.stop(timeout=5)
+        self.assertFalse(w._thread.is_alive())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3,7 +3,10 @@ import unittest
 import uuid
 
 from messages import answers_for, attempt_of, failed_answer, validate_request
-from server import OOD_THRESHOLD, infer
+from messages import stub_run as infer
+from model_backend import StubBackend
+
+OOD_THRESHOLD = StubBackend.OOD_THRESHOLD
 
 SPECTRUM = [{"wavelength_um": w, "depth": 0.0145, "depth_err": 4e-5} for w in (1.0, 1.9, 2.8)]
 REQUEST = {"jobId": str(uuid.uuid4()), "modelVersionId": str(uuid.uuid4()), "parameters": ["temperature", "log_h2o"], "spectrum": SPECTRUM}

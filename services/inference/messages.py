@@ -11,7 +11,15 @@ import sys
 import uuid
 from datetime import datetime, timezone
 
-from server import infer
+from model_backend import StubBackend, run_backend
+
+_STUB = StubBackend()
+
+
+def stub_run(body):
+    """The placeholder model, for the examples of the contract test and the unit tests. The worker passes the run of
+    the backend that is actually loaded (service.InferenceService.infer)."""
+    return run_backend(_STUB, body)
 
 QUEUE = "inference.requests"
 ANSWER_NAMESPACE = uuid.UUID("6f1b8f3e-2f1d-4c55-9d0a-6a1c2e7b9a10")  # fixed: answer IDs are reproducible
@@ -80,14 +88,14 @@ def started_answer(body, message_id, started_at):
     return ("InferenceStarted", {"jobId": body["jobId"], "startedAt": started_at}, _answer_id(message_id, "started"))
 
 
-def completed_answer(body, message_id, started_at, run=infer):
+def completed_answer(body, message_id, started_at, run=stub_run):
     """Runs the model and returns InferenceCompleted: (message type, body, message ID)."""
     result = run({"parameters": body["parameters"], "spectrum": body["spectrum"]})
     return ("InferenceCompleted", {"jobId": body["jobId"], "startedAt": started_at, "finishedAt": now_iso(), **result},
             _answer_id(message_id, "completed"))
 
 
-def answers_for(body, message_id, started_at, run=infer):
+def answers_for(body, message_id, started_at, run=stub_run):
     """Both events that answer one valid command, in order. Pure: used by the tests and the contract test
     (services/retrieval/src/messages.test.ts)."""
     return [started_answer(body, message_id, started_at), completed_answer(body, message_id, started_at, run)]

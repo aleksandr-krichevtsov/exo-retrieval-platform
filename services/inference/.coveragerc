@@ -1,0 +1,10 @@
+# Coverage of the inference service: python -m coverage run -m unittest && python -m coverage report
+[run]
+branch = True
+source = .
+relative_files = True
+omit = test_*.py
+[report]
+fail_under = 80
+show_missing = True
+skip_covered = False
