@@ -130,6 +130,8 @@ services:
     image: rabbitmq:3.13.7-management@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69
     restart: unless-stopped
     logging: *logging
+    stop_grace_period: 30s
+    init: true
     hostname: rabbitmq           # the node name, and so the stored data, stay the same across restarts
     environment:
       RABBITMQ_DEFAULT_USER: exo
