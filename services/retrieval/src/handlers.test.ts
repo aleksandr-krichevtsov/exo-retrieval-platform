@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import 'reflect-metadata';
+import { Cache } from '@exo/common';
 import { JobStatus } from './entities';
+import { RetrievalRepository } from './retrieval.repository';
 import { JOB_TIMEOUT_MINUTES, RetrievalService } from './retrieval.service';
 
 /*
@@ -40,7 +42,7 @@ function setup(status: Status) {
     throw new Error(`unexpected SQL in the test: ${q}`);
   };
   const db = { query, transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({ query }) };
-  const service = new RetrievalService(db as never, {} as never, {} as never, { wake: () => undefined });
+  const service = new RetrievalService(new RetrievalRepository(db as never, {} as never), {} as never, new Cache('retrieval', null), { wake: () => undefined });
   return { service, jobs, sql };
 }
 
@@ -87,7 +89,7 @@ test('a finished job is not failed by a late failure message', async () => {
 test('stale running jobs fail after the timeout; queued jobs are not touched', async () => {
   const calls: any[][] = [];
   const db = { query: async (q: string, a: any[]) => { calls.push([q, a]); return [{ job_id: JOB }]; } };
-  const service = new RetrievalService(db as never, {} as never, {} as never, { wake: () => undefined });
+  const service = new RetrievalService(new RetrievalRepository(db as never, {} as never), {} as never, new Cache('retrieval', null), { wake: () => undefined });
   assert.equal(await service.failStaleJobs(), 1);
   const [q, a] = calls[0];
   assert.match(q, /WHERE job_status_id = \$3 AND started_at < now\(\) - make_interval\(mins => \$4\)/);

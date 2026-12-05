@@ -1,0 +1,134 @@
+import express, { Express, NextFunction, Request, Response } from 'express';
+import { createProxyMiddleware } from 'http-proxy-middleware';
+import { CORRELATION_HEADER, JsonLogger, businessCounter, correlationIdFrom, httpRequestDuration, verifyToken } from '@exo/common';
+import { RateLimiter } from './rate-limiter';
+
+/*
+ * The API gateway as an Express app built from its configuration (main.ts reads the environment and listens; the
+ * tests build it with fake services behind it). Order of the middleware: correlation ID → health → internal paths
+ * blocked → authentication → rate limit → routing.
+ */
+
+export interface GatewayConfig {
+  /** Service name → base URL, e.g. { catalog: 'http://catalog:3000' }; reached as /api/<name>/... */
+  routes: Record<string, string>;
+  jwtSecret: string;
+  ratePerMinute: number;
+  burst: number;
+  /** Express "trust proxy" setting (behind nginx: "uniquelocal"), or undefined. */
+  trustProxy?: string;
+  /** Timeout of a proxied request and of a readiness check of a service. */
+  proxyTimeoutMs?: number;
+  readinessTimeoutMs?: number;
+}
+
+const logger = new JsonLogger('gateway');
+const rateLimited = businessCounter('exo_gateway_rate_limited_total', 'Requests refused with 429 by the rate limit of the gateway');
+
+/** Paths that need no token: sign-in, registration, public result pages, the parameter list, single model versions and the API descriptions. */
+export const PUBLIC = [/^\/api\/identity\/auth\//, /^\/api\/registry\/public\//, /^\/api\/catalog\/parameters(\?|$)/, /^\/api\/catalog\/model-versions\/[0-9a-f-]{36}$/i, /^\/api\/[a-z]+\/(docs|openapi\.json)/];
+const INTERNAL = /^\/api\/[a-z]+\/internal(\/|$)/i;
+
+/** Names of the statuses the gateway itself answers with; the same names the services use (HttpStatus of NestJS). */
+const STATUS_NAME: Record<number, string> = {
+  401: 'UNAUTHORIZED',
+  404: 'NOT_FOUND',
+  429: 'TOO_MANY_REQUESTS',
+  503: 'SERVICE_UNAVAILABLE',
+};
+/** Same error format as the services (common/src/errors.ts), so a client handles every error in one way. */
+const error = (res: Response, status: number, message: string) =>
+  res.status(status).json({ statusCode: status, error: STATUS_NAME[status] ?? 'ERROR', message, correlationId: res.getHeader(CORRELATION_HEADER) });
+
+type Authenticated = Request & { clientId?: string };
+
+export function createGateway(config: GatewayConfig): { app: Express; limiter: RateLimiter } {
+  const { routes } = config;
+  const limiter = new RateLimiter(config.ratePerMinute, config.burst);
+  const app = express();
+  // Behind the web container (nginx) every request comes from nginx; TRUST_PROXY lets req.ip use X-Forwarded-For,
+  // so the rate limit for requests without a token is per client, not shared (docker-compose sets it to "uniquelocal").
+  if (config.trustProxy) app.set('trust proxy', config.trustProxy);
+  app.disable('x-powered-by');
+
+  // 1. Correlation ID: created here if the client sent none, passed to every service, returned to the client.
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const id = correlationIdFrom(req.headers[CORRELATION_HEADER]);
+    req.headers[CORRELATION_HEADER] = id;
+    res.setHeader(CORRELATION_HEADER, id);
+    const started = Date.now();
+    res.on('finish', () => {
+      if (!req.path.startsWith('/health')) {
+        // Metrics by service (first path segment after /api), not by raw path, so IDs do not create new series.
+        const service = /^\/api\/([a-z]+)\//.exec(req.path)?.[1];
+        httpRequestDuration.observe({ method: req.method, route: service && service in routes ? `/api/${service}` : 'other', status: String(res.statusCode) },
+          (Date.now() - started) / 1000);
+        logger.write(res.statusCode >= 500 ? 'error' : 'info', 'request',
+          { correlationId: id, method: req.method, path: req.originalUrl, status: res.statusCode, durationMs: Date.now() - started });
+      }
+    });
+    next();
+  });
+
+  // 2. Health of the gateway and, for readiness, of every service behind it.
+  app.get('/health/live', (_req, res) => res.json({ status: 'ok' }));
+  app.get('/health/ready', async (_req, res) => {
+    const checks = await Promise.all(Object.entries(routes).map(async ([name, url]) => {
+      try {
+        const r = await fetch(`${url}/health/ready`, { signal: AbortSignal.timeout(config.readinessTimeoutMs ?? 1500) });
+        return [name, r.ok ? 'ok' : 'down'];
+      } catch { return [name, 'down']; }
+    }));
+    const services = Object.fromEntries(checks);
+    const ok = Object.values(services).every((s) => s === 'ok');
+    res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'degraded', services });
+  });
+
+  // 3. Internal endpoints of the services are never reachable from outside.
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (INTERNAL.test(req.path)) return error(res, 404, 'Not found');
+    next();
+  });
+
+  // 4. Authentication: every request except the public paths needs a valid token.
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    if (PUBLIC.some((p) => p.test(req.originalUrl))) return next();
+    try {
+      const user = verifyToken(req.headers.authorization, config.jwtSecret);
+      (req as Authenticated).clientId = `user:${user.userId}`;
+      next();
+    } catch (e) {
+      error(res, 401, (e as Error).message);
+    }
+  });
+
+  // 5. Rate limiting per signed-in user, or per IP address for anonymous requests.
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    const client = (req as Authenticated).clientId ?? `ip:${req.ip}`;
+    const wait = limiter.take(client);
+    if (!wait) return next();
+    rateLimited.inc();
+    res.setHeader('Retry-After', String(wait));
+    error(res, 429, `Too many requests. Try again in ${wait} s.`);
+  });
+
+  // 6. Routing: /api/<service>/<path> → <service>/<path>, with timeouts and a clear answer when a service is down.
+  for (const [name, target] of Object.entries(routes)) {
+    app.use(`/api/${name}`, createProxyMiddleware({
+      target,
+      changeOrigin: true,
+      proxyTimeout: config.proxyTimeoutMs ?? 10_000,
+      timeout: config.proxyTimeoutMs ?? 10_000,
+      on: {
+        error: (err, _req, res) => {
+          logger.write('error', `${name} unavailable`, { reason: err.message });
+          const r = res as Response;
+          if (!r.headersSent) error(r, 503, `The ${name} service is temporarily unavailable. Try again in a minute.`);
+        },
+      },
+    }));
+  }
+
+  app.use((_req, res) => error(res, 404, 'Not found'));
+  return { app, limiter };
+}

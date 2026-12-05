@@ -27,16 +27,18 @@ function repo(versions: unknown[], params: unknown[]) {
       return [];
     },
   };
-  return { r: new CatalogRepository(db as never), sql };
+  const parameters = { find: async () => [{ id: 1, code: 'temperature', name: 'Atmospheric temperature', unit: 'K', description: null }] };
+  return { r: new CatalogRepository(db as never, parameters as never), sql };
 }
 
 test('usable model versions: active, calibration passed and stage 2 (atmospheric retrieval) are all required', async () => {
   const { r, sql } = repo([], []);
   await r.modelVersions({ usable: true });
   const q = sql[0].q;
-  assert.match(q, /s\.code = 'active'/);
+  assert.match(q, /s\.code = \$1/);
   assert.match(q, /mv\.calibration_passed/);
-  assert.match(q, /m\.stage = 2/);
+  assert.match(q, /m\.stage = \$2/);
+  assert.deepEqual(sql[0].args, ['active', 2]);
 });
 
 test('without the filter no condition is added; with an ID the ID is a bound parameter, not text in the SQL', async () => {
@@ -67,4 +69,9 @@ test('the query parameter usable=true is read as a boolean, anything else as fal
   assert.equal(q(true), true);
   assert.equal(q('false'), false);
   assert.equal(q('yes'), false);
+});
+
+test('parameters come from the ParameterEntity repository, in ID order', async () => {
+  const { r } = repo([], []);
+  assert.deepEqual(await r.parameters(), [{ id: 1, code: 'temperature', name: 'Atmospheric temperature', unit: 'K' }]);
 });

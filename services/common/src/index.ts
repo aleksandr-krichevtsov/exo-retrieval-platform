@@ -9,3 +9,5 @@ export * from './bootstrap';
 export * from './metrics';
 export * from './messaging';
 export * from './outbox';
+export * from './cache';
+export * from './vocabulary';

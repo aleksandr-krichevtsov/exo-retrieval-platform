@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
+import { MODEL_STAGE, MODEL_STATUS_ACTIVE } from '@exo/common';
 import { DatasetDto, ModelVersionDto, ParameterDto } from './dto';
+import { ParameterEntity } from './entities';
 
 const DATASET_SQL = `
   SELECT d.dataset_id, d.code, d.name, d.source_url, d.redistribution_allowed, d.derived_export_allowed, d.terms_note,
@@ -18,25 +20,34 @@ function toDataset(r: Row): DatasetDto {
   };
 }
 
-/** Data access of the catalog service: reads only its own schema. */
+/**
+ * Data access of the catalog service: reads only its own schema. Simple tables through TypeORM entities; the joins
+ * over model versions, statuses, datasets and licences as parameterised SQL through the same connection.
+ */
 @Injectable()
 export class CatalogRepository {
-  constructor(@InjectDataSource() private readonly db: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly db: DataSource,
+    @InjectRepository(ParameterEntity) private readonly params: Repository<ParameterEntity>,
+  ) {}
 
   async datasets(): Promise<DatasetDto[]> {
     return (await this.db.query(`${DATASET_SQL} ORDER BY d.code`)).map(toDataset);
   }
 
   async parameters(): Promise<ParameterDto[]> {
-    const rows = await this.db.query('SELECT parameter_id, code, name, unit FROM catalog.parameters ORDER BY parameter_id');
-    return rows.map((r: Row) => ({ id: r.parameter_id, code: r.code, name: r.name, unit: r.unit }));
+    const rows = await this.params.find({ order: { id: 'ASC' } });
+    return rows.map((p) => ({ id: p.id, code: p.code, name: p.name, unit: p.unit }));
   }
 
   async modelVersions(filter: { id?: string; usable?: boolean }): Promise<ModelVersionDto[]> {
     const where: string[] = []; const args: unknown[] = [];
     if (filter.id) { args.push(filter.id); where.push(`mv.model_version_id = $${args.length}`); }
     // Usable for a retrieval: active, calibration report passed, and an atmospheric retrieval model (stage 2).
-    if (filter.usable) where.push(`s.code = 'active' AND mv.calibration_passed AND m.stage = 2`);
+    if (filter.usable) {
+      args.push(MODEL_STATUS_ACTIVE, MODEL_STAGE.retrieval);
+      where.push(`s.code = $${args.length - 1} AND mv.calibration_passed AND m.stage = $${args.length}`);
+    }
     const rows: Row[] = await this.db.query(`
       SELECT mv.model_version_id, m.code AS model, m.stage, mv.version_label, s.code AS status, mv.calibration_passed,
              mv.artifact_sha256, mv.trained_on_dataset_version_id, dv.dataset_id, dv.version_label AS dataset_version_label

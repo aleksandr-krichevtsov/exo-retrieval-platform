@@ -7,6 +7,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { HttpException } from '@nestjs/common';
 import { RegisterDto } from './dto';
+import { IdentityRepository } from './identity.repository';
 import { IdentityService } from './identity.service';
 
 process.env.JWT_SECRET = 'unit-test-secret-not-used-anywhere-else-0123456789';
@@ -32,7 +33,7 @@ function service(opts: { found?: unknown; dbRows?: (sql: string) => unknown[]; m
     transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({ query: async (q: string) => { sql.push(q); return opts.dbRows?.(q) ?? []; } }),
   };
   const mailer = opts.mailer ?? { configured: true, send: async () => undefined };
-  return { svc: new IdentityService(users as never, db as never, mailer as never), sql };
+  return { svc: new IdentityService(new IdentityRepository(users as never, db as never), mailer as never), sql };
 }
 
 const status = (e: unknown) => (e instanceof HttpException ? e.getStatus() : undefined);

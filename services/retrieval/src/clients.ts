@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { JsonLogger, ServiceClient, required } from '@exo/common';
+import { Cache, JsonLogger, ServiceClient, cacheTtl, required } from '@exo/common';
 
 export interface ModelVersion {
   id: string; model: string; stage: number; version: string; status: string; calibrationPassed: boolean;
@@ -13,20 +13,17 @@ export class Dependencies {
   readonly catalog = new ServiceClient('catalog', required('CATALOG_URL'), this.logger);
   readonly registry = new ServiceClient('registry', required('REGISTRY_URL'), this.logger);
 
-  private readonly cache = new Map<string, { at: number; value: ModelVersion }>();
+  constructor(private readonly cache: Cache) {}
 
   /**
-   * A model version from the catalog. `maxAgeMs` > 0 accepts a copy fetched that recently: the result handler uses 60 s,
-   * because a batch of 1,000 results asks for the same version 1,000 times and the fields it uses (parameters, model
-   * file, training data) do not change for a registered version. Starting a job always asks the catalog (status and
-   * calibration may change).
+   * A model version from the catalog. `cached` accepts a copy from the Redis cache (TTL 60 s): the result handler
+   * uses it, because a batch of 1,000 results asks for the same version 1,000 times and the fields it uses
+   * (parameters, model file, training data) do not change for a registered version. Starting a job always asks the
+   * catalog (status and calibration may change).
    */
-  async modelVersion(id: string, maxAgeMs = 0): Promise<ModelVersion> {
-    const hit = this.cache.get(id);
-    if (maxAgeMs > 0 && hit && Date.now() - hit.at < maxAgeMs) return hit.value;
-    const value = await this.catalog.call<ModelVersion>(`/model-versions/${id}`, { timeoutMs: 2000 });
-    this.cache.set(id, { at: Date.now(), value });
-    return value;
+  modelVersion(id: string, cached = false): Promise<ModelVersion> {
+    const load = () => this.catalog.call<ModelVersion>(`/model-versions/${id}`, { timeoutMs: 2000 });
+    return cached ? this.cache.getOrLoad('model-version', id, cacheTtl('model-version', 60), load) : load();
   }
 
   /** Visibility of the result of a job (registry is the system of record for sharing). */

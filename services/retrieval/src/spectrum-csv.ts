@@ -24,7 +24,8 @@ export const MAX_FILE_BYTES = 1024 * 1024;
  * Every message says what is wrong and what is expected (UX specification, Section 8).
  */
 export function parseSpectrumCsv(text: string, grid: GridBin[], gridName = 'model'): SpectrumPoint[] {
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
+  // \uFEFF: byte-order mark that Excel writes at the start of a UTF-8 CSV file.
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
   if (lines.length === 0) throw new SpectrumFormatError('The file is empty. It needs a header row and one row per wavelength bin.');
 
   const header = lines[0].split(',').map((h) => h.trim().toLowerCase());

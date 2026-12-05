@@ -28,8 +28,11 @@ export function databaseOptions(schema: string, entities: Type<unknown>[]) {
 
 export const authGuardProvider = (guard: Type<unknown>) => ({ provide: APP_GUARD, useClass: guard });
 
-/** Starts a service the same way everywhere: logger, correlation ID, validation, errors, OpenAPI. */
-export async function startService(module: Type<unknown>, service: string, title: string, description: string): Promise<INestApplication> {
+/**
+ * Builds a service the same way everywhere: logger, correlation ID, metrics, validation, errors, OpenAPI. Does not
+ * listen: startService() does, and the integration tests call app.listen(0) on an app built here.
+ */
+export async function createService(module: Type<unknown>, service: string, title: string, description: string): Promise<INestApplication> {
   const logger = new JsonLogger(service);
   const app = await NestFactory.create(module, { logger });
   app.use(requestLogging(logger));
@@ -57,7 +60,13 @@ export async function startService(module: Type<unknown>, service: string, title
   }
   SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: 'openapi.json' });
   if (process.env.OPENAPI_OUT) writeFileSync(process.env.OPENAPI_OUT, JSON.stringify(document, null, 2));
+  return app;
+}
 
+/** Builds the service and listens on PORT. */
+export async function startService(module: Type<unknown>, service: string, title: string, description: string): Promise<INestApplication> {
+  const app = await createService(module, service, title, description);
+  const logger = new JsonLogger(service);
   const port = Number(process.env.PORT ?? 3000);
   await app.listen(port);
   logger.log(`${service} listening on port ${port}`);

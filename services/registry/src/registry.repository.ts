@@ -1,15 +1,23 @@
 import { Injectable } from '@nestjs/common';
-import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import { CreateResultDto, ResultDto } from './dto';
+import { ResultEntity } from './entities';
 
 const VIS = { private: 1, shared: 2, public: 3 } as const;
 const VIS_NAME: Record<number, string> = { 1: 'private', 2: 'shared', 3: 'public' };
 
-/** Data access of the registry service: reads and writes only its own schema. */
+/**
+ * Data access of the registry service: reads and writes only its own schema. Single-row reads and the share update
+ * through the ResultEntity repository; the result with its values and provenance (several tables, one transaction,
+ * ON CONFLICT) and the search pages as parameterised SQL through the same connection.
+ */
 @Injectable()
 export class RegistryRepository {
-  constructor(@InjectDataSource() private readonly db: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly db: DataSource,
+    @InjectRepository(ResultEntity) private readonly results: Repository<ResultEntity>,
+  ) {}
 
   /** Result, values and provenance are written in one transaction. Repeated calls for the same job return the first result. */
   async create(dto: CreateResultDto): Promise<string> {
@@ -79,8 +87,8 @@ export class RegistryRepository {
   }
 
   async visibilityOfJob(jobId: string): Promise<string | undefined> {
-    const rows = await this.db.query('SELECT visibility_id FROM registry.results WHERE job_id = $1', [jobId]);
-    return rows[0] ? VIS_NAME[rows[0].visibility_id] : undefined;
+    const r = await this.results.findOne({ where: { jobId }, select: { id: true, visibilityId: true } });
+    return r ? VIS_NAME[r.visibilityId] : undefined;
   }
 
   /** Search over shared and public results only (US-5.2). */
@@ -109,12 +117,13 @@ export class RegistryRepository {
   }
 
   async share(id: string): Promise<void> {
-    await this.db.query('UPDATE registry.results SET visibility_id = $2 WHERE result_id = $1 AND visibility_id = $3', [id, VIS.shared, VIS.private]);
+    // Only a private result changes; shared_at is set by the database trigger (migration 0007).
+    await this.results.update({ id, visibilityId: VIS.private }, { visibilityId: VIS.shared });
   }
 
   async idByPublicIdentifier(pid: string): Promise<string | undefined> {
-    const rows = await this.db.query('SELECT result_id FROM registry.results WHERE public_identifier = $1 AND visibility_id = $2', [pid, VIS.public]);
-    return rows[0]?.result_id;
+    const r = await this.results.findOne({ where: { publicIdentifier: pid, visibilityId: VIS.public }, select: { id: true } });
+    return r?.id;
   }
 
   async recordExport(userId: string, format: 'csv' | 'json', included: string[], refusal?: string): Promise<string> {

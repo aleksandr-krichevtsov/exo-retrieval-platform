@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiForbiddenResponse, ApiParam, ApiOperation, ApiBearerAuth, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiSecurity, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
-import { AuthUser, CurrentUser, InternalOnly, Public, Roles } from '@exo/common';
+import { AuthUser, CurrentUser, InternalOnly, Public, Roles, STAFF_ROLES } from '@exo/common';
 import { CreateExportDto, CreateResultDto, StoredResultDto, ExportDto, MyResultsQueryDto, RegistrySearchDto, ResultDto, ResultPageDto, VisibilityDto } from './dto';
 import { RegistryService } from './registry.service';
 
@@ -69,7 +69,7 @@ export class RegistryController {
   }
 
   @ApiBearerAuth()
-  @Roles('curator', 'admin')
+  @Roles(...STAFF_ROLES)
   @Get('registry/results')
   @ApiOkResponse({ type: ResultPageDto, description: 'Search over shared and public results' })
   @ApiOperation({ operationId: 'searchRegistry', summary: 'Search the registry', description: 'Shared and public results, one page at a time. Search by the start of a result ID, a public identifier or a spectrum checksum; filter by model version, reliability flag and the range of one parameter.' })
@@ -78,7 +78,7 @@ export class RegistryController {
   }
 
   @ApiBearerAuth()
-  @Roles('curator', 'admin')
+  @Roles(...STAFF_ROLES)
   @Post('exports')
   @ApiCreatedResponse({ type: ExportDto })
   @ApiServiceUnavailableResponse({ description: 'The catalog could not be reached, so the terms could not be checked; nothing was exported' })

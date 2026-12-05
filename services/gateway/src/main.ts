@@ -1,119 +1,30 @@
 import '@exo/common/dist/tracing'; // first: instruments http and express before they are loaded
-import express, { NextFunction, Request, Response } from 'express';
-import { createProxyMiddleware } from 'http-proxy-middleware';
-import { CORRELATION_HEADER, JsonLogger, businessCounter, correlationIdFrom, httpRequestDuration, required, startMetricsServer, verifyToken } from '@exo/common';
-import { RateLimiter } from './rate-limiter';
+import { JsonLogger, required, startMetricsServer } from '@exo/common';
+import { createGateway } from './app';
 
+/** Entry point: configuration from the environment (nothing hard-coded), then listen. The app itself is in app.ts. */
 const logger = new JsonLogger('gateway');
-const rateLimited = businessCounter('exo_gateway_rate_limited_total', 'Requests refused with 429 by the rate limit of the gateway');
-const routes: Record<string, string> = {
-  identity: required('IDENTITY_URL'),
-  catalog: required('CATALOG_URL'),
-  retrieval: required('RETRIEVAL_URL'),
-  registry: required('REGISTRY_URL'),
-};
-/** Paths that need no token: sign-in, registration, public result pages, the parameter list, single model versions and the API descriptions. */
-const PUBLIC = [/^\/api\/identity\/auth\//, /^\/api\/registry\/public\//, /^\/api\/catalog\/parameters(\?|$)/, /^\/api\/catalog\/model-versions\/[0-9a-f-]{36}$/i, /^\/api\/[a-z]+\/(docs|openapi\.json)/];
-const limiter = new RateLimiter(Number(process.env.RATE_LIMIT_PER_MINUTE ?? 120), Number(process.env.RATE_LIMIT_BURST ?? 30));
+const { app, limiter } = createGateway({
+  routes: {
+    identity: required('IDENTITY_URL'),
+    catalog: required('CATALOG_URL'),
+    retrieval: required('RETRIEVAL_URL'),
+    registry: required('REGISTRY_URL'),
+  },
+  jwtSecret: required('JWT_SECRET'),
+  ratePerMinute: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 120),
+  burst: Number(process.env.RATE_LIMIT_BURST ?? 30),
+  trustProxy: process.env.TRUST_PROXY || undefined,
+});
 setInterval(() => limiter.sweep(), 60_000).unref();
 
-const app = express();
-// Behind the web container (nginx) every request comes from nginx; TRUST_PROXY lets req.ip use X-Forwarded-For,
-// so the rate limit for requests without a token is per client, not shared (docker-compose sets it to "uniquelocal").
-if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY);
-app.disable('x-powered-by');
-
-/** Names of the statuses the gateway itself answers with; the same names the services use (HttpStatus of NestJS). */
-const STATUS_NAME: Record<number, string> = {
-  401: 'UNAUTHORIZED',
-  404: 'NOT_FOUND',
-  429: 'TOO_MANY_REQUESTS',
-  503: 'SERVICE_UNAVAILABLE',
-};
-/** Same error format as the services (common/src/errors.ts), so a client handles every error in one way. */
-const error = (res: Response, status: number, message: string) =>
-  res.status(status).json({ statusCode: status, error: STATUS_NAME[status] ?? 'ERROR', message, correlationId: res.getHeader(CORRELATION_HEADER) });
-
-// 1. Correlation ID: created here if the client sent none, passed to every service, returned to the client.
-app.use((req: Request, res: Response, next: NextFunction) => {
-  const id = correlationIdFrom(req.headers[CORRELATION_HEADER]);
-  req.headers[CORRELATION_HEADER] = id;
-  res.setHeader(CORRELATION_HEADER, id);
-  const started = Date.now();
-  res.on('finish', () => {
-    if (!req.path.startsWith('/health')) {
-      // Metrics by service (first path segment after /api), not by raw path, so IDs do not create new series.
-      const service = /^\/api\/([a-z]+)\//.exec(req.path)?.[1];
-      httpRequestDuration.observe({ method: req.method, route: service && service in routes ? `/api/${service}` : 'other', status: String(res.statusCode) },
-        (Date.now() - started) / 1000);
-      logger.write(res.statusCode >= 500 ? 'error' : 'info', 'request',
-        { correlationId: id, method: req.method, path: req.originalUrl, status: res.statusCode, durationMs: Date.now() - started });
-    }
-  });
-  next();
-});
-
-// 2. Health of the gateway and, for readiness, of every service behind it.
-app.get('/health/live', (_req, res) => res.json({ status: 'ok' }));
-app.get('/health/ready', async (_req, res) => {
-  const checks = await Promise.all(Object.entries(routes).map(async ([name, url]) => {
-    try {
-      const r = await fetch(`${url}/health/ready`, { signal: AbortSignal.timeout(1500) });
-      return [name, r.ok ? 'ok' : 'down'];
-    } catch { return [name, 'down']; }
-  }));
-  const services = Object.fromEntries(checks);
-  const ok = Object.values(services).every((s) => s === 'ok');
-  res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'degraded', services });
-});
-
-// 3. Internal endpoints of the services are never reachable from outside.
-app.use((req: Request, res: Response, next: NextFunction) => {
-  if (/^\/api\/[a-z]+\/internal(\/|$)/i.test(req.path)) return error(res, 404, 'Not found');
-  next();
-});
-
-// 4. Authentication: every request except the public paths needs a valid token.
-app.use('/api', (req: Request, res: Response, next: NextFunction) => {
-  if (PUBLIC.some((p) => p.test(req.originalUrl))) return next();
-  try {
-    const user = verifyToken(req.headers.authorization, required('JWT_SECRET'));
-    (req as Request & { clientId?: string }).clientId = `user:${user.userId}`;
-    next();
-  } catch (e) {
-    error(res, 401, (e as Error).message);
-  }
-});
-
-// 5. Rate limiting per signed-in user, or per IP address for anonymous requests.
-app.use('/api', (req: Request, res: Response, next: NextFunction) => {
-  const client = (req as Request & { clientId?: string }).clientId ?? `ip:${req.ip}`;
-  const wait = limiter.take(client);
-  if (!wait) return next();
-  rateLimited.inc();
-  res.setHeader('Retry-After', String(wait));
-  error(res, 429, `Too many requests. Try again in ${wait} s.`);
-});
-
-// 6. Routing: /api/<service>/<path> → <service>/<path>, with timeouts and a clear answer when a service is down.
-for (const [name, target] of Object.entries(routes)) {
-  app.use(`/api/${name}`, createProxyMiddleware({
-    target,
-    changeOrigin: true,
-    proxyTimeout: 10_000,
-    timeout: 10_000,
-    on: {
-      error: (err, _req, res) => {
-        logger.write('error', `${name} unavailable`, { reason: err.message });
-        const r = res as Response;
-        if (!r.headersSent) error(r, 503, `The ${name} service is temporarily unavailable. Try again in a minute.`);
-      },
-    },
-  }));
-}
-
-app.use((_req, res) => error(res, 404, 'Not found'));
-
 const port = Number(process.env.PORT ?? 8080);
-app.listen(port, () => logger.log(`gateway listening on port ${port}`));
+const server = app.listen(port, () => logger.log(`gateway listening on port ${port}`));
 startMetricsServer(); // METRICS_PORT: separate port, not published and not routed
+// Stop taking connections on SIGTERM (docker stop) and finish the requests in progress; idle keep-alive connections
+// are closed at once, and after 8 s the process exits anyway (Docker sends SIGKILL after 10 s).
+process.on('SIGTERM', () => {
+  server.close(() => process.exit(0));
+  server.closeIdleConnections();
+  setTimeout(() => process.exit(0), 8_000).unref();
+});

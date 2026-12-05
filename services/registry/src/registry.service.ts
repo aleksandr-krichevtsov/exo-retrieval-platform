@@ -1,15 +1,24 @@
 import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { AuthUser } from '@exo/common';
+import { AuthUser, Cache, STAFF_ROLES, VISIBILITY, cacheTtl } from '@exo/common';
 import { CatalogClient, ModelVersionTerms } from './clients';
 import { CreateExportDto, CreateResultDto, ExportDto, MyResultsQueryDto, RegistrySearchDto, ResultDto, ResultPageDto, VisibilityDto } from './dto';
 import { ExportMeta, toCsv, toJson } from './export-format';
 import { RegistryRepository } from './registry.repository';
 
-const isStaff = (u: AuthUser) => u.roles.includes('curator') || u.roles.includes('admin');
+const PRIVATE = VISIBILITY.private;
+const isStaff = (u: AuthUser) => u.roles.some((r) => (STAFF_ROLES as readonly string[]).includes(r));
+
+/**
+ * Cached: the public result page (read without an account, possibly by many people at once) and the visibility of a
+ * job's result (asked by the retrieval service every time a curator opens an input spectrum). A shared result is
+ * frozen by the database (trigger results_protect_shared), so a cached public page cannot go stale; the visibility
+ * entry is removed when the owner shares the result.
+ */
+const TTL = { publicResult: cacheTtl('public-result', 300), visibility: cacheTtl('visibility', 60) };
 
 @Injectable()
 export class RegistryService {
-  constructor(private readonly repo: RegistryRepository, private readonly catalog: CatalogClient) {}
+  constructor(private readonly repo: RegistryRepository, private readonly catalog: CatalogClient, private readonly cache: Cache) {}
 
   async create(dto: CreateResultDto): Promise<{ id: string }> {
     return { id: await this.repo.create(dto) };
@@ -23,19 +32,22 @@ export class RegistryService {
   /** The owner sees own results; curators and admins see shared ones; everybody else gets 404. */
   async get(user: AuthUser, id: string): Promise<ResultDto> {
     const [r] = await this.repo.load([id]);
-    if (!r || (r.ownerUserId !== user.userId && !(isStaff(user) && r.visibility !== 'private'))) throw new NotFoundException('No such result');
+    if (!r || (r.ownerUserId !== user.userId && !(isStaff(user) && r.visibility !== PRIVATE))) throw new NotFoundException('No such result');
     return strip(r);
   }
 
   async getPublic(publicIdentifier: string): Promise<ResultDto> {
-    const id = await this.repo.idByPublicIdentifier(publicIdentifier);
-    if (!id) throw new NotFoundException('No public result with this identifier');
-    return stripPublic((await this.repo.load([id]))[0]);
+    const page = await this.cache.getOrLoad('public-result', publicIdentifier, TTL.publicResult, async () => {
+      const id = await this.repo.idByPublicIdentifier(publicIdentifier);
+      return id ? stripPublic((await this.repo.load([id]))[0]) : undefined; // "not found" is not cached
+    });
+    if (!page) throw new NotFoundException('No public result with this identifier');
+    return page;
   }
 
   /** Internal: lets the retrieval service decide whether a curator may see the input spectrum of a result. */
   async visibilityOfJob(jobId: string): Promise<VisibilityDto> {
-    const visibility = await this.repo.visibilityOfJob(jobId);
+    const visibility = await this.cache.getOrLoad('visibility', jobId, TTL.visibility, () => this.repo.visibilityOfJob(jobId));
     if (!visibility) throw new NotFoundException('No result for this job');
     return { visibility };
   }
@@ -44,7 +56,10 @@ export class RegistryService {
   async share(user: AuthUser, id: string): Promise<ResultDto> {
     const [r] = await this.repo.load([id]);
     if (!r || r.ownerUserId !== user.userId) throw new NotFoundException('No such result');
-    if (r.visibility === 'private') await this.repo.share(id);
+    if (r.visibility === PRIVATE) {
+      await this.repo.share(id);
+      await this.cache.invalidate('visibility', r.jobId);
+    }
     return this.get(user, id);
   }
 
@@ -62,14 +77,14 @@ export class RegistryService {
     const ids = [...new Set(dto.resultIds)];
     const results = await this.repo.load(ids);
     // Unknown and private IDs get one and the same answer, so a curator cannot learn that a private result exists.
-    if (results.length !== ids.length || results.some((r) => r.visibility === 'private')) {
+    if (results.length !== ids.length || results.some((r) => r.visibility === PRIVATE)) {
       throw new NotFoundException('Some of the selected results do not exist or are not shared.');
     }
 
     const versions = new Map<string, ModelVersionTerms>();
     try {
       for (const mv of new Set(results.map((r) => r.modelVersionId))) versions.set(mv, await this.catalog.modelVersion(mv));
-    } catch (e) {
+    } catch {
       throw new ServiceUnavailableException('The terms of the training data cannot be checked right now, so nothing was exported. Try again in a minute.');
     }
 
@@ -94,13 +109,13 @@ export class RegistryService {
 
 /** The owner's user ID is not part of any answer of the public API. */
 function strip(r: ResultDto & { ownerUserId?: string }): ResultDto {
-  const { ownerUserId, ...rest } = r;
+  const { ownerUserId: _owner, ...rest } = r;
   return rest;
 }
 
 /** Public result pages are read without an account: the provenance keeps the service, not the user ID. */
 function stripPublic(r: ResultDto & { ownerUserId?: string }): ResultDto {
   const rest = strip(r);
-  const { agentUserId, ...provenance } = rest.provenance;
+  const { agentUserId: _agent, ...provenance } = rest.provenance;
   return { ...rest, provenance: provenance as ResultDto['provenance'] };
 }
