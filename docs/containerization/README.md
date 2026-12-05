@@ -47,7 +47,7 @@ Archives and researchers run the platform on their own servers (BA: stakeholders
 | Restart policy | ✅ | `restart: unless-stopped` on every long-running service | `check-containers` |
 | JSON logs, bounded | ✅ | services log JSON to stdout; Compose `json-file` driver with `max-size: 10m`, `max-file: 3` | `check-containers` ("logging is size-limited"); `docker compose logs identity` |
 | Dev / test / prod files with overrides | ✅ | base + `override` (dev, loaded automatically) + `debug` + `test` + `prod` | [Compose files](#compose-files); `check-containers` validates all five combinations |
-| Docker secrets | ✅ | `docker-compose.prod.yml`: 12 secrets mounted at `/run/secrets/<name>`, read through `NAME_FILE` variables by `@exo/common` (Node), `secret_env.py` (Python), the database entrypoint and Redis/RabbitMQ commands | `check-containers` (production section); unit tests `services/common/src/secrets.test.ts`, `services/inference/test_secret_env.py`; [Secrets](#secrets) |
+| Docker secrets | ✅ | `docker-compose.prod.yml`: 12 secrets mounted at `/run/secrets/<name>`, read through `NAME_FILE` variables by `@exo/common` (Node), `secret_env.py` (Python), the database entrypoint and the Redis/RabbitMQ commands | `check-containers` (production section); unit tests `services/common/src/secrets.test.ts`, `services/inference/test_secret_env.py`; [Secrets](#secrets) |
 | Network policies | ✅ | internal networks; the database is on `data` only; only web and Grafana publish a port in production, bound to `127.0.0.1` | `check-containers` (network and port checks) |
 | Prometheus metrics, central logging | ✅ | existing stack of the Back-end criterion, now hardened and limited | [docs/backend](../backend/README.md#alerts) |
 | Debug mode | ✅ | `docker-compose.debug.yml`: Node inspector on `127.0.0.1:9231–9235` | [Debugging](#debugging) |
@@ -221,7 +221,7 @@ Development: values in the owner's `.env` (ignored by Git); Compose refuses to s
 | Inference | `secret_env.py` with the same rules |
 | PostgreSQL bootstrap | `db/bootstrap/00-roles.sh` reads `*_PASSWORD_FILE` |
 | Migration job | `db/docker-entrypoint.sh` reads `EXO_ADMIN_PASSWORD_FILE` into `PGPASSWORD` |
-| Redis, RabbitMQ, Grafana | their own `*_FILE` support or a shell wrapper that reads the file |
+| Redis, RabbitMQ, Grafana | Grafana: its own `GF_SECURITY_ADMIN_PASSWORD__FILE`; Redis: a shell command that reads the file; RabbitMQ: a wrapper entrypoint (`RABBITMQ_DEFAULT_PASS_FILE` is rejected by RabbitMQ 3.13 as deprecated, found in the first production run) |
 
 The `${NAME}` substitution inserts the value into the URL as it is, without percent-encoding; this is safe because `make-secrets.mjs` writes hexadecimal values, and a hand-made password with `@ : / # %` would break the URL.
 

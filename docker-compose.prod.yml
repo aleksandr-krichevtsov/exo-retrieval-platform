@@ -58,8 +58,9 @@ services:
     secrets: [exo_admin_password]
 
   rabbitmq:
-    environment:
-      RABBITMQ_DEFAULT_PASS_FILE: /run/secrets/rabbitmq_password
+    # RabbitMQ 3.13 refuses to start with RABBITMQ_DEFAULT_PASS_FILE ("deprecated environment variables detected"), so a
+    # small wrapper reads the secret file into RABBITMQ_DEFAULT_PASS and hands over to the image's own entrypoint.
+    entrypoint: ["sh", "-c", "RABBITMQ_DEFAULT_PASS=\"$$(cat /run/secrets/rabbitmq_password)\" exec docker-entrypoint.sh rabbitmq-server"]
     secrets: [rabbitmq_password]
 
   redis:
