@@ -10,6 +10,8 @@ FROM ${PYTHON_IMAGE} AS build
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /build
 COPY requirements.txt .
+# BuildKit cache mount keeps the pip cache out of image layers (hadolint 2.12 predates cache-mount suppression for DL3042).
+# hadolint ignore=DL3042
 RUN --mount=type=cache,target=/root/.cache/pip python -m venv /opt/venv && /opt/venv/bin/pip install -r requirements.txt
 
 # --- final stage: the interpreter, the virtual environment and the application files ---------------------------------

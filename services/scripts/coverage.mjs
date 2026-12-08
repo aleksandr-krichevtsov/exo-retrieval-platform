@@ -14,8 +14,10 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
+const rel = (from, to) => relative(from, to).replaceAll('\\', '/');
 const args = process.argv.slice(2);
 if (args.includes('--integration')) process.env.INTEGRATION = '1';
 const arg = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? Number(args[i + 1]) : fallback; };
@@ -32,7 +34,7 @@ function walk(dir) {
 
 mkdirSync(join(root, 'coverage'), { recursive: true });
 const tests = PACKAGES.flatMap((p) => walk(join(root, p, 'dist')).filter((f) => f.endsWith('.test.js'))
-  .filter((f) => process.env.INTEGRATION === '1' || !f.endsWith('.int.test.js')).map((f) => relative(root, f)));
+  .filter((f) => process.env.INTEGRATION === '1' || !f.endsWith('.int.test.js')).map((f) => rel(root, f)));
 const lcovPath = join(root, 'coverage', 'lcov.info');
 const run = spawnSync(process.execPath, [
   '--enable-source-maps', '--test', '--test-concurrency=1', '--experimental-test-coverage',
@@ -45,9 +47,10 @@ const testsPassed = run.status === 0;
 // LCOV: SF file, LF/LH lines, BRF/BRH branches, FNF/FNH functions.
 const files = new Map();
 let current;
-for (const line of readFileSync(lcovPath, 'utf8').split('\n')) {
-  const [key, value] = line.split(':');
-  if (key === 'SF') { current = { lines: [0, 0], branches: [0, 0], functions: [0, 0] }; files.set(relative(root, value), current); }
+for (const line of readFileSync(lcovPath, 'utf8').split(/\r?\n/)) {
+  const idx = line.indexOf(':');
+  const [key, value] = idx >= 0 ? [line.slice(0, idx), line.slice(idx + 1)] : [line, ''];
+  if (key === 'SF') { current = { lines: [0, 0], branches: [0, 0], functions: [0, 0] }; files.set(rel(root, value), current); }
   else if (current && ['LF', 'LH', 'BRF', 'BRH', 'FNF', 'FNH'].includes(key)) {
     const slot = { LF: ['lines', 0], LH: ['lines', 1], BRF: ['branches', 0], BRH: ['branches', 1], FNF: ['functions', 0], FNH: ['functions', 1] }[key];
     current[slot[0]][slot[1]] = Number(value);
@@ -56,7 +59,7 @@ for (const line of readFileSync(lcovPath, 'utf8').split('\n')) {
 for (const f of [...files.keys()]) if (!PACKAGES.some((p) => f.startsWith(`${p}/src/`)) || excluded(f)) files.delete(f);
 const notLoaded = [];
 for (const p of PACKAGES) {
-  for (const f of walk(join(root, p, 'src')).map((x) => relative(root, x)).filter((x) => x.endsWith('.ts') && !excluded(x))) {
+  for (const f of walk(join(root, p, 'src')).map((x) => rel(root, x)).filter((x) => x.endsWith('.ts') && !excluded(x))) {
     if (!files.has(f)) {
       const count = readFileSync(join(root, f), 'utf8').split('\n').filter((l) => l.trim() && !/^\s*(\/\/|\*|\/\*)/.test(l)).length;
       files.set(f, { lines: [count, 0], branches: [0, 0], functions: [0, 0] });

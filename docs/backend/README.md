@@ -55,7 +55,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 
 | Claimed | Where | How to check |
 |---|---|---|
-| CI/CD: image → registry → deployment, secrets injected | CI builds 8 images (five Node services, inference, migration job, web) and pushes them to GitHub Container Registry from `main` only after every check, including the SonarCloud gate, passed. **No deployment step yet**: deployment with injected secrets is part of the criterion Cloud (Azure, OIDC) | Actions → workflow `ci` → job `images`; Packages of the repository |
+| CI/CD: image → registry → deployment, secrets injected | CI builds 9 images (shared `node-base`, five Node services, inference, migration job, web) through `scripts/build-images.sh` and pushes them to GitHub Container Registry from `main` only after every check, including the SonarCloud and Containerization gates, passed. **No deployment step yet**: deployment with injected secrets is part of the criterion Cloud (Azure, OIDC) | Actions → workflow `ci` → job `images`; Packages of the repository |
 | Microservices, each deployable alone | identity, catalog, retrieval, registry, inference + gateway; one image and one Compose service each | `docker compose up -d --build catalog` rebuilds only the catalog |
 | Asynchronous communication | RabbitMQ: commands and events with outbox/inbox, retries with delay, dead-letter queues, idempotent handlers | `docs/architecture/README.md` (Communication), `asyncapi.yaml`; `scripts/resilience.mjs` (11 checks) |
 | Caching | Redis, cache-aside with TTLs, invalidation on change, hit/miss/error metrics, works without Redis | [Cache](#cache); `redis-cli --scan --pattern 'exo:*'` after using the app; Grafana panels "Cache hit ratio", "Cache look-ups" |
@@ -179,7 +179,8 @@ or Slack webhook) and keep its credentials in secrets.
 | `python` | pyflakes, unit tests, **coverage ≥ 80 %** (`.coveragerc`), `pip-audit` |
 | `integration` | PostgreSQL 16, RabbitMQ 3.13.7, Redis 8.2.12 as service containers: roles, migrations, test data, `verify.sh`; unit + integration tests with **lines ≥ 80 %**; services started (`scripts/start-services.sh`); `scripts/e2e.sh`; HTTP contract test; AsyncAPI validation |
 | `sonarcloud` | SonarCloud analysis with `sonar.qualitygate.wait=true`; runs when the repository secret `SONAR_TOKEN` exists (`sonar-project.properties`) |
-| `images` | builds 8 images; pushes `ghcr.io/<owner>/exo-<name>:sha-<commit>` and `:main` only on `main` and only after `node`, `python`, `integration` and `sonarcloud` passed |
+| `containers` | `hadolint` on all 9 Dockerfiles, `scripts/check-containers.mjs` (120 checks across Dockerfiles, `.dockerignore` and 5 Compose combinations), `scripts/pin-digests.mjs --check` |
+| `images` | builds 9 images via `scripts/build-images.sh`; pushes `ghcr.io/<owner>/exo-<name>:<VERSION>` and `:sha-<commit>` only on `main` and only after `node`, `python`, `integration`, `sonarcloud` and `containers` passed |
 
 Integration tests (`*.int.test.ts`) start the real Nest application of a service in the test process (with the
 services it calls) against the real database, broker and cache, and call it over HTTP; they run when
@@ -243,7 +244,7 @@ file was validated with `docker compose config`.
 | ESLint: 16 warnings for `any` in SQL row mappings | Weaker typing in those lines | Typed row interfaces (as in `retrieval.repository.ts`) |
 | The unit-test coverage is 2.6 points above its 70 % gate | A large untested addition can fail the CI job | Add tests with new code (the combined gate is 80 %, at 87.6 %) |
 | `web/` and `docs/api/tools/` dependencies have audit findings (31 and 12, including dev tools) | Outside the back end; the web image ships only built static files | Upgrade in the front-end and documentation tooling |
-| One RabbitMQ user for every service; outbox and inbox rows are never deleted; floating base-image tags | See `docs/architecture/README.md` | Criterion Containerization (image pinning) and later work |
+| One RabbitMQ user for every service; outbox and inbox rows are never deleted | See `docs/architecture/README.md` | Per-service broker accounts and daily cleanup job (later work; base-image digest pinning was completed in Containerization) |
 
 ## Use of AI tools
 

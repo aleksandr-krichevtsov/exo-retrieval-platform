@@ -28,7 +28,7 @@ Work in progress. This table is kept up to date.
 | Database: schemas, migrations, roles, test data, checks | Done, see [db/README.md](db/README.md) |
 | Services: gateway, identity, catalog, retrieval, registry, inference | Working: REST between services, work through RabbitMQ (outbox, retries, dead letters), Redis cache, tracing, central logs, metrics, alerts by e-mail (Alertmanager); unit and integration tests with coverage gates; CI workflow; see [docs/architecture](docs/architecture/README.md) and [docs/backend](docs/backend/README.md) |
 | Inference model | Stub behind the `ModelBackend` interface of the FastAPI inference service; the surrogate model is not trained yet |
-| Containerization | Dockerfile per service (multi-stage, non-root, shared base image), `.dockerignore`, Compose base + dev/debug/test/prod files, Docker secrets, limits, healthchecks, measurement scripts; **not yet run with Docker**: see the status table in [docs/containerization](docs/containerization/README.md) |
+| Containerization | Done: Dockerfile per service (multi-stage, non-root, shared `node-base` image, `@sha256`-pinned base images), `.dockerignore`, Compose base + dev/debug/test/prod files, Docker secrets, limits, healthchecks, verified with Docker (120/120 static checks, 69/69 runtime metrics); see [docs/containerization](docs/containerization/README.md) |
 | Production deployment (cloud, public URL) | Planned (criterion Cloud) |
 | Evaluation service (calibration reports) | Planned |
 | UX design specification | Done, see [docs/ux](docs/ux/ux-specification.pdf) |
@@ -123,6 +123,6 @@ repository and keep their publishers' terms (see above).
 
 ## Use of AI tools
 
-The author uses Claude (Anthropic) as an assistant in this project: for drafting code, SQL and documentation,
+The author uses Claude (Anthropic) and Antigravity (Google) as AI assistants in this project: for drafting code, SQL and documentation,
 for running checks, and for review. The author decides the design, reviews every change before it is
 committed, and is responsible for the content of this repository.

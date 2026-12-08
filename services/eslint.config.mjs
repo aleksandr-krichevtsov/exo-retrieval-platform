@@ -21,5 +21,9 @@ export default tseslint.config(
     files: ['**/*.test.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off', '@typescript-eslint/no-unsafe-function-type': 'off' },
   },
+  {
+    files: ['base/**/*.js'],
+    languageOptions: { globals: { AbortSignal: 'readonly', fetch: 'readonly', process: 'readonly' } },
+  },
   { files: ['scripts/**/*.mjs'], languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly' } }, rules: { 'no-console': 'off' } },
 );
