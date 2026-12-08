@@ -5,6 +5,7 @@ ARG NODE_IMAGE=node:22.23.5-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47e
 ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
 
 # --- build stage ---------------------------------------------------------------------------------------------------
+# hadolint ignore=DL3006
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -13,6 +14,7 @@ COPY . .
 RUN npm run build
 
 # --- final stage ---------------------------------------------------------------------------------------------------
+# hadolint ignore=DL3006
 FROM ${NGINX_IMAGE}
 ARG EXO_VERSION=0.0.0-unversioned
 COPY nginx.conf /etc/nginx/conf.d/default.conf

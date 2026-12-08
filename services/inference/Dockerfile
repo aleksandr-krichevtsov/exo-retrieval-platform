@@ -6,6 +6,7 @@
 ARG PYTHON_IMAGE=python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 # --- build stage: installs the dependencies into a virtual environment; pip, its cache and build tools stay here ---
+# hadolint ignore=DL3006
 FROM ${PYTHON_IMAGE} AS build
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /build
@@ -15,6 +16,7 @@ COPY requirements.txt .
 RUN --mount=type=cache,target=/root/.cache/pip python -m venv /opt/venv && /opt/venv/bin/pip install -r requirements.txt
 
 # --- final stage: the interpreter, the virtual environment and the application files ---------------------------------
+# hadolint ignore=DL3006
 FROM ${PYTHON_IMAGE}
 ARG EXO_VERSION=0.0.0-unversioned
 ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PORT=8000 MODEL_BACKEND=stub

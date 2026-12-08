@@ -5,6 +5,7 @@
 ARG NODE_IMAGE=node:22.23.5-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
 
 # --- build stage: compiler and development dependencies; nothing of it reaches the final image -----------------
+# hadolint ignore=DL3006
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./

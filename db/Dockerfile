@@ -3,6 +3,7 @@
 # only Node.js and pure-JavaScript packages. Not a long-running service, so it has no healthcheck.
 # Build: docker compose build migrate   (or: bash scripts/build-images.sh)
 ARG NODE_IMAGE=node:22.23.5-alpine3.25@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694
+# hadolint ignore=DL3006
 FROM ${NODE_IMAGE}
 ARG EXO_VERSION=0.0.0-unversioned
 ENV NODE_ENV=production

@@ -6,6 +6,7 @@
 #   - the runtime settings (non-root user, NODE_ENV, healthcheck program) are defined in one place.
 # Build: docker compose build node-base   (or: bash scripts/build-images.sh)
 ARG NODE_IMAGE=node:22.23.5-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+# hadolint ignore=DL3006
 FROM ${NODE_IMAGE}
 
 ENV NODE_ENV=production
