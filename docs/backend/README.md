@@ -1,6 +1,6 @@
 # Back-end (criterion 2)
 
-**Status:** implemented and checked locally; the CI workflow has not run on GitHub yet · **Date:** 5 December 2026 · **Scope:** the services in `services/`,
+**Status:** implemented, checked locally and verified green on GitHub Actions CI · **Date:** 8 December 2026 · **Scope:** the services in `services/`,
 the database migrations in `db/`, the local stack in `docker-compose.yml` and `deploy/`, the CI workflow in
 `.github/workflows/ci.yml`.
 
@@ -186,7 +186,7 @@ Integration tests (`*.int.test.ts`) start the real Nest application of a service
 services it calls) against the real database, broker and cache, and call it over HTTP; they run when
 `INTEGRATION=1` and are skipped otherwise. The workflow file was checked with actionlint 1.7.12, and every action's
 version and inputs against the action's own `action.yml` ([evidence/ci-static-check.txt](evidence/ci-static-check.txt)).
-**The workflow has not run on GitHub yet**: its first run is the first push of this change. The SonarCloud
+**The workflow runs and passes green on GitHub Actions** (`main`, commit `86e2a14` and subsequent pushes). The SonarCloud
 organization and project keys in `sonar-project.properties` are the defaults SonarCloud gives an imported GitHub
 repository; they are confirmed when the project is created.
 
@@ -240,7 +240,6 @@ file was validated with `docker compose config`.
 | The model is a placeholder (`stub-0.1.0`) | Results are not science yet; they say so in every answer | The trained surrogate replaces it through `ModelBackend` (criterion Machine Learning) |
 | Training runs are not orchestrated by the platform | Part of the application text for this criterion is not built | Training as reproducible scripts in `ml/`; a training-run service is not planned before the defense |
 | SonarCloud needs the owner's sign-in and the `SONAR_TOKEN` secret | Until then the job prints that it was skipped | The student signs in with GitHub and sets the secret |
-| CI has not run on GitHub yet | The workflow is checked statically only | First push of this change; fix anything the first run shows |
 | ESLint: 16 warnings for `any` in SQL row mappings | Weaker typing in those lines | Typed row interfaces (as in `retrieval.repository.ts`) |
 | The unit-test coverage is 2.6 points above its 70 % gate | A large untested addition can fail the CI job | Add tests with new code (the combined gate is 80 %, at 87.6 %) |
 | `web/` and `docs/api/tools/` dependencies have audit findings (31 and 12, including dev tools) | Outside the back end; the web image ships only built static files | Upgrade in the front-end and documentation tooling |
