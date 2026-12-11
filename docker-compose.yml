@@ -242,6 +242,7 @@ services:
       OTEL_SERVICE_NAME: inference       # metrics on its HTTP port 8000 (/metrics), next to /health
       MODEL_BACKEND: ${MODEL_BACKEND:-stub}
       MODEL_PATH: ${MODEL_PATH:-}
+      MODEL_SHA256: ${MODEL_SHA256:-}  # optional pin of the model bundle (SHA-256); the service refuses to load any other file
     stop_grace_period: 20s   # the worker finishes the message in hand (up to 10 s) before the process exits
     # healthcheck: from the image (ready = model loaded and connected to RabbitMQ)
     depends_on:

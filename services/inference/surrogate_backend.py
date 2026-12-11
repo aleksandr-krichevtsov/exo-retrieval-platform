@@ -7,8 +7,11 @@ standard library so `python3 messages.py --examples` continues to work in enviro
 from __future__ import annotations
 
 import hashlib
+import hmac
+import io
 import json
 import os
+import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from model_backend import ModelBackend, ParameterEstimate, Prediction, SpectrumPoint, register_backend
@@ -20,6 +23,11 @@ DEFAULT_SAMPLES = 2000
 EPS_DEPTH = 1e-12
 EPS_NOISE = 1e-15
 GRID_ATOL_UM = 1.5e-3
+SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
+
+
+class ModelIntegrityError(RuntimeError):
+    """The model bundle on disk is not the one the deployment pinned (MODEL_SHA256). The service must not start."""
 
 
 def _silu(np, x):
@@ -113,9 +121,16 @@ class SurrogateBackend(ModelBackend):
     software_version = "surrogate-0.1.0"
     stub = False
 
-    def __init__(self, model_path: Optional[str] = None, n_samples: int = DEFAULT_SAMPLES) -> None:
+    def __init__(self, model_path: Optional[str] = None, n_samples: int = DEFAULT_SAMPLES,
+                 expected_sha256: Optional[str] = None) -> None:
         super().__init__()
         self.model_path = model_path or DEFAULT_BUNDLE_PATH
+        # Optional pin of the bundle (SHA-256, lowercase hex). When set, load() refuses any other file (fail closed).
+        pin = (expected_sha256 if expected_sha256 is not None else os.environ.get("MODEL_SHA256", "")).strip()
+        if pin and not SHA256_HEX.match(pin):
+            raise ValueError("MODEL_SHA256 must be 64 lowercase hexadecimal characters")
+        self.expected_sha256: Optional[str] = pin or None
+        self.artifact_sha256: Optional[str] = None  # SHA-256 of the bytes that were actually loaded
         self.n_samples = n_samples
         self._np = None
         self._grid_wl = None
@@ -139,7 +154,15 @@ class SurrogateBackend(ModelBackend):
 
         if not os.path.isfile(self.model_path):
             raise FileNotFoundError(f"surrogate model bundle not found at {self.model_path}")
-        with np.load(self.model_path, allow_pickle=False) as z:
+        # Read once, hash, and parse the very same bytes (no window between the check and the use of the file).
+        with open(self.model_path, "rb") as fh:
+            raw = fh.read()
+        digest = hashlib.sha256(raw).hexdigest()
+        if self.expected_sha256 is not None and not hmac.compare_digest(digest, self.expected_sha256):
+            raise ModelIntegrityError(
+                f"model bundle {self.model_path} has SHA-256 {digest}, but MODEL_SHA256 pins {self.expected_sha256}")
+        self.artifact_sha256 = digest
+        with np.load(io.BytesIO(raw), allow_pickle=False) as z:
             arrays = {k: z[k] for k in z.files}
         self._np = np
         self.metadata = json.loads(str(arrays["metadata_json"]))

@@ -1,14 +1,19 @@
 """Tests of the model layer and the business layer: python -m unittest."""
+import hashlib
 import json
 import os
 import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 from model_backend import (ModelBackend, ModelOutputError, ParameterEstimate, Prediction, SpectrumPoint, StubBackend,
                            available_backends, check_prediction, create_backend, register_backend, run_backend)
-from surrogate_backend import PARAMETERS as SURROGATE_PARAMETERS, SurrogateBackend
+from surrogate_backend import PARAMETERS as SURROGATE_PARAMETERS, ModelIntegrityError, SurrogateBackend
+
+# SHA-256 of services/inference/models/surrogate-abc-v1.npz (also in docs/ml/evidence and the SQL seed; ml/scripts/check_model_sync.py)
+REPO_BUNDLE_SHA256 = "abf5d7d31195eb137c40ce127b4cca723c79aa51a29f4bfa6477623efeec1618"
 
 SPECTRUM = [{"wavelength_um": w, "depth": 0.0145, "depth_err": 4e-5} for w in (1.0, 1.9, 2.8)]
 
@@ -249,6 +254,79 @@ class Surrogate(unittest.TestCase):
                 b.predict(pts_desc, ["unknown_gas"])
             with self.assertRaisesRegex(ValueError, "at least one parameter"):
                 b.predict(pts_desc, [])
+
+class SurrogateIntegrityPin(unittest.TestCase):
+    """MODEL_SHA256: the service refuses to load a bundle that is not the pinned one (substitution of the model file)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.path = os.path.join(self._tmp.name, "bundle.npz")
+        _make_mini_bundle(self.path)
+        with open(self.path, "rb") as fh:
+            self.raw = fh.read()
+        self.sha = hashlib.sha256(self.raw).hexdigest()
+
+    def test_matching_pin_loads_and_reports_the_hash(self):
+        b = SurrogateBackend(self.path, expected_sha256=self.sha)
+        b.load()
+        self.assertTrue(b.loaded)
+        self.assertEqual(b.artifact_sha256, self.sha)
+
+    def test_without_a_pin_the_hash_is_still_reported(self):
+        b = SurrogateBackend(self.path)
+        b.load()
+        self.assertIsNone(b.expected_sha256)
+        self.assertEqual(b.artifact_sha256, self.sha)
+
+    def test_wrong_pin_refuses_to_load(self):
+        b = SurrogateBackend(self.path, expected_sha256="0" * 64)
+        with self.assertRaises(ModelIntegrityError):
+            b.load()
+        self.assertFalse(b.loaded)
+
+    def test_a_bit_flip_at_sampled_positions_is_refused(self):
+        # a sample of positions over the whole file, including the first and the last byte
+        step = max(1, len(self.raw) // 40)
+        for pos in list(range(0, len(self.raw), step)) + [len(self.raw) - 1]:
+            data = bytearray(self.raw)
+            data[pos] ^= 0x01
+            with open(self.path, "wb") as fh:
+                fh.write(bytes(data))
+            with self.assertRaises(ModelIntegrityError, msg=f"byte {pos}"):
+                SurrogateBackend(self.path, expected_sha256=self.sha).load()
+
+    def test_truncated_and_appended_files_are_refused(self):
+        for data in (self.raw[:-1], self.raw + b"\x00"):
+            with open(self.path, "wb") as fh:
+                fh.write(data)
+            with self.assertRaises(ModelIntegrityError):
+                SurrogateBackend(self.path, expected_sha256=self.sha).load()
+
+    def test_pin_from_the_environment(self):
+        with mock.patch.dict(os.environ, {"MODEL_SHA256": self.sha}):
+            b = create_backend("surrogate", self.path)
+            b.load()
+            self.assertEqual(b.expected_sha256, self.sha)
+        with mock.patch.dict(os.environ, {"MODEL_SHA256": "f" * 64}):
+            with self.assertRaises(ModelIntegrityError):
+                create_backend("surrogate", self.path).load()
+
+    def test_malformed_pin_is_a_configuration_error(self):
+        for bad in ("abc", "G" * 64, self.sha.upper(), self.sha + "0"):
+            with self.assertRaisesRegex(ValueError, "MODEL_SHA256"):
+                SurrogateBackend(self.path, expected_sha256=bad)
+        with mock.patch.dict(os.environ, {"MODEL_SHA256": "not a hash"}):
+            with self.assertRaisesRegex(ValueError, "MODEL_SHA256"):
+                SurrogateBackend(self.path)
+
+    def test_the_bundle_in_the_repository_matches_the_release_pin(self):
+        repo_bundle = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "surrogate-abc-v1.npz")
+        if not os.path.isfile(repo_bundle):
+            self.skipTest("trained bundle not present")
+        b = SurrogateBackend(repo_bundle, expected_sha256=REPO_BUNDLE_SHA256)
+        b.load()
+        self.assertEqual(b.artifact_sha256, REPO_BUNDLE_SHA256)
 
 
 if __name__ == "__main__":
