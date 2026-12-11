@@ -1,0 +1,10 @@
+{
+  "payload": "eyJoZWFkIjoiN2RlMDQ3ZDdlOTU3YjkzMjlkZmUxZmRhNmZjZmIxOTgxZmYzYzRiYmQ0OWQ3ZThhNjhmYzAyYTc0NzY3YjUwNSIsImxlbmd0aCI6NSwic2NoZW1hIjoiZXhvLmNoYWluLWNoZWNrcG9pbnQvdjEiLCJzaWduZWRBdCI6IjIwMjYtMTItMTFUMTY6MDg6MjlaIn0=",
+  "payloadType": "application/vnd.exo.chain-checkpoint.v1+json",
+  "signatures": [
+    {
+      "keyid": "1ad34b6f7dc6d65a7cd66c5bdba97859a3bb74a76d88bd9bf75075ebd397b390",
+      "sig": "qRNCWQeT70PNKCMCpFRArbJeXAckyWks8YTtgSOZlBgE70VBgIJ92cnK4LuKMcJoBHisPYTkTqTR9tobRBYeDQ=="
+    }
+  ]
+}

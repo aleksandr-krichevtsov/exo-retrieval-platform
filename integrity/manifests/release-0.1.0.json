@@ -1,0 +1,81 @@
+{
+  "files": [
+    {
+      "bytes": 7306,
+      "path": "db/seeds/01_abc_surrogate.sql",
+      "sha256": "773c270a1ed8db20c26088bfd82615217b40fd89be8301c6af0e5419ff8bf092"
+    },
+    {
+      "bytes": 4375,
+      "path": "docs/ml/data-manifest.json",
+      "sha256": "0450d7f8386c049fab7e0b39231f5525ce902750877026f66f53a8fefa7e4337"
+    },
+    {
+      "bytes": 1168,
+      "path": "docs/ml/evidence/coverage-inference.txt",
+      "sha256": "ed0f5e976cac0052903e628d4d5cfbe2efebe34875ba815a8302ee7cab9bf5d7"
+    },
+    {
+      "bytes": 1558,
+      "path": "docs/ml/evidence/coverage-ml.txt",
+      "sha256": "c289b3d4c4baed93872e63ed5bd17ad25be86af60294918f37bc01fe08835443"
+    },
+    {
+      "bytes": 1340,
+      "path": "docs/ml/evidence/data-checks.json",
+      "sha256": "70b3150609ddbf2ab41376e20971b02d4f9753b79bddfded8a5fc0404386ada4"
+    },
+    {
+      "bytes": 295563,
+      "path": "docs/ml/evidence/heldout_evaluation.json",
+      "sha256": "5e763267a8b82ae1014ffb1f76e92970830fd950ab1118381ba8cc1b7b83475b"
+    },
+    {
+      "bytes": 7593,
+      "path": "docs/ml/evidence/hpo_results.json",
+      "sha256": "414740cf3f9ed61d1d340f1b07e8c80511e67c0b4182c8a2f8b95f2c8bf74cfa"
+    },
+    {
+      "bytes": 4129,
+      "path": "docs/ml/evidence/latency_optimization.json",
+      "sha256": "0c11e5e3211bd4603ff956ca8ffe571ae33ab843425b9b66a995a67b70537958"
+    },
+    {
+      "bytes": 3770,
+      "path": "docs/ml/evidence/mlflow-runs.txt",
+      "sha256": "711bffb1ae5866d9c0617a03b45570e6f83057dec5d38c399f6838ee8381ae02"
+    },
+    {
+      "bytes": 2189,
+      "path": "docs/ml/evidence/platform-surrogate-check.txt",
+      "sha256": "7c5f1579f46826371f1408a8cc9fff7f41ed9d3bfd1063eb299411b406f0b80a"
+    },
+    {
+      "bytes": 16901,
+      "path": "docs/ml/evidence/shap_attribution.json",
+      "sha256": "41928cd3a90f7b71e6a82a68f1b8c8b3e52f947d41e27d391e5777f3da54604c"
+    },
+    {
+      "bytes": 72758,
+      "path": "docs/ml/evidence/validation_and_selection.json",
+      "sha256": "7a852aca5b2c8312f114aa9ae8ddaac6e3302c0d2340abdb7c76b52fd9b237dd"
+    },
+    {
+      "bytes": 6332,
+      "path": "docs/ml/model-card.md",
+      "sha256": "288250c858b241134b472c320c67954346336278845560bb95256d6ea33b11b0"
+    },
+    {
+      "bytes": 2038,
+      "path": "ml/configs/protocol.json",
+      "sha256": "cc81a529dd004fd4ffa9f16112109f6f678a0e0eb21b215d379fb584c23122dc"
+    },
+    {
+      "bytes": 15989967,
+      "path": "services/inference/models/surrogate-abc-v1.npz",
+      "sha256": "abf5d7d31195eb137c40ce127b4cca723c79aa51a29f4bfa6477623efeec1618"
+    }
+  ],
+  "manifestSha256": "3a87371d3940ce5529b04328fac2d00e2659201f7181c636d18260bdf1bff2d1",
+  "schema": "exo.manifest/v1"
+}

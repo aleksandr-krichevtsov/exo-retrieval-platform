@@ -1,0 +1,24 @@
+{
+  "keys": [
+    {
+      "createdAt": "2026-12-11T16:02:05Z",
+      "crv": "Ed25519",
+      "kid": "1ad34b6f7dc6d65a7cd66c5bdba97859a3bb74a76d88bd9bf75075ebd397b390",
+      "kty": "OKP",
+      "purpose": "production",
+      "status": "active",
+      "x": "7Nif6bcbqrR-69v-zTWnOfQnmhsK8FU_XVl-0k3BsFk"
+    },
+    {
+      "createdAt": "2026-12-11T12:56:12Z",
+      "crv": "Ed25519",
+      "kid": "e5f6ca2dd6468c67ccb698d8f2a4a965507c5db1398fac3ba74f31b438252576",
+      "kty": "OKP",
+      "purpose": "demo",
+      "retiredAt": "2026-12-11T16:06:14Z",
+      "status": "retired",
+      "x": "9GfflEFMcKZ-c_iTeDwqPL4WrS1Airv9cv4I6yYPZEY"
+    }
+  ],
+  "schema": "exo.keyring/v1"
+}
