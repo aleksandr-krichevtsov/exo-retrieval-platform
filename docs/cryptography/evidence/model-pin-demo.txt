@@ -1,0 +1,14 @@
+# Fail-closed model pin (services/inference, MODEL_BACKEND=surrogate), run 2026-12-11 on the local stack.
+# Command: MODEL_BACKEND=surrogate [MODEL_PATH=...] MODEL_SHA256=<pin> python main.py   (second instance on port 8001)
+# Genuine bundle SHA-256 (pin used in case 1): abf5d7d31195eb137c40ce127b4cca723c79aa51a29f4bfa6477623efeec1618
+# Case 1: a copy of the bundle with ONE bit flipped (byte 8000000, bit 0), pin = SHA-256 of the genuine bundle.
+# Case 2: the genuine bundle, pin = 64 zeros (a wrong pin).
+
+--- tampered bundle (1 bit flipped), correct pin:
+  surrogate_backend.ModelIntegrityError: model bundle /tmp/exo-demo/tampered.npz has SHA-256 1dd9f8e7e4031dc1c0b33e06b635c5f22b1f857271707128d941829067a23621, but MODEL_SHA256 pins abf5d7d31195eb137c40ce127b4cca723c79aa51a29f4bfa6477623efeec1618
+  service log: Application startup failed. Exiting.
+  exit code: 3
+--- genuine bundle, wrong pin:
+  surrogate_backend.ModelIntegrityError: model bundle /home/claude/exo-retrieval-platform/services/inference/models/surrogate-abc-v1.npz has SHA-256 abf5d7d31195eb137c40ce127b4cca723c79aa51a29f4bfa6477623efeec1618, but MODEL_SHA256 pins 0000000000000000000000000000000000000000000000000000000000000000
+  service log: Application startup failed. Exiting.
+  exit code: 3

@@ -1,0 +1,5 @@
+# actionlint run 2026-12-11 on .github/workflows/integrity.yml and ci.yml (binary from the rhysd/actionlint release; SHA-256 checked against the published checksums file)
+1.7.12
+installed by downloading from release page
+built with go1.26.1 compiler for linux/amd64
+exit code 0

@@ -1,0 +1,20 @@
+# integrity/scripts/e2e-publish.sh exo.abc.heldout-planet-4 docs/cryptography/evidence, run 2026-12-11 against the local stack (MODEL_BACKEND=surrogate, MODEL_SHA256 pinned).
+# The key is the DEMO key e5f6ca2d...; the private key was ephemeral and is not stored.
+result f0c684b7-7ea5-48d6-81be-4b5952ff2359 shared (frozen by the database)
+curator step done: public identifier exo.abc.heldout-planet-4
+signed -> docs/cryptography/evidence/exo.abc.heldout-planet-4.result.dsse.json (key e5f6ca2dd6468c67), logged in integrity/log/experiment-log.jsonl
+--- Python verifier
+OK    signature valid, key e5f6ca2dd6468c67 (demo, active), signed at 2026-12-11T12:56:19Z
+NOTE  this is a DEMO key: the signature proves integrity of the content, not the publisher's identity
+OK    payload is a public result: exo.abc.heldout-planet-4
+OK    the model (SHA-256 abf5d7d31195eb13...) is the released file services/inference/models/surrogate-abc-v1.npz
+VERIFIED
+--- Node verifier
+OK signature valid, key e5f6ca2dd6468c67 (demo), signed at 2026-12-11T12:56:19Z, result exo.abc.heldout-planet-4
+NOTE DEMO key: integrity of the content, not the publisher identity
+OK model is the released file services/inference/models/surrogate-abc-v1.npz
+--- tampering: one published number changed
+FAIL  bad_signature: the signature of key e5f6ca2dd6468c67... is not valid
+NOT VERIFIED
+FAIL bad_signature: the signature of key e5f6ca2dd6468c67 is not valid
+tampered result refused by both verifiers

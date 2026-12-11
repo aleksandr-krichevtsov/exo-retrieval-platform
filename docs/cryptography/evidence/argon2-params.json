@@ -1,0 +1,12 @@
+{
+  "prefix": "$argon2id$v=19$m=65536,t=3,p=4",
+  "saltAndHashLengthChars": [
+    22,
+    43
+  ],
+  "hashMs": 119.3,
+  "verifyMedianMs": 123.6,
+  "argon2Version": "0.41.1",
+  "node": "v22.23.5",
+  "note": "Parameters are the library defaults (no explicit options besides the type). Salt 22 base64 characters = 16 bytes, tag 43 = 32 bytes."
+}

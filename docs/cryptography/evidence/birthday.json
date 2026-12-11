@@ -1,0 +1,83 @@
+{
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpuCount": 2,
+    "cryptography": "50.0.1",
+    "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+    "python": "3.13.18"
+  },
+  "generatedBy": "integrity/scripts/birthday.py",
+  "note": "inputs are SHA-256(salt || counter); the k leading bits of the digest are compared",
+  "rows": [
+    {
+      "bits": 16,
+      "log2MeanDraws": 8.25,
+      "meanDraws": 303.6,
+      "ratioMeasuredToTheory": 0.944,
+      "semDraws": 9.2,
+      "theoryMean": 321.5,
+      "theoryWithinTwoSem": true,
+      "trials": 300
+    },
+    {
+      "bits": 20,
+      "log2MeanDraws": 10.4,
+      "meanDraws": 1347.0,
+      "ratioMeasuredToTheory": 1.049,
+      "semDraws": 51.0,
+      "theoryMean": 1284.1,
+      "theoryWithinTwoSem": true,
+      "trials": 200
+    },
+    {
+      "bits": 24,
+      "log2MeanDraws": 12.5,
+      "meanDraws": 5791.6,
+      "ratioMeasuredToTheory": 1.128,
+      "semDraws": 298.1,
+      "theoryMean": 5134.2,
+      "theoryWithinTwoSem": false,
+      "trials": 100
+    },
+    {
+      "bits": 28,
+      "log2MeanDraws": 14.34,
+      "meanDraws": 20680.4,
+      "ratioMeasuredToTheory": 1.007,
+      "semDraws": 1329.1,
+      "theoryMean": 20535.0,
+      "theoryWithinTwoSem": true,
+      "trials": 60
+    },
+    {
+      "bits": 32,
+      "log2MeanDraws": 16.18,
+      "meanDraws": 74407.1,
+      "ratioMeasuredToTheory": 0.906,
+      "semDraws": 6261.8,
+      "theoryMean": 82137.9,
+      "theoryWithinTwoSem": true,
+      "trials": 30
+    },
+    {
+      "bits": 36,
+      "log2MeanDraws": 18.53,
+      "meanDraws": 378678.3,
+      "ratioMeasuredToTheory": 1.153,
+      "semDraws": 44282.0,
+      "theoryMean": 328549.4,
+      "theoryWithinTwoSem": true,
+      "trials": 16
+    },
+    {
+      "bits": 40,
+      "log2MeanDraws": 20.53,
+      "meanDraws": 1514737.9,
+      "ratioMeasuredToTheory": 1.153,
+      "semDraws": 447355.6,
+      "theoryMean": 1314195.8,
+      "theoryWithinTwoSem": true,
+      "trials": 8
+    }
+  ]
+}

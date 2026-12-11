@@ -1,0 +1,111 @@
+{
+  "chain": {
+    "append_fsync": {
+      "entries": 300,
+      "entriesPerSecond": 6615.1
+    },
+    "append_nofsync": {
+      "entries": 2000,
+      "entriesPerSecond": 10349.9
+    },
+    "verify_node_incl_startup": {
+      "entries": 20000,
+      "entriesPerSecond": 57684.4,
+      "exitCode": 0
+    },
+    "verify_python": {
+      "bytes": 6017780,
+      "entries": 20000,
+      "entriesPerSecond": 42573.3
+    }
+  },
+  "ed25519Python": {
+    "dsseSign1KiBPayload": {
+      "medianUs": 33.54,
+      "minUs": 32.95,
+      "n": 3000,
+      "p95Us": 41.32
+    },
+    "dsseVerify1KiBPayload": {
+      "medianUs": 97.7,
+      "minUs": 91.72,
+      "n": 3000,
+      "p95Us": 164.82
+    },
+    "sign1KiB": {
+      "medianUs": 29.0,
+      "minUs": 28.29,
+      "n": 3000,
+      "p95Us": 48.74
+    },
+    "verify1KiB": {
+      "medianUs": 88.54,
+      "minUs": 84.83,
+      "n": 3000,
+      "p95Us": 133.81
+    }
+  },
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpuCount": 2,
+    "cryptography": "50.0.1",
+    "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+    "python": "3.13.18"
+  },
+  "generatedBy": "integrity/scripts/bench.py",
+  "keyUnlock": {
+    "medianUs": 483767.42,
+    "minUs": 473738.26,
+    "n": 20,
+    "p95Us": 488887.81
+  },
+  "node": {
+    "ed25519Sign1KiB": {
+      "medianUs": 36.16,
+      "minUs": 34.2,
+      "n": 3000,
+      "p95Us": 52.34
+    },
+    "ed25519Verify1KiB": {
+      "medianUs": 92.67,
+      "minUs": 91.25,
+      "n": 3000,
+      "p95Us": 109.4
+    },
+    "node": "v22.23.5",
+    "sha256_16MiB_MBps": 1088.3
+  },
+  "opensslReference": {
+    "ed25519Raw": [
+      "                              sign    verify    sign/s verify/s",
+      " 253 bits EdDSA (Ed25519)   0.0000s   0.0001s  30220.3  10973.5"
+    ],
+    "sha256Raw": [
+      "type             16 bytes     64 bytes    256 bytes   1024 bytes   8192 bytes  16384 bytes",
+      "sha256          127191.00k   348561.27k   898556.25k  1448179.39k  1805214.77k  1800790.96k"
+    ],
+    "version": "OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)"
+  },
+  "sha256Python": {
+    "1024": {
+      "MBps": 971.1,
+      "medianUs": 1.05
+    },
+    "1048576": {
+      "MBps": 1830.9,
+      "medianUs": 572.71
+    },
+    "16777216": {
+      "MBps": 1310.9,
+      "medianUs": 12798.33
+    },
+    "64": {
+      "MBps": 138.8,
+      "medianUs": 0.46
+    },
+    "65536": {
+      "MBps": 1510.2,
+      "medianUs": 43.4
+    }
+  }
+}

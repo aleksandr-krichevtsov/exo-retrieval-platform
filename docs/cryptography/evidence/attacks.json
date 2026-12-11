@@ -1,0 +1,137 @@
+{
+  "A2_pin_in_inference_service": {
+    "genuineBundleLoads": true,
+    "singleBitFlips": {
+      "attempted": 202,
+      "positions": "first byte, last byte and the rest drawn with the seed",
+      "refused": 202,
+      "seed": 20261212
+    }
+  },
+  "A_model_substitution": {
+    "bundleBytes": 15989967,
+    "bundleSha256": "abf5d7d31195eb137c40ce127b4cca723c79aa51a29f4bfa6477623efeec1618",
+    "deletedFile": "detected",
+    "otherSubstitutions": {
+      "all_zero_same_size": "detected",
+      "empty_file": "detected",
+      "extended_1_byte": "detected",
+      "other_file_content": "detected",
+      "truncated_1_byte": "detected"
+    },
+    "singleBitFlips": {
+      "attempted": 1002,
+      "detected": 1002,
+      "seed": 20261211
+    }
+  },
+  "B_log_tampering": {
+    "classes": {
+      "append_forged_entry_wrong_prev": {
+        "attempted": 1,
+        "chainAloneExpectedToDetectAll": true,
+        "detectedByChain": 1,
+        "detectedWithAnchor": 1
+      },
+      "delete_entry_and_renumber_and_reseal": {
+        "attempted": 50,
+        "chainAloneExpectedToDetectAll": false,
+        "detectedByChain": 0,
+        "detectedWithAnchor": 50
+      },
+      "delete_entry_keep_rest": {
+        "attempted": 50,
+        "chainAloneExpectedToDetectAll": false,
+        "detectedByChain": 49,
+        "detectedWithAnchor": 50
+      },
+      "duplicate_entry": {
+        "attempted": 50,
+        "chainAloneExpectedToDetectAll": true,
+        "detectedByChain": 50,
+        "detectedWithAnchor": 50
+      },
+      "edit_entry_and_recompute_all_later_hashes": {
+        "attempted": 50,
+        "chainAloneExpectedToDetectAll": false,
+        "detectedByChain": 0,
+        "detectedWithAnchor": 50
+      },
+      "edit_entry_and_reseal_that_entry": {
+        "attempted": 50,
+        "chainAloneExpectedToDetectAll": false,
+        "detectedByChain": 49,
+        "detectedWithAnchor": 50
+      },
+      "edit_entry_keep_hash": {
+        "attempted": 50,
+        "chainAloneExpectedToDetectAll": true,
+        "detectedByChain": 50,
+        "detectedWithAnchor": 50
+      },
+      "swap_adjacent": {
+        "attempted": 49,
+        "chainAloneExpectedToDetectAll": true,
+        "detectedByChain": 49,
+        "detectedWithAnchor": 49
+      },
+      "truncate_tail_k_entries": {
+        "attempted": 49,
+        "chainAloneExpectedToDetectAll": false,
+        "detectedByChain": 0,
+        "detectedWithAnchor": 49
+      }
+    },
+    "entries": 50,
+    "undetectedByChainAlone": {
+      "append_forged_entry_wrong_prev": 0,
+      "delete_entry_and_renumber_and_reseal": 50,
+      "delete_entry_keep_rest": 1,
+      "duplicate_entry": 0,
+      "edit_entry_and_recompute_all_later_hashes": 50,
+      "edit_entry_and_reseal_that_entry": 1,
+      "edit_entry_keep_hash": 0,
+      "swap_adjacent": 0,
+      "truncate_tail_k_entries": 49
+    },
+    "undetectedWithAnchor": {
+      "append_forged_entry_wrong_prev": 0,
+      "delete_entry_and_renumber_and_reseal": 0,
+      "delete_entry_keep_rest": 0,
+      "duplicate_entry": 0,
+      "edit_entry_and_recompute_all_later_hashes": 0,
+      "edit_entry_and_reseal_that_entry": 0,
+      "edit_entry_keep_hash": 0,
+      "swap_adjacent": 0,
+      "truncate_tail_k_entries": 0
+    }
+  },
+  "C_envelope_tampering": {
+    "malleability_S_plus_L": "rejected",
+    "payloadBitFlips": {
+      "accepted": 0,
+      "attempted": 3776
+    },
+    "payloadBytes": 472,
+    "relabelled_payload_type": "rejected",
+    "replayed_valid_envelope_for_other_type_verifier": "rejected",
+    "signatureBitFlips": {
+      "accepted": 0,
+      "attempted": 512
+    },
+    "signatureBytes": 64,
+    "signed_by_other_key_claiming_our_kid": "rejected",
+    "signed_by_unknown_key": "rejected",
+    "truncated_signature": "rejected",
+    "verifier_expecting_other_type": "rejected",
+    "zero_signature": "rejected"
+  },
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpuCount": 2,
+    "cryptography": "50.0.1",
+    "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+    "python": "3.13.18"
+  },
+  "generatedBy": "integrity/scripts/attacks.py"
+}

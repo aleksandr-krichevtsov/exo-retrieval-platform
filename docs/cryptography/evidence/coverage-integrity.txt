@@ -1,0 +1,14 @@
+Name                          Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------
+exo_integrity/__init__.py         1      0      0      0   100%
+exo_integrity/__main__.py         3      3      0      0     0%   1-5
+exo_integrity/chain.py          191      3     68      1    98%   165-166, 203
+exo_integrity/checkpoint.py      21      0      6      0   100%
+exo_integrity/cli.py            210      6     50      6    95%   91, 94, 96->98, 199, 268-269, 282
+exo_integrity/dsse.py            90      1     28      1    98%   55
+exo_integrity/hashing.py         53      0     22      0   100%
+exo_integrity/keys.py           145      3     48      1    98%   53, 171-172
+exo_integrity/manifest.py       129      3     58      2    97%   70->57, 76, 171-172
+exo_integrity/publish.py        125      2     38      3    97%   144->146, 147, 166
+-------------------------------------------------------------------------
+TOTAL                           968     21    318     14    97%

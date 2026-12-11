@@ -1,0 +1,35 @@
+flowchart TB
+  subgraph PLATFORM["Platform (online, existing criteria)"]
+    GW["Gateway<br/>verifies JWT: HS256 only, issuer checked"]
+    ID["Identity service<br/>Argon2id passwords<br/>reset token stored as SHA-256"]
+    RT["Retrieval + Registry<br/>spectrum SHA-256 and model SHA-256<br/>in provenance record<br/>shared results frozen by DB triggers"]
+    INF["Inference service<br/>MODEL_SHA256 pin: bundle hash checked<br/>at load, fail closed"]
+  end
+  subgraph REPO["Git repository"]
+    MAN["Release manifest<br/>SHA-256 of model bundle, data manifest,<br/>seed, evidence"]
+    LOG["Experiment log<br/>hash chain, append only"]
+    KR["Key ring: PUBLIC keys only<br/>kid = SHA-256 of key"]
+  end
+  subgraph OFFLINE["Publisher machine (offline)"]
+    SK["Ed25519 private key<br/>OpenSSH format, bcrypt_pbkdf, mode 0600"]
+    CLI["exo-integrity CLI"]
+  end
+  subgraph VERIFY["Anyone, offline"]
+    PY["Python verifier"]
+    NODE["Node.js verifier<br/>zero dependencies"]
+  end
+  CI["CI: verify-repo.sh<br/>+ append-only check vs base branch"]
+  ID -->|"issues JWT"| GW
+  GW -->|"authorised requests"| RT
+  RT -->|"job"| INF
+  INF -->|"result + provenance"| RT
+  RT -->|"public result JSON"| CLI
+  MAN -->|"is the model released?"| CLI
+  SK -->|"sign"| CLI
+  CLI -->|"DSSE envelope: signed result,<br/>signed manifest, signed checkpoint"| REPO
+  CLI -->|"result_published entry"| LOG
+  KR --> PY
+  KR --> NODE
+  REPO --> PY
+  REPO --> NODE
+  REPO --> CI

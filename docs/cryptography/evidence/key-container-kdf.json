@@ -1,0 +1,37 @@
+{
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpuCount": 2,
+    "cryptography": "50.0.1",
+    "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+    "python": "3.13.18"
+  },
+  "generatedBy": "integrity/scripts/legacy_kdf_check.py",
+  "openssh_bcrypt_pbkdf": {
+    "cipher": "aes256-ctr",
+    "kdf": "bcrypt",
+    "loadTime": {
+      "medianUs": 481866.76,
+      "minUs": 466512.85,
+      "n": 20,
+      "p95Us": 495737.4
+    },
+    "rounds": 64,
+    "saltBytes": 16
+  },
+  "pkcs8_BestAvailableEncryption": {
+    "asn1": [
+      "5:d=2  hl=2 l=   9 prim: OBJECT            :PBES2",
+      "20:d=4  hl=2 l=   9 prim: OBJECT            :PBKDF2",
+      "51:d=5  hl=2 l=   2 prim: INTEGER           :0800",
+      "57:d=6  hl=2 l=   8 prim: OBJECT            :hmacWithSHA256",
+      "71:d=4  hl=2 l=   9 prim: OBJECT            :aes-256-cbc"
+    ],
+    "loadTime": {
+      "medianUs": 300.62,
+      "minUs": 284.35,
+      "n": 20,
+      "p95Us": 519.66
+    }
+  }
+}

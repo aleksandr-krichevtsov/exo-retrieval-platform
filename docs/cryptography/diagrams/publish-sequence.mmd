@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  participant R as Researcher
+  participant P as Platform
+  participant C as Curator (DB step)
+  participant S as Publisher (offline key)
+  participant G as Git + CI
+  participant V as Verifier (anyone)
+  R->>P: upload spectrum, start job
+  P->>P: inference loads the model; with MODEL_SHA256 set, only if its SHA-256 matches
+  P->>P: store result and provenance (spectrum hash, model hash)
+  R->>P: share result (database freezes it)
+  C->>P: make public, assign public identifier
+  S->>P: GET /api/registry/public/results/{id} (no token)
+  S->>S: check: model hash is in the release manifest
+  S->>S: sign DSSE envelope with Ed25519, append result_published to log
+  S->>G: commit envelope, log, signed checkpoint
+  G->>G: verify manifest, signatures, log, append-only rule
+  V->>G: fetch envelope and public key ring
+  V->>V: verify signature, key policy, model hash, optional spectrum hash
