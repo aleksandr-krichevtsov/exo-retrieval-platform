@@ -2,8 +2,8 @@
 
     inference.requests  --InferenceRequested-->  worker  --InferenceStarted / InferenceCompleted / InferenceFailed-->  exo.events
 
-The model is whatever backend main.py loaded (model_backend.py; until the neural surrogate is trained, the STUB with
-placeholders marked softwareVersion "stub-0.1.0"); the messaging around it is final. Contract: docs/architecture/asyncapi.yaml and
+The model is whatever backend main.py loaded (model_backend.py: MODEL_BACKEND=surrogate for the trained surrogate,
+or the STUB with placeholders marked softwareVersion "stub-0.1.0" for the 8-bin test data); the messaging around it is final. Contract: docs/architecture/asyncapi.yaml and
 services/common/contracts/*.schema.json.
 
 Delivery rules (the same as the Node services, services/common/src/messaging.ts):

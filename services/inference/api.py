@@ -223,7 +223,13 @@ def create_app(service: InferenceService, broker_connected: Callable[[], bool] =
             answer = await run_in_threadpool(service.infer, body, "http")
         except ModelNotReady:
             return error_response(503, "The model is still loading. Try again in a moment.")
-        except (ModelOutputError, ValueError, ArithmeticError) as e:
+        except ModelOutputError as e:
+            log("error", "model run failed", error=str(e))
+            return error_response(500, "The model could not process this spectrum.")
+        except ValueError as e:
+            # The backend rejects the input itself (e.g. the surrogate's wavelength grid or bin count): a client error.
+            return error_response(400, str(e) or "The model cannot use this spectrum.")
+        except ArithmeticError as e:
             log("error", "model run failed", error=str(e))
             return error_response(500, "The model could not process this spectrum.")
         log("info", "inference (http)", parameters=len(request.parameters), points=len(request.spectrum))

@@ -229,7 +229,8 @@ services:
 
   inference:
     # Inference service (FastAPI): takes InferenceRequested from RabbitMQ and runs the model backend
-    # (MODEL_BACKEND; still the stub until the surrogate is trained, see services/inference/model_backend.py).
+    # (MODEL_BACKEND: "stub" for the 8-bin test fixture, "surrogate" for the trained ABC model in models/ together with
+    # db/scripts/load-abc-model.sh; see services/inference/model_backend.py and docs/ml/README.md).
     <<: *hardened
     image: exo/inference:${EXO_VERSION:-0.1.0}
     build:

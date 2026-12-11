@@ -10,3 +10,7 @@
 !worker.py
 !secret_env.py
 !main.py
+!surrogate_backend.py
+!models/
+!models/*.npz
+!models/*.json

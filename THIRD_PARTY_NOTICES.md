@@ -1,5 +1,23 @@
 # Third-party notices
 
+## Data
+
+Files **derived from the Atmospheric Big Challenge (ABC) database** — Q. Changeat and K. H. Yip, RAS Techniques and
+Instruments 2(1), 45–61 (2023), doi:10.1093/rasti/rzad001; data: Zenodo record 6770103, doi:10.5281/zenodo.6770103 —
+licensed under **Creative Commons Attribution 4.0 International (CC BY 4.0)**,
+https://creativecommons.org/licenses/by/4.0/. Changes: the spectra were cleaned and split, and the files below were
+computed from them.
+
+| Where | What |
+|---|---|
+| `services/inference/models/surrogate-abc-v1.npz` | Weights of the neural surrogate trained on ABC spectra and generation parameters |
+| `docs/ml/examples/abc_heldout_planet_4.csv` | One ABC spectrum (held-out split), as an input example |
+| `docs/ml/evidence/`, `docs/ml/figures/`, `docs/ml/data-manifest.json`, `db/seeds/01_abc_surrogate.sql` | Metrics, figures, checksums and the 52-bin wavelength grid computed from ABC |
+
+The raw ABC files are not stored in the repository. No Ariel Data Challenge (Kaggle) data are stored or redistributed.
+
+## Code
+
 Third-party code that is **stored in this repository** (not only installed as a dependency):
 
 | Where | What | Licence |
@@ -10,7 +28,9 @@ Third-party code that is **stored in this repository** (not only installed as a 
 | `docs/frontend/bundle-report.html` | Bundle treemap made by rollup-plugin-visualizer 5.12.0: it contains its viewer | MIT, see below |
 
 Dependencies installed by npm keep their own licences (each package's `package.json`; the versions are fixed in each
-`package-lock.json`). The inference stub uses the Python standard library only. Those bundled into the built web
+`package-lock.json`); the Python dependencies of the inference service are pinned in
+`services/inference/requirements.txt` and those of the ML pipeline bounded in `ml/requirements.txt`, each under its own
+licence. Those bundled into the built web
 interface include React, Radix UI, TanStack Query, Zustand, React Router, react-hook-form, zod and Tailwind CSS (MIT),
 class-variance-authority (Apache License 2.0), Lucide icons (ISC) and the fonts Space Grotesk, IBM Plex Sans and IBM
 Plex Mono (SIL Open Font License 1.1, through the @fontsource packages).

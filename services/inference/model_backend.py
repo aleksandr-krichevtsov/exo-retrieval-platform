@@ -93,7 +93,7 @@ class ModelBackend(ABC):
 
 
 class StubBackend(ModelBackend):
-    """Placeholder model used until the neural surrogate is trained (stage 4, criterion Machine Learning).
+    """Placeholder model for the 8-bin test data of the automated tests (the trained model is surrogate_backend.py).
 
     Same input and output shape as the real model, deterministic for a given spectrum (repeated deliveries give the
     same answer). The OOD score compares the median uncertainty with a typical noise level, so noisy spectra are
@@ -146,6 +146,7 @@ def register_backend(name: str) -> Callable[[BackendFactory], BackendFactory]:
 
 
 register_backend(StubBackend.name)(StubBackend)
+__import__("surrogate_backend")  # registers "surrogate" (standard library only at import time)
 
 
 def available_backends() -> List[str]:

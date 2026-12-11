@@ -109,6 +109,14 @@ class Api(unittest.TestCase):
             r = c.post("/infer", json=dict(REQUEST, parameters=["temperature"]))
         self.assertEqual((r.status_code, r.json()["message"]), (500, "The model could not process this spectrum."))
 
+    def test_input_the_model_rejects_is_a_400_with_the_reason(self):
+        class GridBackend(BrokenBackend):
+            def predict(self, spectrum, parameters):
+                raise ValueError("the model needs 52 wavelength bins, the spectrum has 3")
+        with self.client(backend=GridBackend()) as c:
+            r = c.post("/infer", json=dict(REQUEST, parameters=["temperature"]))
+        self.assertEqual((r.status_code, r.json()["message"]), (400, "the model needs 52 wavelength bins, the spectrum has 3"))
+
     def test_model_loading_gives_503(self):
         with self.client(backend=SlowLoadingBackend()) as c:
             self.assertEqual(c.post("/infer", json=REQUEST).status_code, 503)
@@ -121,6 +129,25 @@ class Api(unittest.TestCase):
     def test_model_endpoint_says_it_is_the_stub(self):
         with self.client() as c:
             self.assertEqual(c.get("/model").json()["stub"], True)
+
+    def test_surrogate_backend_serves_real_predictions_over_http(self):
+        import os
+        from model_backend import create_backend
+        from surrogate_backend import DEFAULT_BUNDLE_PATH, PARAMETERS
+
+        if not os.path.isfile(DEFAULT_BUNDLE_PATH):
+            self.skipTest("trained surrogate bundle not present")
+        backend = create_backend("surrogate")
+        with self.client(backend=backend) as c:
+            m = c.get("/model").json()
+            self.assertEqual((m["name"], m["stub"], m["parameters"]), ("surrogate", False, list(PARAMETERS)))
+            self.assertTrue(m["softwareVersion"].startswith("surrogate-"))
+            pts = [{"wavelength_um": float(w), "depth": 0.0145, "depth_err": 4e-5} for w in backend._grid_wl]
+            r = c.post("/infer", json={"parameters": list(PARAMETERS), "spectrum": pts})
+            self.assertEqual(r.status_code, 200)
+            body = r.json()
+            self.assertEqual([p["code"] for p in body["parameters"]], list(PARAMETERS))
+            self.assertEqual(body["softwareVersion"], m["softwareVersion"])
 
     def test_metrics_and_openapi(self):
         with self.client() as c:

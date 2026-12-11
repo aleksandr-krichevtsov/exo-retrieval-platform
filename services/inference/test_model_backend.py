@@ -1,12 +1,65 @@
 """Tests of the model layer and the business layer: python -m unittest."""
+import json
+import os
+import tempfile
 import threading
 import time
 import unittest
 
 from model_backend import (ModelBackend, ModelOutputError, ParameterEstimate, Prediction, SpectrumPoint, StubBackend,
                            available_backends, check_prediction, create_backend, register_backend, run_backend)
+from surrogate_backend import PARAMETERS as SURROGATE_PARAMETERS, SurrogateBackend
 
 SPECTRUM = [{"wavelength_um": w, "depth": 0.0145, "depth_err": 4e-5} for w in (1.0, 1.9, 2.8)]
+
+
+def _make_mini_bundle(path: str) -> list:
+    """Writes a minimal valid 52-bin ABC surrogate `.npz` bundle for unit tests when no trained file is given."""
+    import numpy as np
+
+    rng = np.random.default_rng(7)
+    n_bins, x_dim, y_dim, ctx_dim, hid_dim = 52, 106, 6, 8, 12
+    wl = np.linspace(7.25, 0.55, n_bins)
+    arrays = {
+        "metadata_json": np.array(json.dumps({"software_version": "surrogate-test-0.1.0", "model_id": "M4"})),
+        "grid_wavelength": wl,
+        "grid_width": np.full(n_bins, 0.05),
+        "scaler_x_mean": np.zeros(x_dim),
+        "scaler_x_std": np.ones(x_dim),
+        "scaler_y_mean": np.array([1200.0, -5.0, -6.0, -6.0, -5.0, -7.0]),
+        "scaler_y_std": np.array([300.0, 1.0, 1.0, 1.0, 1.0, 1.0]),
+        "scaler_include_aux": np.array(0, dtype=np.int8),
+        "ood_depth_bounds": np.array([-3.0, -1.0]),
+        "ood_noise_ratio_bounds": np.array([-3.5, -1.8]),
+        "ood_feat_mean": np.zeros(x_dim),
+        "ood_precision": np.eye(x_dim),
+        "ood_mahalanobis_threshold": np.array(12.0),
+        "ood_ridge": np.array(1e-3),
+        "n_flows": np.array(1, dtype=np.int64),
+        "flow0_n_blocks": np.array(1, dtype=np.int64),
+        "flow0_y_dim": np.array(y_dim, dtype=np.int64),
+        "flow0_max_log_scale": np.array(2.0, dtype=np.float32),
+        "flow0_perms": np.array([list(range(y_dim))], dtype=np.int64),
+        "flow0_inv_perms": np.array([list(range(y_dim))], dtype=np.int64),
+        "flow0_enc_fc1_w": rng.normal(0, 0.05, (ctx_dim, x_dim)).astype(np.float32),
+        "flow0_enc_fc1_b": np.zeros(ctx_dim, dtype=np.float32),
+        "flow0_enc_ln1_w": np.ones(ctx_dim, dtype=np.float32),
+        "flow0_enc_ln1_b": np.zeros(ctx_dim, dtype=np.float32),
+        "flow0_enc_fc2_w": rng.normal(0, 0.05, (ctx_dim, ctx_dim)).astype(np.float32),
+        "flow0_enc_fc2_b": np.zeros(ctx_dim, dtype=np.float32),
+        "flow0_enc_ln2_w": np.ones(ctx_dim, dtype=np.float32),
+        "flow0_enc_ln2_b": np.zeros(ctx_dim, dtype=np.float32),
+        "flow0_b0_w1": np.zeros((hid_dim, y_dim), dtype=np.float32),
+        "flow0_b0_b1": np.zeros(hid_dim, dtype=np.float32),
+        "flow0_b0_ctx1_w": rng.normal(0, 0.05, (hid_dim, ctx_dim)).astype(np.float32),
+        "flow0_b0_w2": rng.normal(0, 0.05, (hid_dim, hid_dim)).astype(np.float32),
+        "flow0_b0_b2": np.zeros(hid_dim, dtype=np.float32),
+        "flow0_b0_w3": np.zeros((2 * y_dim, hid_dim), dtype=np.float32),
+        "flow0_b0_b3": np.zeros(2 * y_dim, dtype=np.float32),
+        "flow0_b0_ctx_out_w": rng.normal(0, 0.05, (2 * y_dim, ctx_dim)).astype(np.float32),
+    }
+    np.savez_compressed(path, **arrays)
+    return [float(w) for w in wl]
 
 
 def estimate(code="temperature", median=1.0, ci68=(0.5, 1.5), ci95=(0.0, 2.0)):
@@ -14,11 +67,13 @@ def estimate(code="temperature", median=1.0, ci68=(0.5, 1.5), ci95=(0.0, 2.0)):
 
 
 class Registry(unittest.TestCase):
-    def test_stub_is_the_default_and_unknown_names_are_refused(self):
+    def test_stub_is_the_default_and_surrogate_is_registered(self):
         self.assertIn("stub", available_backends())
+        self.assertIn("surrogate", available_backends())
         self.assertIsInstance(create_backend(), StubBackend)
-        with self.assertRaisesRegex(ValueError, "unknown model backend 'surrogate'"):
-            create_backend("surrogate")
+        self.assertIsInstance(create_backend("surrogate"), SurrogateBackend)
+        with self.assertRaisesRegex(ValueError, "unknown model backend 'nonexistent'"):
+            create_backend("nonexistent")
 
     def test_a_registered_backend_gets_the_model_path(self):
         @register_backend("test-with-path")
@@ -105,6 +160,27 @@ class Service(unittest.TestCase):
             svc.infer({"parameters": ["temperature"], "spectrum": []})
         self.assertEqual(MODEL_RUNS.labels("worker", "error")._value.get(), before + 1)
 
+    def test_logs_every_model_run_with_input_fingerprint_and_output(self):
+        svc = self.InferenceService(StubBackend())
+        svc.load()
+        body = {"parameters": ["temperature"], "spectrum": SPECTRUM}
+        with self.assertLogs("exo", level="INFO") as logs:
+            answer = svc.infer(body, entry="http")
+        record = [r for r in logs.records if r.getMessage() == "model run"][-1]
+        f = record.exo_fields
+        self.assertEqual(f["inputSha256"], svc.input_sha256(body))
+        self.assertEqual(len(f["inputSha256"]), 64)
+        self.assertEqual((f["entry"], f["points"], f["parameters"]), ("http", len(SPECTRUM), ["temperature"]))
+        self.assertEqual(f["softwareVersion"], svc.info().software_version)
+        self.assertEqual(f["medians"], {p["code"]: p["median"] for p in answer["parameters"]})
+        self.assertEqual(f["oodScore"], answer["oodScore"])
+        self.assertIsInstance(f["inDistribution"], bool)
+        self.assertGreaterEqual(f["durationMs"], 0)
+        with self.assertLogs("exo", level="WARNING") as logs:
+            with self.assertRaises(ValueError):
+                svc.infer({"parameters": ["temperature"], "spectrum": []})
+        self.assertIn("reason", [r for r in logs.records if r.getMessage() == "model run failed"][-1].exo_fields)
+
     def test_one_model_run_at_a_time(self):
         class Slow(StubBackend):
             active = 0
@@ -133,6 +209,46 @@ class Abstract(unittest.TestCase):
                 return []
         with self.assertRaises(TypeError):
             Incomplete()
+
+
+class Surrogate(unittest.TestCase):
+    def test_loads_bundle_aligns_wavelength_order_and_flags_ood(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle_path = os.path.join(tmp, "test_surrogate.npz")
+            wl_desc = _make_mini_bundle(bundle_path)
+            b = create_backend("surrogate", bundle_path)
+            self.assertFalse(b.loaded)
+            b.load()
+            self.assertTrue(b.loaded)
+            self.assertEqual((b.info().name, b.info().stub, b.info().software_version),
+                             ("surrogate", False, "surrogate-test-0.1.0"))
+            self.assertEqual(b.supported_parameters(), list(SURROGATE_PARAMETERS))
+
+            pts_desc = [SpectrumPoint(w, 0.012 + 1e-4 * (i % 3), 5e-5) for i, w in enumerate(wl_desc)]
+            pts_asc = list(reversed(pts_desc))
+            ans_desc = run_backend(b, {"parameters": list(SURROGATE_PARAMETERS),
+                                       "spectrum": [p.__dict__ for p in pts_desc]})
+            ans_asc = run_backend(b, {"parameters": list(SURROGATE_PARAMETERS),
+                                      "spectrum": [p.__dict__ for p in pts_asc]})
+            self.assertEqual(ans_desc, ans_asc, "ascending and descending bin orders must produce identical results")
+            self.assertLessEqual(ans_desc["oodScore"], ans_desc["oodThreshold"])
+
+            # Huge depth outside training range triggers OOD flag (oodScore > oodThreshold)
+            pts_ood = [SpectrumPoint(w, 0.5, 5e-5) for w in wl_desc]
+            pred_ood = b.predict(pts_ood, ["temperature", "log_h2o"])
+            self.assertGreater(pred_ood.ood_score, pred_ood.ood_threshold)
+
+            # Invalid inputs raise ValueError / FileNotFoundError
+            with self.assertRaises(FileNotFoundError):
+                SurrogateBackend(os.path.join(tmp, "missing.npz")).load()
+            with self.assertRaisesRegex(ValueError, "52 wavelength bins"):
+                b.predict(pts_desc[:10], ["temperature"])
+            with self.assertRaisesRegex(ValueError, "do not match"):
+                b.predict([SpectrumPoint(w + 0.2, 0.012, 5e-5) for w in wl_desc], ["temperature"])
+            with self.assertRaisesRegex(ValueError, "unsupported parameter"):
+                b.predict(pts_desc, ["unknown_gas"])
+            with self.assertRaisesRegex(ValueError, "at least one parameter"):
+                b.predict(pts_desc, [])
 
 
 if __name__ == "__main__":
