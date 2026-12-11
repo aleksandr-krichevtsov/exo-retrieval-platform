@@ -1,0 +1,76 @@
+# Integrity checks (criterion Cryptography): tests of the integrity component, verification of every committed
+# manifest, signature and log, and the rule that the experiment log only grows.
+#
+#   python    lint (pyflakes), tests with the coverage gate (>= 90 % of integrity/exo_integrity), pip-audit
+#   node      tests of the zero-dependency verifier (integrity/verify)
+#   artefacts the committed release manifest, signatures, signed log checkpoint and signed results verify (manifests
+#             with the Python verifier; log checkpoint and results with both verifiers); the experiment log extends the version on the base branch (append-only)
+#
+# Secrets: none. Only PUBLIC keys are in the repository (integrity/keys/keys.json); the signing key is never in CI.
+# This workflow is separate from ci.yml on purpose and does not change it.
+name: integrity
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integrity-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: integrity } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Lint
+        run: python -m pyflakes exo_integrity tests scripts
+      - name: Tests with coverage gate
+        run: |
+          python -m coverage run --branch --source=exo_integrity -m pytest tests -q -p no:cacheprovider
+          python -m coverage report -m --fail-under=90
+      - name: Dependency audit
+        run: pip-audit -r requirements.txt
+
+  node:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - name: Verifier tests (shared golden vectors with the Python suite)
+        run: node --test --test-reporter=spec integrity/verify/verify.test.mjs
+
+  artefacts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }   # the append-only check needs the base commit
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - run: pip install -r integrity/requirements.txt
+      - name: Manifests, signatures, log checkpoint and signed results
+        run: bash integrity/scripts/verify-repo.sh
+      - name: The experiment log only grows (pull request)
+        if: github.event_name == 'pull_request'
+        run: bash integrity/scripts/check-append-only.sh "origin/${{ github.base_ref }}"
+      - name: The experiment log only grows (push)
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        run: bash integrity/scripts/check-append-only.sh "${{ github.event.before }}"
