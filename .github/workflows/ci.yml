@@ -2,6 +2,7 @@
 #
 #   node        lint (ESLint), build, unit tests with the coverage gate (lines >= 70 %), npm audit of services and db
 #   python      lint (pyflakes), unit tests with the coverage gate (>= 80 %), pip-audit of the inference service
+#   ml          lint (pyflakes), unit & integration tests of exo_ml (>= 80 % coverage), model-bundle/service sync check
 #   integration PostgreSQL + RabbitMQ + Redis as service containers: migrations, database checks (verify.sh),
 #               unit + integration tests with the coverage gate (lines >= 80 %), then the services started natively:
 #               end-to-end test (scripts/e2e.sh), HTTP contract test, AsyncAPI validation
@@ -72,6 +73,27 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: coverage-python, path: services/inference/coverage.xml, if-no-files-found: ignore }
+
+  ml:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: ml } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: "ml/requirements.txt" }
+      - name: Install ML dependencies (CPU PyTorch wheel)
+        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+      - run: python -m pyflakes exo_ml scripts tests
+      - name: Unit & integration tests and coverage gate (>= 80 %, .coveragerc)
+        run: |
+          python -m coverage run -m unittest discover -s tests -v
+          python -m coverage report
+          python -m coverage xml -o coverage.xml
+      - name: Model artifact, evidence, DB seed and inference service sync check
+        run: python scripts/check_model_sync.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: coverage-ml, path: ml/coverage.xml, if-no-files-found: ignore }
 
   integration:
     runs-on: ubuntu-24.04
@@ -192,7 +214,7 @@ jobs:
 
   images:
     runs-on: ubuntu-24.04
-    needs: [node, python, integration, sonarcloud, containers]   # sonarcloud passes when its quality gate passes (or is not configured)
+    needs: [node, python, ml, integration, sonarcloud, containers]   # sonarcloud passes when its quality gate passes (or is not configured)
     permissions:
       contents: read
       packages: write
