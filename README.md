@@ -26,8 +26,8 @@ Work in progress. This table is kept up to date.
 | Part | State |
 |---|---|
 | Database: schemas, migrations, roles, test data, checks | Done, see [db/README.md](db/README.md) |
-| Services: gateway, identity, catalog, retrieval, registry, inference | Working: REST between services, work through RabbitMQ (outbox, retries, dead letters), Redis cache, tracing, central logs, metrics, alerts by e-mail (Alertmanager); unit and integration tests with coverage gates; CI workflow; see [docs/architecture](docs/architecture/README.md) and [docs/backend](docs/backend/README.md) |
-| Inference model | Stub behind the `ModelBackend` interface of the FastAPI inference service; the surrogate model is not trained yet |
+| Services: gateway, identity, catalog, retrieval, registry, inference | Working: REST between services, work through RabbitMQ (outbox, retries, dead letters), Redis cache, tracing, central logs, metrics, alerts by e-mail (Alertmanager); unit and integration tests with coverage gates; CI workflow (green on GitHub Actions for `86e2a14`); see [docs/architecture](docs/architecture/README.md) and [docs/backend](docs/backend/README.md) |
+| Inference model (Machine Learning) | Done: 5-flow Conditional Masked Autoregressive Flow ensemble (`surrogate-maf5-0.1.0`) trained on the 52-bin ABC database with Optuna HPO, MLflow tracking, OOD reliability flag, SHAP attribution and pure-NumPy runtime behind `ModelBackend` (`MODEL_BACKEND=surrogate`; `stub` kept as the default for the 8-bin test fixture); see [docs/ml](docs/ml/README.md) |
 | Containerization | Done: Dockerfile per service (multi-stage, non-root, shared `node-base` image, `@sha256`-pinned base images), `.dockerignore`, Compose base + dev/debug/test/prod files, Docker secrets, limits, healthchecks, verified with Docker (120/120 static checks, 69/69 runtime metrics); see [docs/containerization](docs/containerization/README.md) |
 | Production deployment (cloud, public URL) | Planned (criterion Cloud) |
 | Evaluation service (calibration reports) | Planned |
@@ -43,8 +43,8 @@ Work in progress. This table is kept up to date.
 - **catalog**: datasets with licences and fixed splits; models and model versions.
 - **retrieval**: spectrum upload and validation; retrieval jobs and batches.
 - **registry**: results with provenance; search, sharing, export.
-- **inference** (Python, FastAPI): takes work from RabbitMQ and runs the model; at present a stub that returns marked
-  placeholders.
+- **inference** (Python, FastAPI): takes work from RabbitMQ and runs the selected `ModelBackend` (`MODEL_BACKEND=surrogate`
+  loads the trained 52-bin ABC flow ensemble; `MODEL_BACKEND=stub` serves deterministic marked placeholders for the 8-bin test suite).
 
 Each service owns one PostgreSQL schema and logs in with its own database role. Questions that need an answer at once
 go over REST; the work of a retrieval moves as messages through RabbitMQ.
@@ -55,12 +55,14 @@ Web interface: React, TypeScript, Vite, served by nginx.
 ## Repository layout
 
 ```
-db/                  database: bootstrap, migrations, test data, checks, documentation
+db/                  database: bootstrap, migrations, test data, ABC 52-bin seed, checks, documentation
+ml/                  Machine Learning pipeline: ABC data preparation, M0-M4 models, Optuna HPO, MLflow, SHAP, CLI, demo app
 services/            gateway, identity, catalog, retrieval, registry, inference worker, shared infrastructure code
 deploy/              configuration of RabbitMQ, Prometheus (alert rules), Alertmanager and Grafana (data sources, dashboard)
 web/                 web interface (React single-page application)
 docs/architecture/   architecture, decomposition, communication, deployment, test state
 docs/backend/        Back-end criterion: claimed → where → how to check, cache, alerts, CI, test results
+docs/ml/             Machine Learning criterion: experiment report, model card, dataset audit, evidence JSONs, figures
 docs/api/            API documentation: reference (OpenAPI), guides, examples, schemas, tools
 docs/ux/             UX design specification and design tokens
 docs/frontend/       web interface: architecture, user flows, stack, tests
@@ -106,9 +108,11 @@ RabbitMQ `http://localhost:15672` (user `exo`, password `RABBITMQ_PASSWORD`; que
 
 ## Data and secrets
 
-- No dataset files and no trained models are stored in this repository. The training data
+- No dataset files and no restricted (ADC) models are stored in this repository. The training data
   (Atmospheric Big Challenge database, CC BY 4.0; Ariel Data Challenge data, CC BY-NC 4.0 under the Kaggle
-  competition rules) stay with their publishers and are never redistributed here.
+  competition rules) stay with their publishers and are never redistributed here. Only the compact exported stage-2
+  runtime bundle trained on CC BY 4.0 ABC data (`services/inference/models/surrogate-abc-v1.npz`) is included so
+  CPU container inference is reproducible out of the box.
 - No real passwords, keys or tokens are stored in this repository. The passwords in it belong to invented accounts
   that exist only in a local sandbox (the test users, the end-to-end test account, example accounts of the API
   documentation), are deliberately wrong ones used in tests, or are throwaway values for the temporary containers of

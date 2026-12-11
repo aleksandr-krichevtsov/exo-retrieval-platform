@@ -1,0 +1,132 @@
+{
+  "environment": {
+    "cpu": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.4",
+    "numpy": "2.5.4",
+    "torch": "2.6.0+cu124",
+    "torch_num_threads": 1,
+    "omp_num_threads": "1",
+    "quantized_engine": "x86"
+  },
+  "protocol": {
+    "n_heldout_latency_spectra": 200,
+    "n_heldout_k2a_spectra": 2202,
+    "warmup_calls": 10,
+    "posterior_samples_total": 2000,
+    "n_flows_in_deployed_model": 5,
+    "bundle_file_bytes": 15989967,
+    "fp32_linear_weight_bytes": 20608000,
+    "int8_linear_weight_bytes_approx": 5152000
+  },
+  "variants": {
+    "pytorch_eager_baseline": {
+      "latency": {
+        "median_s": 0.2598205499816686,
+        "p90_s": 0.26774584999075157,
+        "mean_s": 0.26235488099890064,
+        "min_s": 0.25540619995445013,
+        "max_s": 0.3320138000417501,
+        "median_ms": 259.821,
+        "p90_ms": 267.746,
+        "h4_le_1s": true
+      },
+      "speedup_vs_eager": 1.0,
+      "k2a_clean_heldout": {
+        "per_parameter": {
+          "temperature": 2.886552488213407,
+          "log_h2o": 0.5215003764368431,
+          "log_co2": 0.4340906369062877,
+          "log_ch4": 0.5217151857133151,
+          "log_co": 0.5248026836866309,
+          "log_nh3": 0.6504798702676633
+        },
+        "mean_k2a": 0.9231902068706912,
+        "max_k2a": 2.886552488213407
+      },
+      "delta_mean_k2a_vs_eager": 0.0,
+      "delta_max_k2a_vs_eager": 0.0
+    },
+    "numpy_folded_batched_runtime": {
+      "latency": {
+        "median_s": 0.1808692000049632,
+        "p90_s": 0.18416266999556682,
+        "mean_s": 0.1806650464978884,
+        "min_s": 0.17056920001050457,
+        "max_s": 0.19179850001819432,
+        "median_ms": 180.869,
+        "p90_ms": 184.163,
+        "h4_le_1s": true
+      },
+      "speedup_vs_eager": 1.44,
+      "k2a_clean_heldout": {
+        "per_parameter": {
+          "temperature": 2.8865532864846757,
+          "log_h2o": 0.5215003901544374,
+          "log_co2": 0.4340907060361228,
+          "log_ch4": 0.5217151518256112,
+          "log_co": 0.5248026825567126,
+          "log_nh3": 0.6504799691987364
+        },
+        "mean_k2a": 0.9231903643760493,
+        "max_k2a": 2.8865532864846757
+      },
+      "delta_mean_k2a_vs_eager": 1.575053580893382e-07,
+      "delta_max_k2a_vs_eager": 7.982712686427362e-07
+    },
+    "pytorch_dynamic_int8": {
+      "latency": {
+        "median_s": 0.1288367500237655,
+        "p90_s": 0.133131310029421,
+        "mean_s": 0.1284051165007986,
+        "min_s": 0.11628919997019693,
+        "max_s": 0.1405506999581121,
+        "median_ms": 128.837,
+        "p90_ms": 133.131,
+        "h4_le_1s": true
+      },
+      "speedup_vs_eager": 2.02,
+      "k2a_clean_heldout": {
+        "per_parameter": {
+          "temperature": 2.996289296822226,
+          "log_h2o": 0.5349876470624128,
+          "log_co2": 0.45146254433829114,
+          "log_ch4": 0.5517830719142778,
+          "log_co": 0.5303390810279228,
+          "log_nh3": 0.6555735339589113
+        },
+        "mean_k2a": 0.9534058625206736,
+        "max_k2a": 2.996289296822226
+      },
+      "delta_mean_k2a_vs_eager": 0.03021565564998241,
+      "delta_max_k2a_vs_eager": 0.10973680860881885
+    },
+    "numpy_int8_weight_quantised": {
+      "latency": {
+        "median_s": 0.20077545000822283,
+        "p90_s": 0.20556256000418216,
+        "mean_s": 0.1994966835010564,
+        "min_s": 0.18305200000759214,
+        "max_s": 0.20966509997379035,
+        "median_ms": 200.775,
+        "p90_ms": 205.563,
+        "h4_le_1s": true
+      },
+      "speedup_vs_eager": 1.29,
+      "k2a_clean_heldout": {
+        "per_parameter": {
+          "temperature": 2.905340444210392,
+          "log_h2o": 0.5223507679138273,
+          "log_co2": 0.4393835418895468,
+          "log_ch4": 0.5205902532122358,
+          "log_co": 0.5247432035711384,
+          "log_nh3": 0.652148987998825
+        },
+        "mean_k2a": 0.9274261997993275,
+        "max_k2a": 2.905340444210392
+      },
+      "delta_mean_k2a_vs_eager": 0.004235992928636301,
+      "delta_max_k2a_vs_eager": 0.018787955996984795
+    }
+  }
+}

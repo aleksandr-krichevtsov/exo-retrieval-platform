@@ -1,6 +1,6 @@
 # Back-end (criterion 2)
 
-**Status:** implemented, checked locally and verified green on GitHub Actions CI · **Date:** 8 December 2026 · **Scope:** the services in `services/`,
+**Status:** implemented and checked locally; the CI workflow ran green on GitHub Actions for commit `86e2a14` (8 December 2026) · **Date:** 10 December 2026 · **Scope:** the services in `services/`,
 the database migrations in `db/`, the local stack in `docker-compose.yml` and `deploy/`, the CI workflow in
 `.github/workflows/ci.yml`.
 
@@ -39,7 +39,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 | Global error handling | `common/src/errors.ts` (one filter for every Nest service: one error body, database errors mapped to 409/422, server errors logged with stack, the cause never shown to the client); the gateway and the inference service answer with the same body | unit tests `common/src/web.test.ts`, `services/inference/test_api.py`; e.g. `curl -i localhost:8080/api/catalog/datasets` (no token) → 401 with `{statusCode, error, message, correlationId}` |
 | Structured logs | One JSON line per event in every service (time, level, service, correlation ID, trace and span IDs), pushed to Loki; Python: `observability.py` | Grafana → Explore → Loki `{app="exo-retrieval"}`; unit tests `test_observability.py`, `web.test.ts` |
 | Production deployment, accessible to external users | **Not yet** — planned in the Cloud criterion (Azure, public URL, due 9 December 2026). Today: the whole stack from the repository with `docker compose up -d --build` | [Known limitations](#known-limitations) |
-| Unit tests, coverage ≥ 70 % with a tool | Node: 101 unit tests, **72.6 % of lines** (Node.js test coverage, `services/scripts/coverage.mjs`; every source file counts, files no test loads as 0 %; not counted: tests, test support in `common/src/testing/`, the six `main.ts` entry points and `common/src/tracing.ts`; the figure moves by ±0.1 between runs because some paths depend on timing); Python: 55 unit tests, **90 %** with branch coverage (coverage.py) | `cd services && npm run coverage`; `cd services/inference && python -m coverage run -m unittest && python -m coverage report`; tables in [evidence](evidence/) |
+| Unit tests, coverage ≥ 70 % with a tool | Node: 107 unit tests, **72.5 % of lines** (Node.js test coverage, `services/scripts/coverage.mjs`; every source file counts, files no test loads as 0 %; not counted: tests, test support in `common/src/testing/`, the six `main.ts` entry points and `common/src/tracing.ts`; the figure moves by ±0.1 between runs because some paths depend on timing); Python: 65 unit tests, **92 %** with branch coverage (coverage.py) | `cd services && npm run coverage`; `cd services/inference && python -m coverage run -m unittest && python -m coverage report`; tables in [evidence](evidence/) |
 | No paid libraries | All dependencies are open source (licences in the package files; code shipped from other projects in `THIRD_PARTY_NOTICES.md`); Redis 8 runs unmodified as a separate container under its AGPLv3 option | package files |
 | No vulnerable packages | `npm audit`: services **0** (was 18: 9 moderate, 8 high, 1 critical), db **0** (was 4); `pip-audit`: **0** | `npm audit` in `services/` and `db/`; `python -m pip_audit -r services/inference/requirements.txt`; CI job `node`/`python` |
 | Version control | Git, public repository, commit history | GitHub |
@@ -48,7 +48,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 | Automatic deployment from the repository | Locally `docker compose up -d --build` from a clean clone; images are built by CI and pushed to GHCR from `main` | `.github/workflows/ci.yml`, job `images` |
 | No own crypto | Argon2id (`argon2`), JWT HS256 (`jsonwebtoken`), SHA-256 (`node:crypto`) | `identity/src/identity.service.ts`, `common/src/auth.ts` |
 | No `http.server`, no educational libraries | The inference service runs on FastAPI + uvicorn since 5 December (before: Python `http.server`) | `services/inference/main.py`; description: `docs/api/reference/services/inference.openapi.json` |
-| No stubs instead of a real API | Every endpoint reads and writes the database or calls the other services. **The model itself is still a placeholder** (`softwareVersion` `stub-0.1.0`, `stub: true` in `GET /model`) until the surrogate is trained (criterion Machine Learning); the API around it is final and the model is loaded through the `ModelBackend` interface | [Known limitations](#known-limitations) |
+| No stubs instead of a real API | Every endpoint reads and writes the database or calls the other services. The inference service includes both the **trained neural surrogate** (`MODEL_BACKEND=surrogate`, `softwareVersion` `surrogate-maf5-0.1.0`, `stub: false`, `services/inference/surrogate_backend.py` + `db/scripts/load-abc-model.sh`, see [docs/ml/README.md](../ml/README.md)) and the deterministic **test fixture backend** (`MODEL_BACKEND=stub`, `stub-0.1.0`, `stub: true`), which stays the default for the 8-bin `demo-8` automated e2e and contract test suite | `services/inference/surrogate_backend.py`; [docs/ml/README.md](../ml/README.md) |
 | Modularity | One package per service, shared code only in `services/common` (no business logic there) | `services/*/src` |
 
 ### Maximum requirements
@@ -63,7 +63,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 | Central log management | Loki; filter by service, level, correlation ID | Grafana → Explore → Loki `{service="retrieval", level="error"}` |
 | Request tracing | Correlation ID through gateway, services and messages; OpenTelemetry traces in Jaeger across HTTP and RabbitMQ (Node and Python) | http://localhost:16686; any response header `x-correlation-id` |
 | Alerting | Six Prometheus rules → **Alertmanager** → e-mail (locally into Mailpit); critical alerts go to a second recipient at once, warnings are grouped; a down service suppresses its own warnings | [Alerts](#alerts); [evidence/alerting.txt](evidence/alerting.txt); stop a service: `docker compose stop catalog`, wait ~1.5 min, open http://localhost:8025 |
-| Quality gates in CI | ESLint, pyflakes; unit tests with coverage gates (Node lines ≥ 70 %, Python ≥ 80 %); unit + integration tests against real PostgreSQL/RabbitMQ/Redis with a gate of **≥ 80 % of lines** (local run: 87.6 %); database rule checks; end-to-end, HTTP contract and AsyncAPI checks; `npm audit` / `pip-audit`; SonarCloud quality gate (when its token is set); images are published only if all of them pass | [CI](#ci-and-quality-gates) |
+| Quality gates in CI | ESLint, pyflakes; unit tests with coverage gates (Node lines ≥ 70 %, Python ≥ 80 %); unit + integration tests against real PostgreSQL/RabbitMQ/Redis with a gate of **≥ 80 % of lines** (local run: 86.9 %); database rule checks; end-to-end, HTTP contract and AsyncAPI checks; `npm audit` / `pip-audit`; SonarCloud quality gate (when its token is set); images are published only if all of them pass | [CI](#ci-and-quality-gates) |
 
 ### Penalty list of the rubric
 
@@ -104,7 +104,7 @@ The inference service mirrors it: `api.py` (FastAPI routes, pydantic models, err
 |---|---|
 | Single responsibility | `RetrievalService` decides (ownership, model checks, Retry), `RetrievalRepository` stores; `OutboxRelay` only publishes; `Cache` only caches |
 | Open/closed | A new model is a new `ModelBackend` subclass registered with `@register_backend("name")` and chosen with `MODEL_BACKEND`; nothing else changes |
-| Liskov substitution | Every `ModelBackend` must keep the output rules checked by `check_prediction` (same codes, finite numbers, ordered intervals); the stub and the future surrogate are interchangeable for the API and the worker |
+| Liskov substitution | Every `ModelBackend` must keep the output rules checked by `check_prediction` (same codes, finite numbers, ordered intervals); `StubBackend` and `SurrogateBackend` are interchangeable for the API and the worker |
 | Interface segregation | `CacheStore` exposes only `get/set/del`; the relay depends on `Pick<OutboxRelay, 'wake'>`; `Dependencies` gives retrieval only the two calls it needs |
 | Dependency inversion | Services receive their repositories, clients and cache by Nest dependency injection (`cacheProvider`, `brokerProvider`); tests pass in-memory fakes through the same constructors |
 
@@ -122,8 +122,10 @@ FastAPI lifespan (SIGTERM: the message in hand is finished or redelivered, then 
 exit 0.2 s after SIGTERM when idle, [evidence](evidence/inference-graceful-stop.txt); Compose gives it 20 s). Both entry
 points call the same `InferenceService`, so they give the same answer for the same spectrum (unit test
 `test_http_and_worker_paths_give_the_same_answer`). The model is selected with `MODEL_BACKEND` / `MODEL_PATH`
-(`model_backend.create_backend`). Until the surrogate is trained, `MODEL_BACKEND=stub` loads the placeholder that
-returns deterministic values and says so in every answer (`softwareVersion` `stub-0.1.0`).
+(`model_backend.create_backend`): `MODEL_BACKEND=surrogate` loads the trained 52-bin ABC flow ensemble
+(`surrogate-maf5-0.1.0`, pure-NumPy runtime in `surrogate_backend.py`, paired with `db/scripts/load-abc-model.sh`),
+while `MODEL_BACKEND=stub` (default in `.env.example` and CI for the 8-bin `demo-8` test fixture) returns deterministic
+marked placeholders (`softwareVersion` `stub-0.1.0`).
 
 ## Cache
 
@@ -177,33 +179,35 @@ or Slack webhook) and keep its credentials in secrets.
 |---|---|
 | `node` | ESLint (0 errors), build, unit tests, **lines ≥ 70 %**, `npm audit --audit-level=moderate` for `services` and `db` |
 | `python` | pyflakes, unit tests, **coverage ≥ 80 %** (`.coveragerc`), `pip-audit` |
+| `ml` | `pyflakes`, `exo_ml` unit & integration tests with **coverage ≥ 80 %**, model-bundle / DB-seed / inference-service SHA-256 and version sync check (`ml/scripts/check_model_sync.py`) |
 | `integration` | PostgreSQL 16, RabbitMQ 3.13.7, Redis 8.2.12 as service containers: roles, migrations, test data, `verify.sh`; unit + integration tests with **lines ≥ 80 %**; services started (`scripts/start-services.sh`); `scripts/e2e.sh`; HTTP contract test; AsyncAPI validation |
 | `sonarcloud` | SonarCloud analysis with `sonar.qualitygate.wait=true`; runs when the repository secret `SONAR_TOKEN` exists (`sonar-project.properties`) |
 | `containers` | `hadolint` on all 9 Dockerfiles, `scripts/check-containers.mjs` (120 checks across Dockerfiles, `.dockerignore` and 5 Compose combinations), `scripts/pin-digests.mjs --check` |
-| `images` | builds 9 images via `scripts/build-images.sh`; pushes `ghcr.io/<owner>/exo-<name>:<VERSION>` and `:sha-<commit>` only on `main` and only after `node`, `python`, `integration`, `sonarcloud` and `containers` passed |
+| `images` | builds 9 images via `scripts/build-images.sh`; pushes `ghcr.io/<owner>/exo-<name>:<VERSION>` and `:sha-<commit>` only on `main` and only after `node`, `python`, `ml`, `integration`, `sonarcloud` and `containers` passed |
 
 Integration tests (`*.int.test.ts`) start the real Nest application of a service in the test process (with the
 services it calls) against the real database, broker and cache, and call it over HTTP; they run when
 `INTEGRATION=1` and are skipped otherwise. The workflow file was checked with actionlint 1.7.12, and every action's
 version and inputs against the action's own `action.yml` ([evidence/ci-static-check.txt](evidence/ci-static-check.txt)).
-**The workflow runs and passes green on GitHub Actions** (`main`, commit `86e2a14` and subsequent pushes). The SonarCloud
+**The workflow ran green on GitHub Actions** for commit `86e2a14` on `main` (8 December 2026); the `ml` job added with the Machine Learning criterion runs from the next push. The SonarCloud
 organization and project keys in `sonar-project.properties` are the defaults SonarCloud gives an imported GitHub
 repository; they are confirmed when the project is created.
 
 ## Test results
 
-Local run of `bash scripts/check-all.sh` on 5 December 2026 (cloud workspace, native stack: PostgreSQL 16.15,
+Local run of `bash scripts/check-all.sh` on 10 December 2026, repeated after the ML change set (cloud workspace, native stack: PostgreSQL 16.15,
 RabbitMQ 3.12.1, Redis 7.0.15, Node.js 22.23, Python 3.13 — CI and the image use Python 3.12; fresh test data).
-The files in [evidence/](evidence/) are the saved outputs.
+The files in [evidence/](evidence/) are the saved outputs; the resilience, Redis, password-reset, alerting and
+graceful-stop checks are from 5 December and were not repeated.
 
 | Check | Result | Evidence |
 |---|---|---|
 | ESLint (services) | 0 errors, 16 warnings (explicit `any` on SQL row types) | [check-all-summary.txt](evidence/check-all-summary.txt) |
-| Node unit tests + coverage | 101 tests passed; lines 72.6 %, branches 88.2 %, functions 78.5 % | [coverage-node-unit.txt](evidence/coverage-node-unit.txt) |
-| Python lint, unit tests + coverage | pyflakes clean; 55 tests passed; 90 % (statements and branches) | [coverage-python.txt](evidence/coverage-python.txt) |
+| Node unit tests + coverage | 107 tests passed; lines 72.5 %, branches 88.5 %, functions 78.6 % | [coverage-node-unit.txt](evidence/coverage-node-unit.txt) |
+| Python lint, unit tests + coverage | pyflakes clean; 65 tests passed; 92 % (statements and branches) | [coverage-python.txt](evidence/coverage-python.txt) |
 | Dependency audits | `npm audit` services 0, db 0; `pip-audit` 0 | check-all summary |
 | Database rules (`verify.sh`) | 39 / 39 | check-all summary |
-| Node unit + integration tests + coverage | 101 + 16 tests passed; lines 87.6 %, branches 88.8 %, functions 90.1 % | [coverage-node-unit-and-integration.txt](evidence/coverage-node-unit-and-integration.txt) |
+| Node unit + integration tests + coverage | 107 + 16 tests passed; lines 86.9 %, branches 88.5 %, functions 89.8 % | [coverage-node-unit-and-integration.txt](evidence/coverage-node-unit-and-integration.txt) |
 | End-to-end (`scripts/e2e.sh`) | 28 / 28 | check-all summary |
 | HTTP contract test | 103 checks passed | check-all summary |
 | AsyncAPI | valid (4 channels, 8 operations, 7 messages) | check-all summary |
@@ -237,11 +241,11 @@ file was validated with `docker compose config`.
 | Limitation | Impact | Plan |
 |---|---|---|
 | No production deployment yet | The rubric's minimum "accessible to external users" is not met today | Criterion Cloud (Azure for Students, public URL), due 9 December 2026, before the review window |
-| The model is a placeholder (`stub-0.1.0`) | Results are not science yet; they say so in every answer | The trained surrogate replaces it through `ModelBackend` (criterion Machine Learning) |
+| Default `MODEL_BACKEND=stub` in `.env.example` / CI integration suite | Automated e2e (`scripts/e2e.sh`) and OpenAPI contract tests use the 8-bin `demo-8` test fixture (`db/test-data/01_test_data.sql`) | Switch to `MODEL_BACKEND=surrogate` + `db/scripts/load-abc-model.sh` for 52-bin scientific retrievals (`surrogate-maf5-0.1.0`, see `docs/ml/README.md`) |
 | Training runs are not orchestrated by the platform | Part of the application text for this criterion is not built | Training as reproducible scripts in `ml/`; a training-run service is not planned before the defense |
 | SonarCloud needs the owner's sign-in and the `SONAR_TOKEN` secret | Until then the job prints that it was skipped | The student signs in with GitHub and sets the secret |
 | ESLint: 16 warnings for `any` in SQL row mappings | Weaker typing in those lines | Typed row interfaces (as in `retrieval.repository.ts`) |
-| The unit-test coverage is 2.6 points above its 70 % gate | A large untested addition can fail the CI job | Add tests with new code (the combined gate is 80 %, at 87.6 %) |
+| The unit-test coverage is 2.5 points above its 70 % gate | A large untested addition can fail the CI job | Add tests with new code (the combined gate is 80 %, at 86.9 %) |
 | `web/` and `docs/api/tools/` dependencies have audit findings (31 and 12, including dev tools) | Outside the back end; the web image ships only built static files | Upgrade in the front-end and documentation tooling |
 | One RabbitMQ user for every service; outbox and inbox rows are never deleted | See `docs/architecture/README.md` | Per-service broker accounts and daily cleanup job (later work; base-image digest pinning was completed in Containerization) |
 
@@ -250,4 +254,4 @@ file was validated with `docker compose config`.
 Claude (Anthropic) wrote the code changes, tests, scripts and this document under the student's direction and ran
 every check listed here; an independent AI review of the change set (read-only) was run and its findings were fixed
 before submission; the student reviews, commits and defends the work. Every number above comes from a command run on
-5 December 2026; the outputs are in [evidence/](evidence/), and `scripts/check-all.sh` reproduces the main ones.
+5 or 10 December 2026 (see Test results); the outputs are in [evidence/](evidence/), and `scripts/check-all.sh` reproduces the main ones.

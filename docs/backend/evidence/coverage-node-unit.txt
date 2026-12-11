@@ -1,4 +1,4 @@
-Node services coverage (unit tests: 21 files)
+Node services coverage (unit tests: 22 files)
 file                                        lines branches functions
 catalog/src/app.module.ts                     0.0    100.0     100.0  (not loaded by any test)
 catalog/src/catalog.controller.ts           100.0    100.0     100.0
@@ -8,17 +8,19 @@ catalog/src/dto.ts                           41.7     50.0      33.3
 catalog/src/entities.ts                      54.5     50.0       0.0
 common/src/auth.ts                           72.1     90.0      90.0
 common/src/bootstrap.ts                      24.3     66.7      20.0
-common/src/cache.ts                          78.5    100.0      83.3
+common/src/cache.ts                          77.7    100.0      83.3
 common/src/context.ts                        54.2     87.5     100.0
 common/src/errors.ts                        100.0     61.5     100.0
 common/src/health.ts                        100.0    100.0     100.0
 common/src/http-client.ts                    66.2    100.0      78.9
 common/src/index.ts                         100.0    100.0     100.0
+common/src/load-secrets.ts                    0.0    100.0     100.0  (not loaded by any test)
 common/src/logger.ts                         53.3     60.7      88.9
-common/src/messaging.ts                      55.5     68.9      59.3
+common/src/messaging.ts                      55.2     68.9      59.3
 common/src/metrics.ts                        46.3     76.9      85.7
 common/src/middleware.ts                     81.8     85.7     100.0
 common/src/outbox.ts                         89.4     90.0      91.7
+common/src/secrets.ts                        75.0    100.0     100.0
 common/src/vocabulary.ts                    100.0    100.0     100.0
 gateway/src/app.ts                           74.6     95.2     100.0
 gateway/src/rate-limiter.ts                 100.0    100.0     100.0
@@ -49,4 +51,4 @@ retrieval/src/retrieval.controller.ts       100.0    100.0     100.0
 retrieval/src/retrieval.repository.ts        54.7    100.0      33.3
 retrieval/src/retrieval.service.ts           99.3     93.9     100.0
 retrieval/src/spectrum-csv.ts               100.0    100.0     100.0
-ALL                                          72.5     88.2      78.5
+ALL                                          72.5     88.5      78.6

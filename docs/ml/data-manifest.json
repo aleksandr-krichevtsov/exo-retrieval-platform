@@ -1,0 +1,150 @@
+{
+  "dataset": "ABC (Atmospheric Big Challenge) database, Zenodo record 6770103 version 1",
+  "doi": "10.5281/zenodo.6770103",
+  "licence": "CC BY 4.0",
+  "attribution": "Changeat, Q. & Yip, K. H. (2023), RAS Techniques and Instruments 2(1), 45-61",
+  "prepared": "2026-12-05T15:46:24+00:00",
+  "script": "ml/scripts/prepare_abc.py",
+  "seed": 20261205,
+  "heldout_traced_target": 2200,
+  "val_fraction": 0.1,
+  "ns_draws_per_instance": 500,
+  "raw_files": [
+    {
+      "path": "Level2Data/Level2Data/SpectralData.hdf5",
+      "bytes": 413416472,
+      "sha256": "5963672d0f9ad54fcc70968eac67fe681a054a07197110e9314dbe13d202f70f"
+    },
+    {
+      "path": "Level2Data/Level2Data/AuxillaryTable.csv",
+      "bytes": 12634710,
+      "sha256": "decb9a17fa446d5160d69932d518f604bb95005e6894436af8c4a6940f77d7a6"
+    },
+    {
+      "path": "Level2Data/Level2Data/Ground Truth Package/FM_Parameter_Table.csv",
+      "bytes": 10920800,
+      "sha256": "e37cb60fa5c6aeaefd8cd8e1f82dfa674cc8f40e82a4154b2177a0b44a65b58a"
+    },
+    {
+      "path": "Level2Data/Level2Data/Ground Truth Package/QuartilesTable.csv",
+      "bytes": 9313346,
+      "sha256": "24dd38416ae33bf1b39abb451a8aced27160f9a7a6d71edd1a6448ab4bdaa3da"
+    },
+    {
+      "path": "Level2Data/Level2Data/Ground Truth Package/Tracedata.hdf5",
+      "bytes": 3419737352,
+      "sha256": "3c8ce921ea8ac748c9f7eb336d26dcf86ade39770ac983c16e56253fc7be87ca"
+    },
+    {
+      "path": "Level1Data/Level1Data/observations.hdf5",
+      "bytes": 478596600,
+      "sha256": "dcb86302422bf18e41534e4363ffe80e8628cf2f6b10b7fbdd03ec2c0215ee83"
+    },
+    {
+      "path": "Level1Data/Level1Data/all_target.hdf5",
+      "bytes": 4183126496,
+      "sha256": "1c0c7c6f917a8629e221aa751015276fd8ba64ea1c95954cc27a713a4f205094"
+    },
+    {
+      "path": "Level1Data/Level1Data/all_data.csv",
+      "bytes": 38934643,
+      "sha256": "d22ef78b258f29e03ca72caf2496fd724ab3053cf05774ee517c09e1c9f2ea57"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "dataset.npz",
+      "bytes": 94185161,
+      "sha256": "d9f38794861d15f9a31a77d604113a7679b8fd49006d79ba52498753251f8058"
+    },
+    {
+      "path": "ns_summary.npz",
+      "bytes": 8401357,
+      "sha256": "053480098ca395ebc726b5eb49986e8edde01114a09b1b3395f29c745083f8f3"
+    },
+    {
+      "path": "ns_samples.npz",
+      "bytes": 55188620,
+      "sha256": "cd488f4650c9d720c2832f6e2661e7a69b2d2687a55e37daaef4514d1ce300f1"
+    },
+    {
+      "path": "grid.npz",
+      "bytes": 1261,
+      "sha256": "f2768c91835deca9a7821be6b9725ff1a6223a4c68ad359a945bdf47c5312d4a"
+    }
+  ],
+  "checks": {
+    "level2_instances": 91392,
+    "level1_instances": 105887,
+    "level1_matching_level2": 91263,
+    "level1_only": 14624,
+    "level2_without_level1_match": 129,
+    "max_abs_diff_level1_vs_fm_on_matched": 0.0,
+    "noise_identical_on_matched": true,
+    "level2_with_retrieval": 21988,
+    "quartiles_rows_nonempty": 21988,
+    "median_abs_diff_trace_median_vs_quartiles": [
+      0.00908820589069137,
+      0.00019304308845891072,
+      0.0001743328703587288,
+      0.00012040764150711425,
+      0.0004435705950665003,
+      0.0002069386189225142
+    ],
+    "max_abs_diff_trace_median_vs_quartiles": [
+      0.6994803848119773,
+      0.02253333142147973,
+      0.01189191575513071,
+      0.01571872798479923,
+      0.026434117493148612,
+      0.01620116944669192
+    ],
+    "level2_configurations": 5539,
+    "level1_only_with_retrieval": 4124
+  },
+  "cleaning": {
+    "level2": {
+      "not_finite": 0,
+      "depth_ge_1": 76,
+      "extended_atmosphere": 235,
+      "kept": 91081
+    },
+    "level1_only": {
+      "not_finite": 0,
+      "depth_ge_1": 0,
+      "extended_atmosphere": 2,
+      "kept": 14622
+    },
+    "rules": {
+      "max_depth": 1.0,
+      "max_depth_to_geometric": 4.0
+    }
+  },
+  "splits": {
+    "train": {
+      "instances": 73808,
+      "with_retrieval": 17788,
+      "configurations": 4459
+    },
+    "val": {
+      "instances": 8086,
+      "with_retrieval": 1962,
+      "configurations": 496
+    },
+    "heldout": {
+      "instances": 9187,
+      "with_retrieval": 2202,
+      "configurations": 557
+    },
+    "level1_only": {
+      "instances": 14622,
+      "with_retrieval": 4123,
+      "with_retrieval_config_not_in_train": 3529
+    },
+    "excluded_by_cleaning": {
+      "level2": 311,
+      "level1_only": 2,
+      "level2_with_retrieval": 36
+    }
+  }
+}

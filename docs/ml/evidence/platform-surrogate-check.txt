@@ -1,0 +1,24 @@
+# Command: bash ml/scripts/platform_surrogate_check.sh http://localhost:8080
+# Run: 2026-12-11 10:58 UTC, working tree of commit 86e2a14 with the S3 changes; native stack (runkit): fresh database, db/scripts/load-abc-model.sh (REDIS_URL set, cache cleared), MODEL_BACKEND=surrogate
+
+PASS  register a researcher
+PASS  sign in
+PASS  the active grid is the 52-bin ABC grid
+PASS  grid has 52 bins
+PASS  list usable model versions
+PASS  upload the held-out ABC example spectrum
+PASS  start a retrieval job
+      job finished in 1.1 s (polling every 0.5 s)
+PASS  the job succeeds
+PASS  the result is stored in the registry
+PASS  six parameters
+PASS  intervals ordered 95 % <= 68 % <= median
+PASS  provenance names the surrogate (surrogate-maf5-0.1.0)
+PASS  provenance carries the bundle SHA-256
+      result (median [68 % interval]): temperature=685.1194 [641.2621, 734.8247]; log_h2o=-4.0132 [-4.1111, -3.9195]; log_co2=-6.8706 [-7.1976, -6.5804]; log_ch4=-6.271 [-6.5363, -6.0572]; log_co=-4.602 [-5.1205, -4.1496]; log_nh3=-7.348 [-8.3888, -6.6764]
+      reliability: score 8.6801 (threshold 11.6532)
+Passed: 13  Failed: 0
+
+# The inference service's log lines for this job: the model run (services/inference/service.py, one per run) and the worker's answer (services/inference/worker.py), linked by the correlation ID:
+{"time": "2026-12-11T10:58:20.853Z", "level": "info", "service": "inference", "correlationId": "c48c431e-d00d-4290-892b-a6a24798e0af", "message": "model run", "entry": "worker", "inputSha256": "38fa41bfed5462a714ac479815d3252f86bc1ca9f594d41758acac93607c52a2", "points": 52, "parameters": ["temperature", "log_h2o", "log_co2", "log_ch4", "log_co", "log_nh3"], "softwareVersion": "surrogate-maf5-0.1.0", "durationMs": 714.97, "oodScore": 8.6801, "oodThreshold": 11.6532, "inDistribution": true, "medians": {"temperature": 685.1194, "log_h2o": -4.0132, "log_co2": -6.8706, "log_ch4": -6.271, "log_co": -4.602, "log_nh3": -7.348}}
+{"time": "2026-12-11T10:58:20.856Z", "level": "info", "service": "inference", "correlationId": "c48c431e-d00d-4290-892b-a6a24798e0af", "message": "inference completed", "jobId": "5c52cf14-28b0-45f4-93ea-d6fc34f6607b", "attempt": 1, "ms": 718.0}

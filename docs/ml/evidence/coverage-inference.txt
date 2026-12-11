@@ -1,0 +1,19 @@
+# Command: cd services/inference && python -m coverage run -m unittest && python -m coverage report
+# Run: 2026-12-10 16:33 UTC, Python 3.13.18 Linux-6.18.44-fc-v1478-x86_64-with-glibc2.39
+
+Ran 65 tests in 3.550s
+OK
+
+Name                   Stmts   Miss Branch BrPart  Cover   Missing
+------------------------------------------------------------------
+api.py                   156      5     12      1    96%   138->143, 190-191, 232-234
+main.py                   23      1      2      1    92%   47
+messages.py               77     12     30      3    84%   56, 72, 119-129
+model_backend.py         114      0     18      0   100%
+observability.py          99      2     20      0    98%   28-29
+secret_env.py             30      0     12      0   100%
+service.py                43      0      2      0   100%
+surrogate_backend.py     205      5     32      5    96%   175, 177, 219, 240, 258
+worker.py                170     39     24      6    74%   57-69, 119, 132->exit, 135-138, 143-144, 150->152, 190-200, 204, 226-229, 230->232, 237-240
+------------------------------------------------------------------
+TOTAL                    917     64    152     16    92%

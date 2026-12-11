@@ -9,8 +9,8 @@ Architecture Decision Record of the platform's service architecture. Contracts: 
 - **Date:** 2026-12-03 (first version 15 November 2026; changes after the Stage 2 submission are listed in
   [Changes after the Stage 2 submission](#changes-after-the-stage-2-submission))
 - **State:** four business services, the API gateway and the inference worker run in Docker Compose with RabbitMQ,
-  PostgreSQL and the observability tools (Jaeger, Prometheus, Loki, Grafana). The inference worker still runs a
-  **stub** of the model until the surrogate is trained (Machine Learning criterion).
+  PostgreSQL and the observability tools (Jaeger, Prometheus, Loki, Grafana). The inference worker runs the trained
+  surrogate (`MODEL_BACKEND=surrogate`, [docs/ml](../ml/README.md)) or, for the 8-bin test data, the stub (default).
 
 ![Services and their communication](architecture.png)
 
@@ -260,9 +260,9 @@ see the root README.
 
 | Kind | What | How to run |
 |---|---|---|
-| Unit (Node) | 101 tests in 21 files (5 December): CSV validation, identity rules and DTOs, retrieval business rules over an in-memory repository (uploads, ownership, model checks, idempotent jobs, Retry, batches, worker answers), message handlers, registry rules (visibility, sharing, public page, export terms), catalog, gateway (routing, auth, internal paths, rate limit, failures), errors, guard, health, logger, metrics, cache, outbox relay, messaging, HTTP client, export formats | `cd services && npm test`; coverage: `npm run coverage` |
+| Unit (Node) | 107 tests in 22 files (10 December): CSV validation, identity rules and DTOs, retrieval business rules over an in-memory repository (uploads, ownership, model checks, idempotent jobs, Retry, batches, worker answers), message handlers, registry rules (visibility, sharing, public page, export terms), catalog, gateway (routing, auth, internal paths, rate limit, failures), errors, guard, health, logger, metrics, cache, outbox relay, messaging, HTTP client, export formats, `NAME_FILE` secrets | `cd services && npm test`; coverage: `npm run coverage` |
 | Integration (Node) | 16 tests in 4 files: the real Nest application of identity, catalog, registry and retrieval (with the services it calls) in the test process against PostgreSQL, RabbitMQ and Redis | `cd services && npm run coverage:all` (environment: `scripts/check-all.sh`) |
-| Unit (Python) | 55 tests: HTTP API (FastAPI test client), model backend and its output rules, business layer, logs and Loki push, entry point, worker messages and every rule of the command schema, delivery rules of the worker with a fake channel | `cd services/inference && pip install -r requirements.txt -r requirements-dev.txt && python -m unittest` |
+| Unit (Python) | 65 tests (10 December): HTTP API (FastAPI test client), model backend and its output rules, the ABC surrogate backend (bundle loading, wavelength order, out-of-distribution flag), a log line for every model run, `NAME_FILE` secrets, business layer, logs and Loki push, entry point, worker messages and every rule of the command schema, delivery rules of the worker with a fake channel | `cd services/inference && pip install -r requirements.txt -r requirements-dev.txt && python -m unittest` |
 | Contract between services | Messages built by retrieval, registry and the Python worker validated against the JSON Schemas (`services/retrieval/src/messages.test.ts`); AsyncAPI document validated and compared with the code; public HTTP API: 103 checks against `docs/api/reference/openapi.yaml` | `npm test` (services); `cd docs/api/tools && npm ci && npm run asyncapi && npm run contract` |
 | End-to-end | 28 checks through the gateway: sign-up and sign-in, token and role checks, internal route blocked, upload with validation errors, duplicate upload, job with an uncalibrated model refused, job run through RabbitMQ and result, sharing, curator search, export | `bash scripts/e2e.sh http://localhost:8080` |
 | Resilience | 11 checks: worker, registry, retrieval and RabbitMQ stopped in turn — the job is kept and finishes when the part is back; readiness reports the broker; an invalid command lands in the dead-letter queue; an invalid answer fails its job with a reason | `node scripts/resilience.mjs` (needs `RABBITMQ_PASSWORD` from `.env`) |
@@ -332,7 +332,7 @@ Microservices rubric (diploma knowledge base). Legend: ✅ done · ⚠️ partly
 
 | Limitation | Impact | Potential solution |
 |---|---|---|
-| The model is a stub (deterministic placeholders, `softwareVersion` `stub-…`) | Results are not science yet | The trained surrogate is added as a `ModelBackend` (`services/inference/model_backend.py`, Machine Learning criterion); the API and the messages stay the same |
+| The default model of the local stack is the stub (`MODEL_BACKEND=stub`, deterministic placeholders, `softwareVersion` `stub-…`), because the automated tests use the 8-bin test data | Results of the default stack are not science | `MODEL_BACKEND=surrogate` with `db/scripts/load-abc-model.sh` runs the trained surrogate on the 52-bin ABC grid ([docs/ml](../ml/README.md) §10.3) |
 | One RabbitMQ node, no high availability | When the broker is down, jobs wait (they are not lost: outbox) | A RabbitMQ cluster with quorum queues, or a managed RabbitMQ in the cloud |
 | Rate limiting only at the gateway | A misbehaving internal caller is limited only by the bulkheads | Per-caller limits in the services |
 | Dead-letter queues are inspected by hand (RabbitMQ UI) | An operator must decide what to do with a dead letter | A small tool to re-publish or discard dead letters |

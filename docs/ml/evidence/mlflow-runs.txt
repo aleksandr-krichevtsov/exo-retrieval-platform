@@ -1,0 +1,40 @@
+MLflow local tracking store summary (37 logged runs)
+Experiment             | Run name                         | Status   | best_val_nll | train_s 
+----------------------------------------------------------------------------------------------
+exo-abc-hpo            | HPO-M2-trial-0                   | FINISHED |      -1.2218 |     30.9
+exo-abc-hpo            | HPO-M2-trial-1                   | FINISHED |      -1.2565 |     35.2
+exo-abc-hpo            | HPO-M2-trial-2                   | FINISHED |      -1.3178 |     35.0
+exo-abc-hpo            | HPO-M2-trial-3                   | FINISHED |      -1.2678 |     27.5
+exo-abc-hpo            | HPO-M2-trial-4                   | FINISHED |      -1.4440 |     40.2
+exo-abc-hpo            | HPO-M2-trial-5                   | FINISHED |      -1.4050 |     32.7
+exo-abc-hpo            | HPO-M2-trial-6                   | FINISHED |      -1.1697 |     31.6
+exo-abc-hpo            | HPO-M2-trial-7                   | FINISHED |      -1.0961 |     29.4
+exo-abc-hpo            | HPO-M2-trial-8                   | FINISHED |      -1.3156 |     24.6
+exo-abc-hpo            | HPO-M2-trial-9                   | FINISHED |      -1.2327 |     23.7
+exo-abc-hpo            | HPO-M3-trial-0                   | FINISHED |      -1.8049 |     67.0
+exo-abc-hpo            | HPO-M3-trial-1                   | FINISHED |      -1.9160 |     82.2
+exo-abc-hpo            | HPO-M3-trial-2                   | FINISHED |      -1.7862 |     79.0
+exo-abc-hpo            | HPO-M3-trial-3                   | FINISHED |      -2.0593 |    126.0
+exo-abc-hpo            | HPO-M3-trial-4                   | FINISHED |      -2.0181 |     94.8
+exo-abc-hpo            | HPO-M3-trial-5                   | FINISHED |      -1.9207 |     90.7
+exo-abc-hpo            | HPO-M3-trial-6                   | FINISHED |      -1.9630 |     55.2
+exo-abc-hpo            | HPO-M3-trial-7                   | FINISHED |      -2.0361 |    158.6
+exo-abc-hpo            | HPO-M3-trial-8                   | FINISHED |      -2.0307 |    190.1
+exo-abc-hpo            | HPO-M3-trial-9                   | FINISHED |      -2.0801 |    239.3
+exo-abc-hpo            | HPO-M3-trial-10                  | FINISHED |      -2.0752 |    221.3
+exo-abc-hpo            | HPO-M3-trial-11                  | FINISHED |      -2.1450 |    230.0
+exo-abc-surrogate      | M1-HistGBR-Quantile              | FINISHED |            — |        —
+exo-abc-surrogate      | M2-GaussianMLP-seed-101          | FINISHED |      -1.5748 |     58.9
+exo-abc-surrogate      | M2-GaussianMLP-seed-102          | FINISHED |      -1.5505 |    121.2
+exo-abc-surrogate      | M2-GaussianMLP-seed-103          | FINISHED |      -1.5651 |    125.8
+exo-abc-surrogate      | M2-GaussianMLP-seed-104          | FINISHED |      -1.5429 |    125.7
+exo-abc-surrogate      | M2-GaussianMLP-seed-105          | FINISHED |      -1.5580 |    138.9
+exo-abc-surrogate      | M3-ConditionalMAF-seed-101       | FINISHED |      -2.2656 |    449.3
+exo-abc-surrogate      | M3-ConditionalMAF-seed-102       | FINISHED |      -2.2855 |    446.4
+exo-abc-surrogate      | M3-ConditionalMAF-seed-103       | FINISHED |      -2.3056 |    446.6
+exo-abc-surrogate      | M3-ConditionalMAF-seed-104       | FINISHED |      -2.2912 |    446.4
+exo-abc-surrogate      | M3-ConditionalMAF-seed-105       | FINISHED |      -2.2373 |    451.0
+exo-abc-surrogate      | Ablation-M3-clean                | FINISHED |     -19.9240 |    428.0
+exo-abc-surrogate      | Ablation-M3-aux                  | FINISHED |      -5.8879 |    448.5
+exo-abc-surrogate      | M4-FlowEnsemble-5seeds           | FINISHED |            — |        —
+exo-abc-surrogate      | FINAL-Evaluation-M4              | FINISHED |            — |        —

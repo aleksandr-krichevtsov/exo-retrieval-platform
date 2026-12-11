@@ -1,0 +1,323 @@
+{
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "M2_best_params": {
+    "hidden_dim": 384,
+    "n_layers": 4,
+    "dropout": 0.0,
+    "lr": 0.0021332148609627243,
+    "weight_decay": 0.0004400700471229674
+  },
+  "M2_best_val_nll": -1.4439708611589537,
+  "M2_trials": [
+    {
+      "trial": 0,
+      "params": {
+        "hidden_dim": 128,
+        "n_layers": 2,
+        "dropout": 0.0,
+        "lr": 0.0026191434883314005,
+        "weight_decay": 0.0006176643783239448
+      },
+      "best_val_nll": -1.2218116046826262,
+      "best_epoch": 35,
+      "seconds": 30.91
+    },
+    {
+      "trial": 1,
+      "params": {
+        "hidden_dim": 384,
+        "n_layers": 2,
+        "dropout": 0.1,
+        "lr": 0.0006360090871478849,
+        "weight_decay": 0.00017709157276088634
+      },
+      "best_val_nll": -1.2564505337194556,
+      "best_epoch": 35,
+      "seconds": 35.2
+    },
+    {
+      "trial": 2,
+      "params": {
+        "hidden_dim": 256,
+        "n_layers": 4,
+        "dropout": 0.05,
+        "lr": 0.0013135742082861896,
+        "weight_decay": 0.0002716930054930335
+      },
+      "best_val_nll": -1.3177612889912822,
+      "best_epoch": 35,
+      "seconds": 35.03
+    },
+    {
+      "trial": 3,
+      "params": {
+        "hidden_dim": 128,
+        "n_layers": 3,
+        "dropout": 0.0,
+        "lr": 0.0021066532074182354,
+        "weight_decay": 0.0005472222141976158
+      },
+      "best_val_nll": -1.2677897901308586,
+      "best_epoch": 35,
+      "seconds": 27.47
+    },
+    {
+      "trial": 4,
+      "params": {
+        "hidden_dim": 384,
+        "n_layers": 4,
+        "dropout": 0.0,
+        "lr": 0.0021332148609627243,
+        "weight_decay": 0.0004400700471229674
+      },
+      "best_val_nll": -1.4439708611589537,
+      "best_epoch": 35,
+      "seconds": 40.19
+    },
+    {
+      "trial": 5,
+      "params": {
+        "hidden_dim": 384,
+        "n_layers": 4,
+        "dropout": 0.0,
+        "lr": 0.000738319924641021,
+        "weight_decay": 2.6219361837173672e-05
+      },
+      "best_val_nll": -1.4050033995930051,
+      "best_epoch": 35,
+      "seconds": 32.72
+    },
+    {
+      "trial": 6,
+      "params": {
+        "hidden_dim": 128,
+        "n_layers": 4,
+        "dropout": 0.05,
+        "lr": 0.0018681093635024282,
+        "weight_decay": 6.94499252136381e-05
+      },
+      "best_val_nll": -1.1697199661897428,
+      "best_epoch": 35,
+      "seconds": 31.62
+    },
+    {
+      "trial": 7,
+      "params": {
+        "hidden_dim": 128,
+        "n_layers": 3,
+        "dropout": 0.05,
+        "lr": 0.001065738962380137,
+        "weight_decay": 1.858300515563481e-05
+      },
+      "best_val_nll": -1.0961000162747836,
+      "best_epoch": 35,
+      "seconds": 29.39
+    },
+    {
+      "trial": 8,
+      "params": {
+        "hidden_dim": 384,
+        "n_layers": 2,
+        "dropout": 0.05,
+        "lr": 0.0006904049854481578,
+        "weight_decay": 0.000531585911962813
+      },
+      "best_val_nll": -1.315565724287946,
+      "best_epoch": 35,
+      "seconds": 24.63
+    },
+    {
+      "trial": 9,
+      "params": {
+        "hidden_dim": 256,
+        "n_layers": 2,
+        "dropout": 0.05,
+        "lr": 0.0007981139251356726,
+        "weight_decay": 6.55858752757166e-05
+      },
+      "best_val_nll": -1.23266442385812,
+      "best_epoch": 35,
+      "seconds": 23.7
+    }
+  ],
+  "M3_best_params": {
+    "context_dim": 192,
+    "hidden_dim": 256,
+    "n_blocks": 8,
+    "dropout": 0.0,
+    "lr": 0.00154812823140409,
+    "weight_decay": 1.957935677174385e-05
+  },
+  "M3_best_val_nll": -2.1450135063305367,
+  "M3_trials": [
+    {
+      "trial": 0,
+      "params": {
+        "context_dim": 128,
+        "hidden_dim": 128,
+        "n_blocks": 4,
+        "dropout": 0.0,
+        "lr": 0.001154711010071949,
+        "weight_decay": 3.6092818736874e-05
+      },
+      "best_val_nll": -1.8049170316636725,
+      "best_epoch": 40,
+      "seconds": 67.01
+    },
+    {
+      "trial": 1,
+      "params": {
+        "context_dim": 192,
+        "hidden_dim": 128,
+        "n_blocks": 4,
+        "dropout": 0.05,
+        "lr": 0.0012964032427813623,
+        "weight_decay": 5.373282614223778e-05
+      },
+      "best_val_nll": -1.9159887701811071,
+      "best_epoch": 40,
+      "seconds": 82.17
+    },
+    {
+      "trial": 2,
+      "params": {
+        "context_dim": 192,
+        "hidden_dim": 128,
+        "n_blocks": 4,
+        "dropout": 0.05,
+        "lr": 0.0007963745783824852,
+        "weight_decay": 1.970916882175524e-05
+      },
+      "best_val_nll": -1.786153856256708,
+      "best_epoch": 40,
+      "seconds": 79.02
+    },
+    {
+      "trial": 3,
+      "params": {
+        "context_dim": 128,
+        "hidden_dim": 192,
+        "n_blocks": 6,
+        "dropout": 0.05,
+        "lr": 0.002047715150318646,
+        "weight_decay": 0.0002057536300380817
+      },
+      "best_val_nll": -2.059279820425452,
+      "best_epoch": 40,
+      "seconds": 126.05
+    },
+    {
+      "trial": 4,
+      "params": {
+        "context_dim": 256,
+        "hidden_dim": 256,
+        "n_blocks": 8,
+        "dropout": 0.0,
+        "lr": 0.0008324438297154152,
+        "weight_decay": 2.341985724734331e-05
+      },
+      "best_val_nll": -2.018098784648868,
+      "best_epoch": 40,
+      "seconds": 94.81
+    },
+    {
+      "trial": 5,
+      "params": {
+        "context_dim": 192,
+        "hidden_dim": 192,
+        "n_blocks": 4,
+        "dropout": 0.05,
+        "lr": 0.000984286818346987,
+        "weight_decay": 0.0004192254557905527
+      },
+      "best_val_nll": -1.9207322052614304,
+      "best_epoch": 39,
+      "seconds": 90.69
+    },
+    {
+      "trial": 6,
+      "params": {
+        "context_dim": 192,
+        "hidden_dim": 128,
+        "n_blocks": 4,
+        "dropout": 0.05,
+        "lr": 0.0017607346349306293,
+        "weight_decay": 0.0003432644291330921
+      },
+      "best_val_nll": -1.9629905682638558,
+      "best_epoch": 37,
+      "seconds": 55.2
+    },
+    {
+      "trial": 7,
+      "params": {
+        "context_dim": 128,
+        "hidden_dim": 192,
+        "n_blocks": 6,
+        "dropout": 0.0,
+        "lr": 0.001956896380232429,
+        "weight_decay": 1.4697722689776171e-05
+      },
+      "best_val_nll": -2.036078548950339,
+      "best_epoch": 40,
+      "seconds": 158.63
+    },
+    {
+      "trial": 8,
+      "params": {
+        "context_dim": 256,
+        "hidden_dim": 256,
+        "n_blocks": 6,
+        "dropout": 0.0,
+        "lr": 0.0008197619462682347,
+        "weight_decay": 8.037095855177084e-05
+      },
+      "best_val_nll": -2.0307177644008285,
+      "best_epoch": 40,
+      "seconds": 190.13
+    },
+    {
+      "trial": 9,
+      "params": {
+        "context_dim": 192,
+        "hidden_dim": 256,
+        "n_blocks": 8,
+        "dropout": 0.0,
+        "lr": 0.0011177048344132535,
+        "weight_decay": 1.030886587407097e-05
+      },
+      "best_val_nll": -2.0800670898700746,
+      "best_epoch": 40,
+      "seconds": 239.29
+    },
+    {
+      "trial": 10,
+      "params": {
+        "context_dim": 192,
+        "hidden_dim": 256,
+        "n_blocks": 8,
+        "dropout": 0.0,
+        "lr": 0.0010774988444510426,
+        "weight_decay": 9.876013163443145e-05
+      },
+      "best_val_nll": -2.0751987067950766,
+      "best_epoch": 40,
+      "seconds": 221.32
+    },
+    {
+      "trial": 11,
+      "params": {
+        "context_dim": 192,
+        "hidden_dim": 256,
+        "n_blocks": 8,
+        "dropout": 0.0,
+        "lr": 0.00154812823140409,
+        "weight_decay": 1.957935677174385e-05
+      },
+      "best_val_nll": -2.1450135063305367,
+      "best_epoch": 40,
+      "seconds": 230.0
+    }
+  ]
+}

@@ -1,14 +1,14 @@
 build                  PASS  
 lint-node              PASS  ✖ 16 problems (0 errors, 16 warnings) 
-unit-node              PASS  Coverage: lines 72.6 %, branches 88.2 %, functions 78.5 % (thresholds 70/70/70); files not loaded by any test: 4. Table: coverage/summary.txt 
+unit-node              PASS  Coverage: lines 72.5 %, branches 88.5 %, functions 78.6 % (thresholds 70/70/70); files not loaded by any test: 5. Table: coverage/summary.txt 
 lint-python            PASS  
-unit-python            PASS  Ran 55 tests in 3.698s TOTAL                663     56    108     11    90% 
+unit-python            PASS  Ran 65 tests in 3.701s TOTAL                    917     64    152     16    92% 
 audit-services         PASS  found 0 vulnerabilities 
 audit-db               PASS  found 0 vulnerabilities 
 audit-python           PASS  No known vulnerabilities found 
 db-migrate             PASS  
 db-verify              PASS  Passed: 39   Failed: 0 
-integration-node       PASS  Coverage: lines 87.6 %, branches 88.8 %, functions 90.1 % (thresholds 80/70/70); files not loaded by any test: 0. Table: coverage/summary.txt 
+integration-node       PASS  Coverage: lines 86.9 %, branches 88.5 %, functions 89.8 % (thresholds 80/70/70); files not loaded by any test: 1. Table: coverage/summary.txt 
 e2e                    PASS  PASS  upload a valid spectrum Passed: 28   Failed: 0 
 contract               PASS  Contract test passed: 103 checks match reference/openapi.yaml: 57 recorded answers; 19 live calls of the GET operations (all 17 of them, plus two list pages); 17 protecte
 asyncapi               PASS  asyncapi.yaml valid: 4 channels, 8 operations, 7 messages, all with the schemas of the code 
