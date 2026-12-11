@@ -39,9 +39,11 @@ const lcovPath = join(root, 'coverage', 'lcov.info');
 const run = spawnSync(process.execPath, [
   '--enable-source-maps', '--test', '--test-concurrency=1', '--experimental-test-coverage',
   '--test-reporter=lcov', `--test-reporter-destination=${lcovPath}`,
-  '--test-reporter=dot', '--test-reporter-destination=stdout',
+  // spec reporter straight to this process's output: every test is printed as it finishes (also in the CI log), so a
+  // failure shows its message and a test that never finishes is the one after the last line printed.
+  '--test-reporter=spec', '--test-reporter-destination=stdout',
   ...tests,
-], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', env: process.env });
+], { cwd: root, stdio: ['ignore', 'inherit', 'inherit'], env: process.env });
 const testsPassed = run.status === 0;
 
 // LCOV: SF file, LF/LH lines, BRF/BRH branches, FNF/FNH functions.
