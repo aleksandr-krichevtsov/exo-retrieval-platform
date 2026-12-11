@@ -1,0 +1,10 @@
+# Coverage of the exo_ml package (rubric requires >= 70 %; gate set at 80 %).
+[run]
+branch = True
+source = exo_ml
+relative_files = True
+
+[report]
+fail_under = 80
+show_missing = True
+skip_covered = False

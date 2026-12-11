@@ -12,13 +12,18 @@ playwright-report/
 *.tsbuildinfo
 __pycache__/
 *.pyc
+.venv/
 
-# data and models are never stored in the repository
+# data and models are never stored in the repository (except the compact stage-2 ABC runtime bundle)
 data/
+ml/mlruns/
+ml/runs/
 *.h5
 *.hdf5
 *.npy
 *.npz
+!/services/inference/models/*.npz
+!/services/inference/models/*.json
 *.pt
 *.ckpt
 

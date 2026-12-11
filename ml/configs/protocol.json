@@ -1,0 +1,72 @@
+{
+  "protocol_reference": "S3-protocol fixed-2026-12-05.md",
+  "dataset_dir_default": "../analogs/abc/processed/abc-v1",
+  "seeds": {
+    "data_split": 20261205,
+    "ood_b1_noise": 1,
+    "val_noisy_realisation": 2,
+    "heldout_noisy_realisation": 3,
+    "scaler_noisy_train": 20261205,
+    "training_seeds_5": [101, 102, 103, 104, 105],
+    "bootstrap": 20261208,
+    "shap": 20261208
+  },
+  "m1_hist_gbr": {
+    "max_iter": 250,
+    "learning_rate": 0.06,
+    "max_leaf_nodes": 63,
+    "min_samples_leaf": 30,
+    "l2_regularization": 1.0,
+    "quantiles": [0.025, 0.16, 0.5, 0.84, 0.975]
+  },
+  "hpo_optuna": {
+    "sampler": "TPESampler(seed=20261205)",
+    "objective": "validation negative log-likelihood of standardised targets on fixed noisy validation split (seed 2)",
+    "m2_budget_trials": 10,
+    "m2_epochs_per_trial": 35,
+    "m2_search_space": {
+      "hidden_dim": [128, 256, 384],
+      "n_layers": [2, 3, 4],
+      "dropout": [0.0, 0.05, 0.1],
+      "lr": [0.0005, 0.003],
+      "weight_decay": [1e-05, 0.001]
+    },
+    "m3_budget_trials": 12,
+    "m3_epochs_per_trial": 40,
+    "m3_search_space": {
+      "context_dim": [128, 192, 256],
+      "hidden_dim": [128, 192, 256],
+      "n_blocks": [4, 6, 8],
+      "dropout": [0.0, 0.05],
+      "lr": [0.0005, 0.0025],
+      "weight_decay": [1e-05, 0.0005]
+    }
+  },
+  "full_training": {
+    "m2_epochs": 70,
+    "m2_patience": 14,
+    "m3_epochs": 80,
+    "m3_patience": 15,
+    "batch_size": 512,
+    "posterior_samples_eval": 2000,
+    "bootstrap_resamples": 1000
+  },
+  "model_selection_rule": {
+    "candidates": ["M2", "M3", "M4"],
+    "min_val_cov95_all_params": 0.85,
+    "tie_relative_nll_tolerance": 0.01,
+    "tie_breaker": "lowest inference cost rank (M2=1, M3=2, M4=3)"
+  },
+  "latency_benchmark": {
+    "n_heldout_spectra": 200,
+    "warmup_calls": 10,
+    "posterior_samples": 2000,
+    "cpu_threads": 1
+  },
+  "shap_explainability": {
+    "n_heldout_spectra": 300,
+    "n_background_spectra": 50,
+    "n_posterior_draws": 400,
+    "max_evals": 120
+  }
+}
