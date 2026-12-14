@@ -22,7 +22,7 @@ ARG EXO_VERSION=0.0.0-unversioned
 ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PORT=8000 MODEL_BACKEND=stub
 WORKDIR /app
 COPY --from=build /opt/venv /opt/venv
-COPY model_backend.py surrogate_backend.py service.py api.py observability.py messages.py worker.py secret_env.py main.py ./
+COPY artifact_store.py model_backend.py surrogate_backend.py service.py api.py observability.py messages.py worker.py secret_env.py main.py ./
 COPY models ./models
 USER 65534:65534
 EXPOSE 8000

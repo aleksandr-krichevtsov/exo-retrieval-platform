@@ -6,6 +6,7 @@ Configuration (environment variables, nothing hard-coded):
                     NAME_FILE=/run/secrets/..., see secret_env.py)
     MODEL_BACKEND   which model to load (model_backend.available_backends(); default "stub")
     MODEL_PATH      weights/artefacts of the model, for backends that need them
+    MODEL_URL       optional: https URL of the bundle in Azure Blob Storage (artifact_store.py); needs MODEL_SHA256
     OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SERVICE_NAME, LOKI_URL, LOG_LEVEL   observability (observability.py)
 
 Startup order: the model loads, then the worker connects and consumes, and only then does uvicorn accept
@@ -18,6 +19,7 @@ import os
 import uvicorn
 
 from api import create_app
+from artifact_store import resolve_model_path
 from model_backend import create_backend
 from observability import log, setup_logging, setup_tracing
 from secret_env import load_secret_env
@@ -29,7 +31,9 @@ def build_app():
     load_secret_env()  # NAME_FILE secrets become NAME (docker secrets); before anything reads its configuration
     setup_logging()
     setup_tracing()
-    backend = create_backend(os.environ.get("MODEL_BACKEND", "stub"), os.environ.get("MODEL_PATH") or None)
+    # With MODEL_URL (+ MODEL_SHA256) the bundle is fetched from object storage and verified first; otherwise MODEL_PATH.
+    model_path = resolve_model_path(log=log)
+    backend = create_backend(os.environ.get("MODEL_BACKEND", "stub"), model_path)
     service = InferenceService(backend)
     worker = Worker(os.environ["AMQP_URL"], service.infer)
     return create_app(service, broker_connected=lambda: worker.connected, on_startup=worker.start, on_shutdown=worker.stop)
