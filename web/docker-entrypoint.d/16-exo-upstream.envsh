@@ -1,0 +1,11 @@
+# Sourced (not executed) by the nginx image's entrypoint before the templates are rendered: defaults for nginx.conf.
+# Not set by the operator -> the first nameserver of /etc/resolv.conf (Docker: 127.0.0.11) and the gateway of Docker Compose.
+if [ -z "${NGINX_RESOLVER:-}" ]; then
+    NGINX_RESOLVER=$(awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf 2>/dev/null)
+    case "$NGINX_RESOLVER" in
+        *:*) NGINX_RESOLVER="[$NGINX_RESOLVER]" ;;   # an IPv6 address must be in brackets in the resolver directive
+        "") NGINX_RESOLVER=127.0.0.11 ;;
+    esac
+fi
+: "${GATEWAY_UPSTREAM:=http://gateway:8080}"
+export NGINX_RESOLVER GATEWAY_UPSTREAM

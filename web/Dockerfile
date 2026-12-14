@@ -17,7 +17,10 @@ RUN npm run build
 # hadolint ignore=DL3006
 FROM ${NGINX_IMAGE}
 ARG EXO_VERSION=0.0.0-unversioned
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# The official image renders every /etc/nginx/templates/*.template with envsubst into /etc/nginx/conf.d at start; the .envsh
+# script (sourced before that) fills in the defaults, so Compose needs no extra settings.
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+COPY --chmod=0755 docker-entrypoint.d/16-exo-upstream.envsh /docker-entrypoint.d/16-exo-upstream.envsh
 COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 USER 101:101
