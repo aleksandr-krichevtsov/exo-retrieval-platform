@@ -250,6 +250,8 @@ configuration is the documented default plus the provisioning in `deploy/`.
 
 ![Deployment](deployment.png)
 
+The diagram shows the local (Docker Compose) deployment. The same images are prepared to run in Azure Container Apps with a managed PostgreSQL server (templates and pipeline exist; **not yet deployed**); that design is described, with its own diagram, in [docs/cloud](../cloud/README.md#architecture).
+
 Docker Compose runs the database, a one-off migration job, the five services, the inference worker, the gateway, the
 web interface (nginx), Mailpit (local mail catcher), RabbitMQ, Redis (cache), Jaeger, Prometheus, Alertmanager, Loki and Grafana. Published on
 the host, only on `127.0.0.1`: the gateway, the web interface, the Mailpit inbox, the database port for local tools,

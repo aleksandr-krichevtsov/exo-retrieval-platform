@@ -38,7 +38,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 | API description | OpenAPI generated from the code for every service (`docs/api/reference/openapi.yaml`, Redoc page, guides; inference: `docs/api/reference/services/inference.openapi.json`); AsyncAPI for the messages (`docs/architecture/asyncapi.yaml`) | https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/ ; `GET /api/<service>/openapi.json` through the gateway |
 | Global error handling | `common/src/errors.ts` (one filter for every Nest service: one error body, database errors mapped to 409/422, server errors logged with stack, the cause never shown to the client); the gateway and the inference service answer with the same body | unit tests `common/src/web.test.ts`, `services/inference/test_api.py`; e.g. `curl -i localhost:8080/api/catalog/datasets` (no token) → 401 with `{statusCode, error, message, correlationId}` |
 | Structured logs | One JSON line per event in every service (time, level, service, correlation ID, trace and span IDs), pushed to Loki; Python: `observability.py` | Grafana → Explore → Loki `{app="exo-retrieval"}`; unit tests `test_observability.py`, `web.test.ts` |
-| Production deployment, accessible to external users | **Not yet** — planned in the Cloud criterion (Azure, public URL, due 9 December 2026). Today: the whole stack from the repository with `docker compose up -d --build` | [Known limitations](#known-limitations) |
+| Production deployment, accessible to external users | **Prepared, not yet running** — Azure Container Apps with Infrastructure as Code and a deployment pipeline are in the repository (criteria Cloud and CI/CD: [docs/cloud](../cloud/README.md), [docs/cicd](../cicd/README.md)); the public URL exists after the author's first deployment. Until then: the whole stack from the repository with `docker compose up -d --build` | [Known limitations](#known-limitations) |
 | Unit tests, coverage ≥ 70 % with a tool | Node: 107 unit tests, **72.5 % of lines** (Node.js test coverage, `services/scripts/coverage.mjs`; every source file counts, files no test loads as 0 %; not counted: tests, test support in `common/src/testing/`, the six `main.ts` entry points and `common/src/tracing.ts`; the figure moves by ±0.1 between runs because some paths depend on timing); Python: 65 unit tests, **92 %** with branch coverage (coverage.py) | `cd services && npm run coverage`; `cd services/inference && python -m coverage run -m unittest && python -m coverage report`; tables in [evidence](evidence/) |
 | No paid libraries | All dependencies are open source (licences in the package files; code shipped from other projects in `THIRD_PARTY_NOTICES.md`); Redis 8 runs unmodified as a separate container under its AGPLv3 option | package files |
 | No vulnerable packages | `npm audit`: services **0** (was 18: 9 moderate, 8 high, 1 critical), db **0** (was 4); `pip-audit`: **0** | `npm audit` in `services/` and `db/`; `python -m pip_audit -r services/inference/requirements.txt`; CI job `node`/`python` |
@@ -55,7 +55,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 
 | Claimed | Where | How to check |
 |---|---|---|
-| CI/CD: image → registry → deployment, secrets injected | CI builds 9 images (shared `node-base`, five Node services, inference, migration job, web) through `scripts/build-images.sh` and pushes them to GitHub Container Registry from `main` only after every check, including the SonarCloud and Containerization gates, passed. **No deployment step yet**: deployment with injected secrets is part of the criterion Cloud (Azure, OIDC) | Actions → workflow `ci` → job `images`; Packages of the repository |
+| CI/CD: image → registry → deployment, secrets injected | CI builds 9 images (shared `node-base`, five Node services, inference, migration job, web) through `scripts/build-images.sh` and pushes them to GitHub Container Registry from `main` only after every check, including the SonarCloud and Containerization gates, passed. Deployment is a separate workflow, `cd.yml` (Azure, OIDC login, secrets from Key Vault, manual approval, automatic rollback): see [docs/cicd](../cicd/README.md); it has not yet run against Azure | Actions → workflow `ci` → job `images`; Packages of the repository |
 | Microservices, each deployable alone | identity, catalog, retrieval, registry, inference + gateway; one image and one Compose service each | `docker compose up -d --build catalog` rebuilds only the catalog |
 | Asynchronous communication | RabbitMQ: commands and events with outbox/inbox, retries with delay, dead-letter queues, idempotent handlers | `docs/architecture/README.md` (Communication), `asyncapi.yaml`; `scripts/resilience.mjs` (11 checks) |
 | Caching | Redis, cache-aside with TTLs, invalidation on change, hit/miss/error metrics, works without Redis | [Cache](#cache); `redis-cli --scan --pattern 'exo:*'` after using the app; Grafana panels "Cache hit ratio", "Cache look-ups" |
@@ -85,7 +85,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 | Modern framework, layers, SOLID, ORM, REST, central error handling, structured logs | ✅ (above) |
 | Orchestration of **inference** runs | ✅ jobs and batches through RabbitMQ, retries, dead letters, timeouts |
 | Orchestration of **training** runs | ⚠️ not in the platform: training runs as scripts in `ml/` (criterion Machine Learning); a training-run service is not built |
-| Production deployment with public access | ⚠️ criterion Cloud, due 9 December 2026 |
+| Production deployment with public access | ⚠️ templates, scripts and pipeline are ready ([docs/cloud](../cloud/README.md)); the public URL exists after the author's first deployment |
 
 ## Layers and SOLID
 
@@ -233,14 +233,14 @@ file was validated with `docker compose config`.
 | Node.js built-in test coverage + own script | c8, nyc | c8 (also 10.x) pulls in `glob`/`minimatch` with moderate advisories; the built-in coverage needs no package; the script adds files no test loads as 0 % so the number is not inflated |
 | In-process integration tests | Only the end-to-end script | Covers controllers, DTO validation, repositories and module wiring with real infrastructure, and counts towards coverage |
 | NestJS 11 / TypeORM 1.1 / node-pg-migrate 9 | Stay on NestJS 10 and accept the advisories | The advisories had no fix on the old lines; all tests pass on the new versions |
-| GitHub Container Registry | Docker Hub, Azure Container Registry | Same account as the repository, pushed with the workflow's own token (no stored secret); ACR can be added with the Cloud deployment |
+| GitHub Container Registry | Docker Hub, Azure Container Registry | Same account as the repository, pushed with the workflow's own token (no stored secret); the Cloud deployment pulls the public GHCR images without a registry password, so ACR is not used (see [docs/cloud](../cloud/README.md#decisions)) |
 | Inference API refuses bodies without `Content-Length` (411) | Read the body in chunks and count | The size is checked before anything is read; every client of this internal API sends the length |
 
 ## Known limitations
 
 | Limitation | Impact | Plan |
 |---|---|---|
-| No production deployment yet | The rubric's minimum "accessible to external users" is not met today | Criterion Cloud (Azure for Students, public URL), due 9 December 2026, before the review window |
+| No production deployment running yet | The rubric's minimum "accessible to external users" is met only after the author's first deployment | Everything is prepared: [docs/cloud](../cloud/README.md#deployment) (Azure for Students, public URL, before the review window 11–23 December) |
 | Default `MODEL_BACKEND=stub` in `.env.example` / CI integration suite | Automated e2e (`scripts/e2e.sh`) and OpenAPI contract tests use the 8-bin `demo-8` test fixture (`db/test-data/01_test_data.sql`) | Switch to `MODEL_BACKEND=surrogate` + `db/scripts/load-abc-model.sh` for 52-bin scientific retrievals (`surrogate-maf5-0.1.0`, see `docs/ml/README.md`) |
 | Training runs are not orchestrated by the platform | Part of the application text for this criterion is not built | Training as reproducible scripts in `ml/`; a training-run service is not planned before the defense |
 | SonarCloud needs the owner's sign-in and the `SONAR_TOKEN` secret | Until then the job prints that it was skipped | The student signs in with GitHub and sets the secret |

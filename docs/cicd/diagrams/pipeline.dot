@@ -1,0 +1,40 @@
+digraph pipeline {
+  rankdir=LR; fontname="Helvetica"; fontsize=11; nodesep=0.25; ranksep=0.5;
+  node [shape=box, style="rounded,filled", fillcolor="#f4f6f8", color="#51606e", fontname="Helvetica", fontsize=10];
+  edge [color="#51606e", fontname="Helvetica", fontsize=9];
+
+  push [label="git push / pull request\nor manual run", shape=ellipse, fillcolor="#ffffff"];
+
+  subgraph cluster_ci {
+    label="ci.yml (every push and pull request): checks in parallel"; style="rounded"; color="#8795a1";
+    nodejob [label="node\nESLint, build, unit tests\ncoverage >= 70 %, npm audit"];
+    py [label="python\npyflakes, tests\ncoverage >= 80 %, pip-audit"];
+    ml [label="ml\npyflakes, tests >= 80 %"];
+    integ [label="integration\nPostgreSQL + RabbitMQ + Redis\nverify.sh, e2e, contract, AsyncAPI"];
+    sonar [label="sonarcloud\nquality gate"];
+    cont [label="containers\nhadolint, Compose rules,\ndigest pins, nginx template"];
+    dbc [label="db-cloud\nmanaged-like PostgreSQL"];
+    infra [label="infra\nBicep build + lint,\nshellcheck, fake-az tests"];
+  }
+  images [label="images (all above green)\nbuild 9 images; main only:\npush ghcr.io/<owner>/exo-*:sha-<12>\n+ mirror RabbitMQ, Redis", fillcolor="#d8e8f8"];
+
+  subgraph cluster_cd {
+    label="cd.yml (CI succeeded on main, or manual run with an image tag)"; style="rounded"; color="#8795a1";
+    plan [label="plan\nOIDC login, bicep what-if"];
+    appr [label="manual approval\nenvironment: production", shape=diamond, fillcolor="#fff4d6"];
+    s1 [label="infrastructure + jobs\n(deployApps=false)"];
+    mig [label="job exo-migrate\n(failure: stop, apps untouched)"];
+    apps [label="apps with the new tag\n(single revision mode)"];
+    ver [label="verify: revisions healthy,\nsmoke test through public URL", shape=diamond];
+    rb [label="automatic rollback\nto the previous tag", fillcolor="#f8dcdc"];
+    ok [label="deployed, URL in\nenvironment 'production'", fillcolor="#e3f1e3"];
+  }
+  up [label="uptime.yml\nevery 30 min: public URL", shape=box, fillcolor="#ffffff"];
+
+  push -> nodejob; push -> py; push -> ml; push -> integ; push -> sonar; push -> cont; push -> dbc; push -> infra;
+  nodejob -> images; py -> images; ml -> images; integ -> images; sonar -> images; cont -> images; dbc -> images; infra -> images;
+  images -> plan [label="main only"];
+  plan -> appr -> s1 -> mig -> apps -> ver;
+  ver -> ok [label="pass"]; ver -> rb [label="fail"];
+  ok -> up [style=dotted];
+}

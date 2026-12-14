@@ -13,6 +13,7 @@ computed from them.
 | `services/inference/models/surrogate-abc-v1.npz` | Weights of the neural surrogate trained on ABC spectra and generation parameters |
 | `docs/ml/examples/abc_heldout_planet_4.csv` | One ABC spectrum (held-out split), as an input example |
 | `docs/ml/evidence/`, `docs/ml/figures/`, `docs/ml/data-manifest.json`, `db/seeds/01_abc_surrogate.sql` | Metrics, figures, checksums and the 52-bin wavelength grid computed from ABC |
+| Azure Blob Storage, container `datasets` (not in the repository): `abc-heldout-1000/abc-heldout-1000.tar.gz` | 1,000 ABC spectra of the held-out split, re-exported as platform CSV files by `ml/scripts/export_heldout_csv.py` for the KPI K1/K4 measurement; its `manifest.json` carries this attribution |
 
 The raw ABC files are not stored in the repository. No Ariel Data Challenge (Kaggle) data are stored or redistributed.
 
@@ -34,6 +35,17 @@ licence. Those bundled into the built web
 interface include React, Radix UI, TanStack Query, Zustand, React Router, react-hook-form, zod and Tailwind CSS (MIT),
 class-variance-authority (Apache License 2.0), Lucide icons (ISC) and the fonts Space Grotesk, IBM Plex Sans and IBM
 Plex Mono (SIL Open Font License 1.1, through the @fontsource packages).
+
+## Container images of third-party servers
+
+The platform runs two third-party servers as containers (`docker-compose.yml`; in the cloud deployment `scripts/mirror-third-party.sh`
+copies the same images, byte for byte and by digest, into the project's own GitHub Container Registry). They are used
+unmodified; their source code is published by their authors.
+
+| Image (as pinned in `docker-compose.yml`) | Licence | Source |
+|---|---|---|
+| `rabbitmq:3.13.7-management` (RabbitMQ server) | Mozilla Public License 2.0 | https://github.com/rabbitmq/rabbitmq-server |
+| `redis:8.2.12-alpine` (Redis Open Source 8) | Redis is offered under three licences: RSALv2, SSPLv1 and AGPLv3 (redis.io/legal/licenses, read 12 December 2026). The project uses it under the **AGPLv3** option, the one approved by the Open Source Initiative, without modification | https://github.com/redis/redis |
 
 ## Redoc
 

@@ -115,7 +115,7 @@ web/
 │   └── test/                 # test set-up and render helper
 ├── e2e/                      # Playwright: mocked API, user scenarios, accessibility checks
 ├── scripts/                  # lighthouse.mjs (Lighthouse audit), adaptive-audit.mjs and adaptive-screens.mjs (Adaptive UI)
-├── nginx.conf, security-headers.conf, Dockerfile
+├── nginx.conf (a template: gateway address and resolver from the environment), security-headers.conf, docker-entrypoint.d/, Dockerfile
 └── vite.config.ts, tailwind.config.js, eslint.config.js, .prettierrc.json, playwright.config.ts
 ```
 

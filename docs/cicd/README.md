@@ -1,0 +1,163 @@
+# CI/CD pipeline (criterion 13)
+
+**Status:** the continuous-integration part has been running on GitHub Actions since 5 December (successful runs and failed runs are listed in [Evidence](#evidence)); the jobs `web`, `db-cloud` and `infra`, the mirror step and the whole continuous-deployment part (`cd.yml`, `uptime.yml`) are new, have not yet run on GitHub, and their logic is tested only locally (fake Azure CLI, compiler, linter); `cd.yml` **has not run against Azure**: its first real run is the first deployment described in [docs/cloud](../cloud/README.md#deployment). Marks: ✅ = verified by a command or a recorded run; 🟡 = written from documentation, first real run pending; ⚠️ = limitation.
+
+## Context
+
+A platform that archives and publishes retrieved parameters of exoplanet atmospheres has to be trusted: a wrong release would put wrong numbers next to the identifier a paper cites. The pipeline therefore does three things automatically for every change: it **proves the change** (lint, tests with a coverage threshold, dependency audit, quality gate, container rules), **builds identical images** and stores them under the commit hash, and **ships the exact images that passed** to the cloud, behind a manual approval, with an automatic return to the previous version if the new one does not come up healthy.
+
+![Pipeline](diagrams/pipeline.svg)
+
+*Figure 1 – CI (`ci.yml`), then CD (`cd.yml`), then the uptime check (`uptime.yml`). Source: [pipeline.dot](diagrams/pipeline.dot).*
+
+## Claimed → where → how to check
+
+### Minimum requirements
+
+| Claimed | State | Where | How to check |
+|---|---|---|---|
+| Pipeline in a public repository, runs on every push | ✅ | `.github/workflows/ci.yml` (push to `main`, every pull request, manual) | Actions → `ci`; latest run [#8](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/48822802651) is green (7 jobs) |
+| Build, static checks and format check | ✅ (`web` and the Prettier step of `node` 🟡: new, not yet run on GitHub; run locally) | jobs `node` (ESLint, Prettier format check, TypeScript build), `web` (ESLint, Prettier format check, type check and Vite build), `python`, `ml` (pyflakes), `containers` (hadolint) | open the job logs; locally: `cd services && npm run lint && npm run format:check && npm run build`; `cd web && npm run lint && npx prettier --check . && npm run build` |
+| Automated tests run in the pipeline | ✅ (`web` 🟡 as above) | `node` (unit, coverage ≥ 70 %), `web` (44 unit and component tests with Vitest, no coverage gate), `python` and `ml` (coverage ≥ 80 %), `integration` (real PostgreSQL, RabbitMQ, Redis; coverage ≥ 80 %, end-to-end test, HTTP contract test) | job logs (each runner prints the number of tests and the lint result); thresholds are in the step names |
+| Failures stop the pipeline and are visible | ✅ | `images` and `cd` start only after the checks succeed; runs [#2](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/47534461967) and [#3](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/48069940733) failed at lint / hadolint, and `images` was skipped | the two links (see [Evidence](#evidence)) |
+| Deployment automated | 🟡 | `.github/workflows/cd.yml` → `infra/scripts/deploy.sh` | [Evidence](#evidence): the first run is made by the author |
+| Secrets not in the repository | ✅ | Azure access by OIDC (no secret), Azure and database secrets in Key Vault; GitHub holds only three identifiers (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) and the optional `SONAR_TOKEN` | `grep -rn "password\|secret" .github/workflows/` shows names and a few throw-away test values for the CI databases, no real secret |
+| Description of the pipeline | ✅ | this document; comment headers of the three workflow files | read |
+
+### Maximum requirements (at least two of the five directions)
+
+| Direction | Claimed | State | Where | How to check |
+|---|---|---|---|---|
+| **D1 Advanced CD** | rollback; automatic database migration; health-gated rollout; manual approval; environments | ✅ (logic) / 🟡 (Azure) | `deploy.sh release` (migrate job → apps → verify → rollback to the previous tag); GitHub Environment `production` with a required reviewer; single-revision mode keeps the old revision serving until the new one is ready | `bash infra/scripts/test-scripts.sh` (79 checks, among them: failed migration leaves the apps untouched; failed verification → rollback; invalid tag refused); [Rollback](#rollback) |
+| **D2 Containerization** | every service has an image, built in CI and published | ✅ | nine images, `images` job, `ghcr.io/<owner>/exo-<name>:sha-<12>` and `:0.1.0` | [docs/containerization](../containerization/README.md); GHCR packages |
+| **D5 Infrastructure as code** | the whole target environment is created from files and checked in CI | ✅ (files, compiled and linted locally) / 🟡 (the CI job `infra` has not yet run on GitHub) | `infra/*.bicep`; job `infra` (compile + lint, shellcheck, script tests) | job `infra` |
+| D3 Observability | pipeline results are visible; the deployed system has logs, metrics, alerts | ⚠️ partial | run summaries and `deploy-log` artifact; `uptime.yml`; Azure Monitor ([docs/cloud](../cloud/README.md#monitoring-and-alerts)) | not claimed as a separate direction |
+| D4 Quality gates | coverage thresholds, audit, SonarCloud quality gate | ⚠️ partial | `node`, `python`, `ml`, `integration` thresholds; `npm audit` / `pip-audit` (0 findings in the audited manifests); job `sonarcloud` | SonarCloud runs only after the author has set `SONAR_TOKEN`; without it the job says so and passes, it is **not** a gate until then. No performance or accessibility gate in CI |
+
+Claimed for the maximum: D1, D2 and D5 (three directions, two are required).
+
+### Penalties of the rubric
+
+| Penalty | State | Note |
+|---|---|---|
+| No automatic trigger | ✅ | `push` / `pull_request` / `workflow_run` |
+| Pipeline red | ✅ at the time of writing | run #8 is green. The failing runs are historical and kept as evidence |
+| Secrets in the repository | ✅ none | see above |
+| Deployment only by hand | 🟡 | automated after the first deployment |
+| Tests not run in the pipeline | ✅ | listed above |
+
+## The pipelines
+
+### Tool and what is automated
+
+**Tool:** GitHub Actions (workflow files in `.github/workflows/`, hosted `ubuntu-24.04` runners, free for a public repository). The Azure side is reached with OIDC; the images are stored in GitHub Container Registry with the automatic `GITHUB_TOKEN`.
+
+| Stage | Automated by | Why it is automated |
+|---|---|---|
+| Lint and format check | `node`, `web`, `python`, `ml`, `containers` | the same rules on every push, not on the author's good intentions |
+| Build | `node`, `web`, `images` | a change that does not compile or bundle never reaches an image |
+| Tests with coverage gates, end-to-end, contract | `node`, `web`, `python`, `ml`, `integration`, `db-cloud`, `infra` | the numbers in the documents are produced by the same commands |
+| Dependency audit, static analysis | `node`, `python`, `sonarcloud` | known-vulnerable packages and code smells are found before a release |
+| Artifacts (images) | `images` | one build, stored under the commit hash, deployed unchanged |
+| Deployment, verification, rollback | `cd` | no manual steps between a green commit and a running, checked service (except the approval) |
+| Availability check | `uptime` | the public address is tested without a person |
+
+### `ci.yml` – prove the change
+
+All jobs run in parallel on every push and pull request; a second push to the same branch cancels the older run (concurrency group).
+
+| Job | What it checks |
+|---|---|
+| `node` | install, ESLint, Prettier format check (`npm run format:check`), TypeScript build of all services, the registry's JSON export checked against its published schema (`scripts/check-export-schema.mjs`), unit tests with coverage (≥ 70 %), `npm audit` for services and migrations |
+| `web` | web interface: ESLint, Prettier format check, type check and production build (`tsc -b && vite build`), 44 unit and component tests (Vitest). Playwright end-to-end tests are not run in CI (see limitations) |
+| `python` | inference service: pyflakes, unit tests with coverage (≥ 80 %), `pip-audit` |
+| `ml` | training code: pyflakes, tests (≥ 80 %), tests of the K1/K4 benchmark exporter (`ml/scripts/test_export_heldout_csv.py`), model artifact, evidence and database seed in sync with the inference service |
+| `integration` | PostgreSQL 16, RabbitMQ, Redis as service containers; roles and migrations as in the database image; database rules (`verify.sh`, 39 checks); unit + integration tests (≥ 80 %); the services are started and an end-to-end test goes through the gateway; HTTP contract test against OpenAPI and AsyncAPI validation |
+| `sonarcloud` | static analysis and quality gate (needs `SONAR_TOKEN`, see above) |
+| `containers` | hadolint on every Dockerfile; container rules (120 checks over Dockerfiles, `.dockerignore`, the five Compose files); base images pinned by digest; the web image's nginx template rendered and tested with a real nginx (15 checks) |
+| `db-cloud` | the database set-up script for a *managed* server (no superuser): unit tests and 15 end-to-end checks on PostgreSQL 16 |
+| `infra` | Bicep: compile and lint both templates; shellcheck; the deployment scripts run against a fake `az` (79 checks); the K1/K4 measurement script against a fake platform API (`node --test scripts/measure-kpi.test.mjs`, 6 tests) |
+| `images` | after all of the above: builds the nine images (shared base first); **only on `main`** pushes `ghcr.io/<owner>/exo-<name>:<version>` and `:sha-<12 characters of the commit>`, and mirrors the two third-party images (RabbitMQ, Redis; by digest) to the same registry |
+
+The images are built **once** and the same bytes are deployed: CD never rebuilds, it uses the `sha-` tag of the commit that passed.
+
+### Artifacts
+
+| Artifact | Produced by | Where it lives | Used for |
+|---|---|---|---|
+| Docker images `exo-<name>` (nine: `gateway`, `identity`, `catalog`, `retrieval`, `registry`, `inference`, `web`, `migrate` and the shared build base `node-base`), tags `<version>` and `sha-<12 characters>` | `images` (only on `main`) | GitHub Container Registry, `ghcr.io/<owner>/` | deployed by `cd` without rebuilding; rollback by tag |
+| `exo-rabbitmq:3.13.7`, `exo-redis:8.2.12` (copies of the third-party images, by digest) | `images` (`scripts/mirror-third-party.sh`) | same registry | pulled by Azure without a Docker Hub limit |
+| `coverage-node-unit`, `coverage-node-all`, `coverage-python`, `coverage-ml` (coverage reports) | `node`, `integration`, `python`, `ml` | workflow run → Artifacts | read by `sonarcloud`; evidence of the coverage numbers |
+| `deploy-log` (the log of a release) | `cd` | workflow run → Artifacts | audit of a deployment; the database password is removed from it |
+| Run summary (tag, previous tag, address, what-if of the plan) | `cd` | workflow run page | what the approver reads before pressing approve |
+
+### `cd.yml` – ship what passed
+
+1. **Trigger.** CI finished successfully for a push to `main` → tag `sha-<12 characters>`; or a manual run with an explicit tag.
+2. **`plan`.** OIDC login; `az deployment group what-if` shows what the template would change in the resource group; written to the run summary. Changes nothing.
+3. **Approval.** The `deploy` job is bound to the GitHub Environment `production`, which has the author as required reviewer: the run waits until he approves.
+4. **`deploy`.** `deploy.sh release <tag>`: (a) infrastructure and the four jobs with the new tag, apps not touched; (b) job `exo-migrate`, a failure ends the run here and the running version stays; (c) apps with the new tag in *single revision* mode, so the old revision keeps serving until the new one is ready; (d) verify: every app's latest revision is the ready one, its health state is `Healthy` and for the seven apps built from this repository its image has the requested tag; then the smoke test through the public URL (register a throw-away account, log in, upload a spectrum, run a retrieval job through RabbitMQ and the model service, check the result and its provenance); (e) when the apps deployment or the verification fails, the previous tag is deployed again and the run is marked **failed**; its image check covers every app except RabbitMQ and Redis (third-party images that are not rebuilt).
+5. **Summary.** The run summary shows the tag, the previous tag, the public address and the end of the log; the whole log is an artifact (`deploy-log`).
+
+Environments: **development** = Docker Compose on the developer's machine; **test** = the CI jobs (`integration` with real services, `docker-compose.test.yml` ephemeral stack); **production** = Azure, behind the approval. ⚠️ There is no separate staging environment in the cloud: it would double the compute cost of a student subscription.
+
+**Secrets in logs.** `deploy.sh` asks the runner to mask the database password (`::add-mask::`); `infra/scripts/run-logged.sh` keeps that line out of the saved `deploy.log` / `plan.txt` (artifacts are not masked), which the script tests check.
+
+**Login without a stored secret (OIDC).** `permissions: id-token: write` lets the job ask GitHub for a short-lived token; `azure/login@v3` presents it to Azure, which has a federated credential on the managed identity `id-exo-deploy` for exactly two subjects (this repository's `production` environment, and its `main` branch). The identity is a Contributor on one resource group and cannot assign roles ([docs/cloud](../cloud/README.md#security-and-identity)). Nothing to rotate, nothing to leak.
+
+**Concurrency.** One deployment at a time (`cd-production`; a running deployment is never cancelled; GitHub keeps at most one waiting run, so a newer waiting run replaces an older waiting one).
+
+**Not yet configured → harmless.** If `AZURE_CLIENT_ID` or `EXO_RG` are missing the workflow prints a notice and succeeds; so CI on `main` never turns red because Azure is not set up.
+
+### `uptime.yml` – is it up?
+
+Every 30 minutes the light smoke test runs against `EXO_PUBLIC_URL`; a failure turns the run red, and GitHub may send an e-mail to the person who last changed the schedule, depending on their notification settings. GitHub may delay or skip scheduled runs under load; it is a reminder, not a monitoring service (Azure Monitor alerts are the second line).
+
+## Rollback
+
+* **Automatic:** a failed verification in `release` redeploys the previous tag (read from the running `web` app before the change). A failed *migration* never reaches the apps.
+* **Manual:** Actions → `cd` → Run workflow → `image_tag` = an older tag (for example the previous `sha-<12>`, visible in the run summaries and in the package pages); it goes through plan and approval like any release.
+* ⚠️ **Database migrations are not undone** by a rollback. Each migration is therefore written to keep the previous version of the services working (add first, remove in a later release). The database also has a 7-day automatic backup for a real disaster; restoring it is a manual operation that is not tested here.
+
+## Evidence
+
+| What | Where | State |
+|---|---|---|
+| Failing CI run: ESLint failed in `node`, hadolint failed in `containers`; `sonarcloud`, `integration`, `images` skipped | [run #2](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/47534461967), commit `f1bbe31`, 5 December 2026 | ✅ read through the GitHub API on 11 December |
+| Failing CI run: hadolint failed in `containers`; the other checks passed; `images` skipped | [run #3](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/48069940733), commit `1394502`, 8 December 2026 | ✅ same |
+| Successful CI run, all 7 jobs green, 9 images pushed to GHCR | [run #8](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/48822802651), commit `787e986`, 11 December 2026 | ✅ same |
+| Successful deployment with approval | first `cd` run | 🟡 after the first deployment: add the run URL and a screenshot of the approval and of the summary |
+| **Failing deployment with automatic protection** | a manual `cd` run with `image_tag = sha-000000000000` (a tag that does not exist) | 🟡 to be made by the author. Expected: `plan` and approval pass, `exo-migrate` cannot pull its image, the run ends **failed at the migration step** and the apps keep serving the previous version. Check afterwards that the public URL still answers (`smoke-test.sh`). This expectation is derived from the script logic (tested with the fake CLI), not yet observed on Azure |
+| Rollback | a manual run with an older tag | 🟡 same |
+
+A run URL, its date and a one-line result are added to this table with every real run; nothing is entered before it exists.
+
+## Decisions
+
+| Decision | Alternatives | Reason |
+|---|---|---|
+| **GitHub Actions** | GitLab CI, Azure DevOps, Jenkins | the repository is on GitHub; hosted runners are free for public repositories; native OIDC to Azure |
+| **OIDC** federation | service principal with a client secret in GitHub Secrets | no stored credential; short-lived tokens limited by subject |
+| Deploy the image **built by CI** (`sha-` tag) | rebuild in CD; `latest` tag | what was tested is what runs; every version is addressable, so rollback is a tag |
+| Deployment logic in **`deploy.sh`**, workflow only calls it | steps in the YAML | the same code runs from the author's terminal; it is tested without GitHub or Azure |
+| **Manual approval** before production | fully automatic | a student deployment on a single environment: one human gate is cheap and is the rubric's example of a control |
+| Migrations **before** the new apps, as a job | migrate at service start | one runner of migrations, a failure stops before any app changes; apps need no schema-changing rights (they run as limited roles) |
+| **Single revision mode** + health check | blue/green with traffic split | the old revision keeps serving until the new is ready (no downtime on a healthy release), without the double cost of two live revisions |
+| One environment in the cloud | separate staging | cost (see [docs/cloud](../cloud/README.md#cost)); the test environment is the CI itself |
+
+## Known limitations
+
+1. ⚠️ The deployment part has not run against Azure (see Status); expect small fixes at the first run (the options of some `az containerapp` commands were written from the documentation).
+2. ⚠️ The deployment workflow starts only after CI on `main`; pull requests are not deployed (no preview environments).
+3. ⚠️ SonarCloud is a quality gate only after `SONAR_TOKEN` is set by the author.
+4. ⚠️ The what-if in `plan` uses the resource-ID-only format; it lists what changes but not the property differences.
+5. ⚠️ `azure/login@v3`, `actions/*@v7` and the other action versions are the major versions current at the time of writing; they are not pinned by commit hash.
+6. ⚠️ No automated performance or accessibility check in CI (Lighthouse is run by hand, see [docs/frontend](../frontend/README.md)).
+7. ⚠️ GitHub-hosted runners have no state; the uptime check cannot tell a problem of the application from a problem of the route between GitHub and Azure.
+8. ⚠️ **The format check (Prettier) covers the TypeScript and JavaScript of `web/` and `services/`** (one version, 3.4.2, and one setting file for both; the back end was formatted once on 12 December 2026, 81 files, without a change of behaviour: ESLint, the TypeScript build and the 107 unit tests pass before and after). Not covered: the migration runner and cloud set-up script in `db/`, the root `scripts/` and `docs/api/tools/`; Markdown and YAML are not formatted by Prettier.
+9. ⚠️ **No dependency audit for the web interface.** `npm audit` in `web/` (12 December 2026) reports 31 findings (4 low, 9 moderate, 15 high, 3 critical), 4 of them (high) in production dependencies; the `web` job therefore has no audit step, and the audited manifests are `services/` and `db/` (and `pip-audit` for the inference service).
+10. ⚠️ **The `web` job has no coverage gate** and does not run the Playwright end-to-end tests (`web/e2e`, a browser is needed); both belong to the testing criterion.
+
+## Use of AI tools
+
+Claude (Anthropic) wrote the workflow files, scripts and this text with the author. The author owns the repository and the Azure subscription, creates the environment and its approval rule, and approves every deployment. The status of the earlier runs was read from the public GitHub API on 11 December 2026 (saved in [evidence/ci-runs-2026-12-11.md](evidence/ci-runs-2026-12-11.md)); statements about Azure behaviour that were not observed are marked 🟡 or ⚠️.

@@ -295,6 +295,15 @@ If one of these fails, send the output; the first failing line decides what chan
 | Digest pinning by script | pin by hand; Renovate | the digest cannot be resolved without a registry; the script rewrites the files and `--check` runs in CI so a stale digest is visible |
 | Metrics script in Node | Bash | runs in Git Bash and in CI, parses JSON from `docker inspect` and `docker stats` reliably |
 
+## Changes made for the cloud deployment (10–11 December 2026)
+
+Re-run after these changes: `node scripts/check-containers.mjs` → `Passed: 120  Failed: 0`; `bash web/scripts/test-nginx-template.sh` → `Passed: 15  Failed: 0`. Docker builds of the changed images were **not** repeated after the change (no Docker in the working environment): the author runs `docker compose build web migrate inference` once and the CI job `images` builds all nine.
+
+* `web/nginx.conf` is now a **template** (`/etc/nginx/templates/default.conf.template`, rendered by the entrypoint of the nginx image); the gateway address and the DNS resolver come from the environment (`GATEWAY_UPSTREAM`, `NGINX_RESOLVER`, defaults reproduce the Compose behaviour), so the same image runs in Compose and in Azure Container Apps. The helper `web/docker-entrypoint.d/16-exo-upstream.envsh` sets the defaults.
+* `db/Dockerfile` also contains `db/cloud/setup.mjs` and the seed files: the **same image** that applies migrations is used for the cloud jobs that prepare the managed PostgreSQL server (roles, seed, account promotion); the default command is unchanged.
+* `services/inference` can fetch its model artifact from Azure Blob Storage with a managed identity (`MODEL_URL` + mandatory `MODEL_SHA256`; `artifact_store.py`, 17 tests). Without `MODEL_URL` nothing changes.
+* New CI jobs `db-cloud` and `infra`, and the main-only step `scripts/mirror-third-party.sh`, which copies the pinned RabbitMQ and Redis images (by digest) to GHCR so the cloud does not depend on Docker Hub rate limits ([docs/cicd](../cicd/README.md)).
+
 ## Known limitations
 
 - The third-party images (PostgreSQL, Redis, RabbitMQ, Jaeger, Prometheus, Alertmanager, Loki, Grafana, Mailpit) run with the user, capabilities and file-system mode that their official image defines; the project does not rebuild or harden them (official entrypoints of PostgreSQL, Redis and RabbitMQ start as root to prepare volume permissions and then drop privileges themselves).

@@ -1,0 +1,50 @@
+digraph azure {
+  rankdir=LR; fontname="Helvetica"; fontsize=11; nodesep=0.35; ranksep=0.7; splines=true;
+  node [shape=box, style="rounded,filled", fillcolor="#f4f6f8", color="#51606e", fontname="Helvetica", fontsize=10];
+  edge [color="#51606e", fontname="Helvetica", fontsize=9];
+
+  user [label="Browser / expert", shape=ellipse, fillcolor="#ffffff"];
+  gh   [label="GitHub Actions\n(cd.yml, OIDC, approval)", fillcolor="#ffffff"];
+  ghcr [label="GitHub Container Registry\nexo-* images (public)", fillcolor="#ffffff"];
+
+  subgraph cluster_rg {
+    label="Resource group rg-exo (one region)"; style="rounded"; color="#8795a1";
+
+    subgraph cluster_found {
+      label="foundation.bicep (run once by the owner)"; style="rounded,dashed"; color="#8795a1";
+      kv   [label="Key Vault\n(RBAC, secrets)", fillcolor="#e3f1e3"];
+      blob [label="Storage account\ncontainers models, datasets\n(no shared key)", fillcolor="#e3f1e3"];
+      law  [label="Log Analytics\n+ Azure Monitor alerts", fillcolor="#e3f1e3"];
+      idapp [label="id-exo-app\n(read secrets, read model)", fillcolor="#fff4d6"];
+      iddep [label="id-exo-deploy\n(OIDC trust; Contributor\non this group only)", fillcolor="#fff4d6"];
+    }
+
+    subgraph cluster_vnet {
+      label="main.bicep: virtual network 10.40.0.0/16"; style="rounded"; color="#8795a1";
+      subgraph cluster_aca {
+        label="Container Apps environment (subnet snet-apps)"; style="rounded,dashed"; color="#8795a1";
+        web [label="web (nginx + SPA)\nPUBLIC, HTTPS", fillcolor="#d8e8f8"];
+        gw  [label="gateway"];
+        idn [label="identity"]; cat [label="catalog"]; ret [label="retrieval"]; reg [label="registry"];
+        inf [label="inference\n(model from Blob,\nSHA-256 checked)"];
+        rmq [label="rabbitmq (TCP)"]; rds [label="redis (TCP)"];
+        jobs [label="jobs: dbinit, migrate,\nseed, promote", shape=box, style="rounded,dashed,filled"];
+      }
+      pg [label="Azure Database for PostgreSQL\nflexible server B1ms\n(subnet snet-db, no public endpoint)", fillcolor="#e3f1e3"];
+    }
+  }
+
+  user -> web [label="HTTPS"];
+  web -> gw [label="/api"];
+  gw -> idn; gw -> cat; gw -> ret; gw -> reg;
+  idn -> pg; cat -> pg; ret -> pg; reg -> pg; jobs -> pg [style=dashed];
+  idn -> rds [style=dotted]; cat -> rds [style=dotted]; ret -> rds [style=dotted]; reg -> rds [style=dotted];
+  ret -> rmq; reg -> rmq; inf -> rmq;
+  inf -> blob [label="managed identity\n(model artifact)"];
+  kv -> idapp [dir=back, style=dotted, label="secret references"];
+  idapp -> web [style=invis];
+  gh -> iddep [label="OIDC token"];
+  gh -> ghcr [style=dotted, label="CI pushes"];
+  ghcr -> web [style=dotted, label="pull (every app,\nanonymous)"];
+  web -> law [style=dotted, label="logs"];
+}

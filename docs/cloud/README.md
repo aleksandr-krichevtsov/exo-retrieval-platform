@@ -1,0 +1,247 @@
+# Cloud (criterion 11)
+
+**Status:** implemented as code and checked as far as it can be without an Azure subscription; **not yet deployed** (the deployment is made by the author with the steps below, and the public URL and the screenshots are added to [evidence/](evidence/) afterwards, see [Evidence still to be added](#evidence-still-to-be-added)). What was verified, and what was not, is stated per row in the table: ✅ = verified by a command listed in "How to check"; 🟡 = written from the vendor documentation, will first run against real Azure at the first deployment; ⚠️ = a known limitation.
+
+Exo Retrieval runs on **Microsoft Azure** as nine container apps on **Azure Container Apps**, with **Azure Database for PostgreSQL – Flexible Server** (managed database, private network only), **Azure Blob Storage** (the trained model artifact and the benchmark dataset of KPI K1 / K4), **Azure Key Vault** (every secret) and **Azure Monitor / Log Analytics** (logs, metrics, alerts). Everything is created from two Bicep files (`infra/`), images come from the CI pipeline, and releases are made by the CD pipeline ([docs/cicd](../cicd/README.md)). Only the web interface has a public address among the apps (the Key Vault and Storage endpoints are public too, but accept only Entra ID roles; see limitation 4).
+
+## Context
+
+The BA names archives of observatory data as the main stakeholder: they need the platform to be reachable without installing anything, to keep their data in a service that is backed up, and to see who can reach what (NFR availability, security, data protection). The diploma rules require a public URL during the evaluation (11–23 December 2026). The author has a student subscription (Azure for Students, 100 USD credit, no card), so the design has two further constraints: **nothing may cost money after the review**, and **no cloud password may exist** that could leak.
+
+## Claimed → where → how to check
+
+"Check" commands run from the repository root. `bicep` = `bicep build infra/main.bicep` and `bicep build infra/foundation.bicep` (checked here with Bicep CLI 0.49.2: 0 errors, 0 warnings; the CI job `infra` runs the same commands with the Bicep version that `az bicep install` provides on the runner, and has not run yet). `fake-az` = `bash infra/scripts/test-scripts.sh` (79 checks, no Azure needed; `Passed: 79  Failed: 0`; in Git Bash on Windows the four checks against a local HTTPS server are skipped: `Passed: 75  Failed: 0  Skipped: 4`).
+
+### Minimum requirements
+
+| Claimed | State | Where | How to check |
+|---|---|---|---|
+| At least one component deployed with a public URL | 🟡 | `web` container app, external ingress, HTTPS with the platform certificate, HTTP redirected (`infra/main.bicep`, module `web`) | after deployment: `bash infra/scripts/smoke-test.sh https://<url>`; section [How to check the public URL](#how-to-check-the-public-url) |
+| Documentation of all deployment steps | ✅ | section [Deployment](#deployment) below; every step is a command in `infra/scripts/` | read it; `fake-az` runs the scripted steps |
+| At least one managed service | ✅ (template) / 🟡 (running) | PostgreSQL Flexible Server (`postgres` in `infra/main.bicep`), Blob Storage, Key Vault, Log Analytics (`infra/foundation.bicep`) | `bicep`; after deployment `bash infra/scripts/collect-evidence.sh` |
+| Secrets in a cloud-native store | ✅ (template) / 🟡 (running) | Key Vault with RBAC; apps read **Key Vault references** with a managed identity; the pipeline reads one secret and masks it | no real secret is in any file; the only literals are throw-away test values (`ci.yml` test database and JWT secret, the password of the probe user in `fault-test.sh`); `fake-az` ("no secret value appears on any command line or in the output", "the saved log does not contain the password") |
+| Git history and description of architecture and resources | ✅ | this document, [diagram](diagrams/azure-architecture.svg), [resource table](#resources) | `git log -- infra docs/cloud` |
+| Reachable during evaluation, firewall / network settings documented | 🟡 | [Network](#network) (only `web` is public; database has no public endpoint); [uptime workflow](../../.github/workflows/uptime.yml) checks the URL every 30 min | Actions → `uptime` |
+| No unnecessary paid resources | ✅ (design) / 🟡 (bill) | [Cost](#cost): fixed 32 GB database disk, daily log cap, no registry, no gateway, one region, `teardown.sh` | `bash infra/scripts/teardown.sh` after the review; Cost Management in the portal |
+
+### Maximum requirements
+
+| Claimed | State | Where | How to check |
+|---|---|---|---|
+| Full stack in containers + CI/CD | ✅ (code) / 🟡 (running) | nine apps from the images built by CI; `.github/workflows/cd.yml` | [docs/cicd](../cicd/README.md) |
+| At least two managed services | ✅ (template) | PostgreSQL Flexible Server (database), Blob Storage (model artifact; benchmark dataset), Key Vault (secrets), Log Analytics / Azure Monitor | `bicep` |
+| Infrastructure as code | ✅ | `infra/foundation.bicep`, `infra/main.bicep`, `infra/modules/*.bicep` | `bicep` |
+| Cloud-native monitoring and logging | ✅ (template) / 🟡 | Log Analytics (container logs, PostgreSQL logs and metrics), four Azure Monitor alert rules, optional budget | [Monitoring](#monitoring-and-alerts); `collect-evidence.sh` |
+| Auto-restart and scaling | ✅ (template) / 🟡 | startup and liveness probes on every app, readiness probes on the five services that use the database or the model; HTTP scale rules (web ≤ 3, gateway ≤ 3, database-using services ≤ 2) | `bicep`; [Fault tolerance](#fault-tolerance) |
+| Basic fault-tolerance test | ✅ (script) / 🟡 (result) | `infra/scripts/fault-test.sh`; a failed release that does not touch the live service: CD [rollback](../cicd/README.md#rollback) | `fake-az` tests the rollback logic; result file is added after the author runs it |
+| IAM with least privilege | ⚠️ partly (see [Security](#security-and-identity)) | two managed identities, role assignments in `infra/foundation.bicep`; the deployment identity cannot assign roles | [Security](#security-and-identity) |
+| Cost and security documentation | ✅ | sections [Cost](#cost) and [Security](#security-and-identity) | read them |
+| Screenshots (redacted) | 🟡 | list and redaction rules in [Evidence still to be added](#evidence-still-to-be-added) | `evidence/` |
+| Scripts for full reproducibility | ✅ | `infra/scripts/{bootstrap,deploy,smoke-test,fault-test,collect-evidence,teardown,pick-region,check-images,upload-datasets,measure-kpi}.sh`; database setup `db/cloud/setup.mjs` | `fake-az`; `bash db/cloud/test-cloud-setup.sh` (15 checks on a PostgreSQL whose administrator is not a superuser) |
+
+### Penalties of the rubric
+
+| Penalty | State | Why |
+|---|---|---|
+| URL not reachable | 🟡 | depends on the deployment; uptime workflow and alerts watch it |
+| No managed service | ✅ | four are used |
+| Cloud set-up not described | ✅ | this document |
+| Credentials in the repository | ✅ | no real credential: secrets are generated into Key Vault by `bootstrap.sh`; `.gitignore` already excludes `secrets/` and `.env`; the one value passed to Bicep is read at run time and masked; only throw-away test values appear in `ci.yml` and `fault-test.sh` |
+| Legacy services | ✅ | Container Apps and Flexible Server are current; no classic cloud services, no VMs |
+| Fails after a restart | 🟡 | tested by `fault-test.sh` |
+| Hard-coded local paths, no environment variables | ✅ | all settings are parameters (`infra/main.bicep` params, repository variables); the `web` image takes its upstream from the environment (`web/nginx.conf` template, tested by `web/scripts/test-nginx-template.sh`, 15 checks) |
+| Wasted resources | ✅ (design) | see [Cost](#cost) |
+
+## Architecture
+
+![Azure architecture](diagrams/azure-architecture.svg)
+
+*Figure 1 – Resources in one resource group. Source: [azure-architecture.dot](diagrams/azure-architecture.dot).*
+
+### Resources
+
+| Resource | Name pattern | Why | Layer |
+|---|---|---|---|
+| Resource group | `rg-exo` | one unit to deploy into, to give a role on, and to delete | by `bootstrap.sh` |
+| Key Vault (RBAC mode, soft delete 7 days, no purge protection) | `kv-exo-<hash>` | all secrets | foundation |
+| Storage account (no shared key, no public blob access, TLS 1.2) + containers `models`, `datasets` | `stexo<hash>` | `models`: the model artifact `surrogate-abc-v1.npz`, downloaded by `inference` with its identity and checked against `MODEL_SHA256`; `datasets`: the 1,000 held-out ABC spectra of the [KPI measurement](#kpi-measurement-on-the-deployed-instance-k1-k4) (CC BY 4.0), with their SHA-256 as blob metadata | foundation |
+| Log Analytics workspace (30 days, 1 GB/day cap) | `log-exo-<hash>` | logs and metrics | foundation |
+| Managed identity `id-exo-app` | | the apps read Key Vault secrets and the model blob | foundation |
+| Managed identity `id-exo-deploy` + two federated credentials | | GitHub Actions deploys without a stored password | foundation |
+| Virtual network, two subnets, network security group | `vnet-exo` | apps in `snet-apps`, database in `snet-db` | main |
+| Private DNS zone + link | `psql-exo-<hash>.private.postgres.database.azure.com` | name resolution of the private database | main |
+| PostgreSQL Flexible Server 16, Burstable `Standard_B1ms`, 32 GB fixed, 7-day backup, private access only | `psql-exo-<hash>` | managed database (service 1) | main |
+| Container Apps environment (workload profile Consumption) | `cae-exo` | runs the apps and jobs | main |
+| Container apps: `web` (public), `gateway`, `identity`, `catalog`, `retrieval`, `registry`, `inference`, `rabbitmq`, `redis` | same | the platform | main |
+| Container Apps jobs: `exo-dbinit`, `exo-migrate`, `exo-seed`, `exo-promote` | same | database set-up, migrations, seed, account promotion | main |
+| Action group + 4 metric alert rules (+ optional budget) | `ag-exo-owner`, `alert-exo-*` | e-mail on failure | main |
+
+Each app has 0.25 vCPU / 0.5 GiB, except RabbitMQ (0.5 vCPU / 1 GiB): 2.5 vCPU and 5 GiB at the minimum of one replica each. The size of `inference` is a parameter (`inferenceCpu` in `main.bicep`, repository variable `EXO_INFERENCE_CPU`: 0.25, 0.5, 0.75 or 1.0 vCPU, memory twice the vCPU in GiB); KPI K1 is defined for at most one CPU core, and the measurement records the size it ran on. Every 0.25 vCPU more adds 21,600 vCPU-s and 43,200 GiB-s per day [C].
+
+### Network
+
+* Only `web` has an external ingress (HTTPS, platform-managed certificate; plain HTTP is redirected). Every other app has an **internal** ingress: it can be reached only from inside the environment, by name (`http://gateway`, `http://catalog` …). RabbitMQ and Redis have internal TCP ingress.
+* The database sits in its own delegated subnet with `publicNetworkAccess: Disabled`; its network security group admits port 5432 only from the apps' subnet and denies other traffic from the virtual network.
+* Key Vault and Storage have public endpoints, protected by Entra ID roles (no keys, no access policies). ⚠️ A private endpoint for each would remove the public endpoint, but costs money every hour and is outside the free amounts of the student offer; see [Known limitations](#known-limitations).
+
+### Deployment sequence (why two layers and two stages)
+
+1. `foundation.bicep` creates the secret store, the storage and the identities. It contains **role assignments**, which need the Owner role, so the author runs it once by hand (`bootstrap.sh`).
+2. `main.bicep` is run by the pipeline with the **Contributor** role, which cannot assign roles: the pipeline can create and replace resources in this one resource group, but cannot give itself or anybody else more rights.
+3. Within `main.bicep`, stage 1 (`deployApps=false`) creates the network, the database, the environment and the jobs. The jobs then prepare the database (roles, migrations, seed) and only then stage 2 starts the apps. Later releases repeat: stage 1 with the new image tag → migrate job → apps.
+
+## Deployment
+
+All commands are run in a shell with the Azure CLI (Azure Cloud Shell works), `node` and `gh` optional, from a clone of the repository. Steps 1–2 are done once.
+
+1. **Azure account.** Register at the Azure for Students page with the university e-mail (no card). In the shell: `az login`.
+2. **Region.** `bash infra/scripts/pick-region.sh` lists the regions where Container Apps and PostgreSQL B1ms are both offered to this subscription. Use the first that works: `export EXO_LOCATION=<region>`.
+3. **Foundation, secrets, model.** `bash infra/scripts/bootstrap.sh`. It registers the resource providers, creates the group, deploys `foundation.bicep`, generates the eleven secrets **directly into Key Vault** (never printed; each value passes through a temporary file with mode 600, which is emptied and deleted), uploads the model artifact and prints the GitHub settings.
+4. **GitHub settings** (printed by the script): three secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`; variables `EXO_RG`, `EXO_MODEL_SHA256` (the pipeline does nothing without it), `EXO_ALERT_EMAIL` (optional `EXO_BUDGET`, `EXO_PG_SSLMODE`); the environment `production` with the author as required reviewer.
+5. **Images public.** CI pushes the images to GitHub Container Registry as private packages. Make each of the ten `exo-*` packages the cloud pulls public (all except `exo-node-base`, which is only a build base; package page → Package settings → Change visibility), then `bash infra/scripts/check-images.sh sha-<12 characters of the commit>` must print `all images can be pulled anonymously`. (Container Apps pulls without any registry password.)
+6. **First deployment.** Actions → `cd` → Run workflow → `image_tag = sha-<12 characters>`, `first_deployment = true`. After approval it creates everything, sets up the database, loads the seed and checks the result. By hand: set `EXO_RG`, `EXO_MODEL_SHA256`, `EXO_ALERT_EMAIL` in the shell, then `bash infra/scripts/deploy.sh first sha-<…>`.
+7. **First account.** Open the public URL, register. Then give it the administrator role: `az containerapp job update -g rg-exo -n exo-promote --set-env-vars PROMOTE_EMAIL=<e-mail> PROMOTE_ROLE=admin` and `az containerapp job start -g rg-exo -n exo-promote`. (The three demo accounts of the development seed are deliberately **not** loaded in the cloud: their password hash is public in the repository.)
+8. **Uptime.** Set the repository variable `EXO_PUBLIC_URL` to the address printed by the run; the `uptime` workflow then checks it every 30 minutes.
+9. **Benchmark data and KPI measurement** (once, after the first deployment): see [KPI measurement on the deployed instance](#kpi-measurement-on-the-deployed-instance-k1-k4).
+10. **Later releases** need no manual step: a green CI run on `main` starts `cd`, which waits for the approval. A manual run with an older tag is the manual rollback.
+11. **After the review:** `bash infra/scripts/teardown.sh` (see [Cost](#cost)).
+
+## Secrets
+
+* All eleven secrets live in Key Vault: the database administrator and the six role passwords, `jwt-secret`, `internal-token`, `rabbitmq-password`, `redis-password`. They are random (24 bytes, hexadecimal) and are created by `bootstrap.sh` only when missing, so a re-run never rotates them.
+* An app declares a **Key Vault reference** (`keyVaultUrl` + the identity); Container Apps fetches the value with the managed identity and hands it to the container as an environment variable (`secretRef`). The services already understood `NAME` as well as `NAME_FILE` and expand `${NAME}` inside `*_URL` variables (`services/common/src/secrets.ts`), so the database URL is `postgres://identity_app:${DB_PASSWORD}@<host>:5432/exo` in the template and the password never appears in a template, a log or `az containerapp show`.
+* The only value that passes through the pipeline is the database administrator password for the `main.bicep` parameter. The script reads it from Key Vault, masks it in the log (`::add-mask::`), and gives it to Azure CLI through a temporary file with mode 600, not on a command line (`fake-az` checks that it appears nowhere in the recorded calls or the output).
+* Secrets can be changed by writing a new Key Vault secret version; the apps pick it up at their next restart. Rotating the six role passwords also needs the `exo-dbinit` job (it sets the passwords again).
+
+## Security and identity
+
+| Identity | Can | Cannot |
+|---|---|---|
+| `id-exo-app` (all apps and jobs) | read secrets of **this** vault (Key Vault Secrets User); read blobs of **this** storage account (Storage Blob Data Reader) | write secrets or blobs, touch any other resource |
+| `id-exo-deploy` (GitHub Actions, through OIDC) | Contributor on **this resource group** only; read secrets of this vault; write blobs of this storage account (a new model version) | assign roles (Contributor cannot), act on other groups or the subscription, be used from any other repository, branch or environment than the two named in its federated credentials |
+| the author (bootstrap) | write secrets and blobs (Key Vault Secrets Officer, Storage Blob Data Contributor) | — (the creator of a student subscription is expected to be its Owner, which the one-time role assignments need: to be seen in the portal) |
+
+* **Scope of the roles is coarse.** One identity (`id-exo-app`) is attached to every app and job, including the public `web`, and its secret-reading role covers the whole vault, so a compromised container could read all eleven secrets; the deployment identity likewise can read all secrets and is a Contributor on the whole group. The roles are limited to one vault, one storage account and one resource group, not per app or per secret. Per-app identities with per-secret role assignments are the tighter design and are not built (limitation 11).
+* **The approval gate exists in GitHub, not in Azure.** The `main`-branch federated credential gives the same rights as the environment one to any workflow that runs on `main` without the environment (the `plan` job uses it); the protection is the review of what is pushed to `main`.
+* **OIDC federation** (`infra/foundation.bicep`): the trust is for the subject `repo:<owner>/<repo>:environment:production` (deployment job, after approval) and `repo:<owner>/<repo>:ref:refs/heads/main` (plan job); issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`. A pull request from a fork or another branch cannot obtain a token.
+* Role definition IDs in the template were checked against Microsoft Learn (Contributor, Key Vault Secrets User/Officer, Storage Blob Data Reader/Contributor).
+* **In transit:** HTTPS for the public address; TLS to PostgreSQL (`PGSSLMODE=require`: encrypted and, with the Node driver, verified against the system trust store; 🟡 whether the managed server's certificate chain and private host name pass the check is not yet observed, see limitation 1); Blob Storage over HTTPS with TLS 1.2 minimum. Traffic between apps inside the environment is plain HTTP/TCP in a private network (see limitations).
+* **At rest:** managed disks of the database and Storage are encrypted by the platform (default, not configured by us).
+* **Application level** (unchanged from the other criteria): JWT, role checks, rate limit at the gateway, internal endpoints not routed by the gateway ([docs/cryptography](../cryptography/README.md)).
+* **Model integrity:** `inference` refuses to start unless the downloaded model has exactly the SHA-256 pinned in `MODEL_SHA256` (`services/inference/artifact_store.py`, 17 tests, including a wrong file, a wrong host, a too-large file and a missing pin).
+
+## Monitoring and alerts
+
+* **Logs.** Every container writes JSON to stdout; the Container Apps environment ships it to the Log Analytics workspace (30 days, 1 GB/day cap, which limits how fast the logging bill can grow). PostgreSQL logs and metrics are shipped by a diagnostic setting. Example query (also run by `collect-evidence.sh`): `ContainerAppConsoleLogs_CL | where TimeGenerated > ago(1h) | summarize count() by ContainerAppName_s`.
+* **Metrics and alert rules** (e-mail through one action group): web 5xx responses > 5 in 5 minutes; gateway without a running replica for 5 minutes; PostgreSQL CPU > 80 % for 15 minutes; PostgreSQL storage > 80 %. 🟡 The metric names `Requests`, `Replicas` (Container Apps) are from the documented metric list and not yet seen against a real resource: `collect-evidence.sh` lists the rules, and the portal shows at once if one is invalid.
+* **Platform self-healing:** a failing liveness probe restarts the container; for the five services with a readiness probe, a failing probe takes the replica out of the traffic. Probes use the `/health/live` and `/health/ready` endpoints that the services already had (readiness includes the database). `web`, `gateway`, RabbitMQ and Redis have startup and liveness probes only (the gateway's `/health/ready` route exists but is not used by the template).
+* **Outside view:** the `uptime` workflow.
+
+## Fault tolerance
+
+What is built in: single-revision mode (a new revision receives traffic only when ready; a failed release leaves the previous one serving), probes, restart by the platform, HTTP autoscaling, the database backup (7 days), and automatic rollback in the pipeline ([CI/CD](../cicd/README.md#rollback)).
+
+**Test** (`infra/scripts/fault-test.sh <app>`): registers a throw-away probe user, restarts the latest revision of the chosen app (`az containerapp revision restart`) ten seconds after the start, while one authenticated request per second goes through the public address for 150 s; it prints the number of probes, failures, the longest outage, waits until the revision is healthy again and runs the smoke test. It is a **restart / self-healing test** of a single replica (most apps run one replica), not a test of redundancy. Run it for `catalog` (a database-using service behind the gateway) and `gateway` (the single entry to the API), and save the output:
+
+```bash
+bash infra/scripts/fault-test.sh catalog | tee docs/cloud/evidence/fault-test-catalog-$(date -u +%F).txt
+bash infra/scripts/fault-test.sh gateway | tee docs/cloud/evidence/fault-test-gateway-$(date -u +%F).txt
+```
+
+**Expectation, stated before measuring** (so the result can contradict it): with one replica per app a restart is a short outage of that app (seconds to about a minute); the platform brings it back without human action; no data is lost because state is in PostgreSQL. A second test, a deliberately bad release, is in [docs/cicd](../cicd/README.md#evidence). ⚠️ Restarting RabbitMQ loses queued messages (its data are not persistent, see limitations); jobs that were queued stay `queued` and have to be started again.
+
+Not tested and not claimed: zone or region failure, database failover (high availability is off to stay within the free amounts).
+
+## Cost
+
+All numbers below are either from Microsoft pages (cited) or my own arithmetic (marked [C]). **Unit prices are not quoted**: the Azure price page could not be read in an automated way, and a price from memory would be a guess. Use the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/) with the figures below, and Cost Management in the portal for the real bill.
+
+| Item | Free amount (source) | Our use |
+|---|---|---|
+| Container Apps, Consumption | per subscription and month: 180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests ([Microsoft Learn, Container Apps billing](https://learn.microsoft.com/azure/container-apps/billing)) | at one replica each: 2.5 vCPU × 86,400 s = **216,000 vCPU-s per day** and 5 GiB × 86,400 s = **432,000 GiB-s per day** [C]. The monthly free amount covers less than one day of the whole stack; the 13 days of the review (11–23 December) use about 2.81 million vCPU-s and 5.62 million GiB-s, of which 180,000 and 360,000 are free [C]. This is the **main cost** and is not free. |
+| PostgreSQL Flexible Server | Azure for Students: Burstable B1MS, 750 hours a month with 32 GB storage and 32 GB backup, for 12 months ([Azure for Students page](https://azure.microsoft.com/free/students/)) | one B1ms server, 32 GB fixed disk, backup 7 days: inside the free amount [C] |
+| Key Vault, Storage, Log Analytics, private DNS, alerts | not in the free list of the student offer | small: a few secrets, one 16 MB model blob and one benchmark archive (1,000 CSV files, 1.7 MB unpacked, 0.5 MB packed); logs capped at 1 GB/day. Real amount: Cost Management |
+| Registry | — | none: images are public on GitHub (the student offer lists a free Azure Container Registry, not needed) |
+
+**Guards.** (1) Azure for Students gives 100 USD and **no card**; when the credit is used up Microsoft e-mails the student, and "your subscription and products will be disabled" unless he moves to pay-as-you-go himself (Azure for Students page) – so the cost risk is an outage, not an unexpected bill, as long as the author does not upgrade. (2) `EXO_BUDGET` creates a monthly budget with e-mails at 50 %, 80 % and a forecast of 100 % (🟡: not every offer supports budgets; leave it at 0 if the deployment is refused). (3) All resources carry the tags `project` and `purpose=diploma-demo`, so they are easy to find in Cost Management. (4) `bash infra/scripts/teardown.sh` deletes the whole resource group and purges the soft-deleted Key Vault; after it, nothing remains that can be billed (check: `az group exists -n rg-exo` prints `false`). Planned: after the evaluation window closes (the last date given by the programme), run it.
+
+**To lower the cost further** before the window: the compute cost is proportional to replicas × time, so the cheapest safe step is to deploy as late as the first expert check allows and tear down as soon as the last has finished.
+
+## How to check the public URL
+
+For an expert, without credentials:
+
+```bash
+bash infra/scripts/smoke-test.sh https://<url printed by the deployment>     # 6 checks, no account needed
+```
+
+or in a browser: open the URL; `/healthz` answers `ok`; the interface offers registration. The end-to-end path (upload a spectrum, retrieval job through RabbitMQ and the model service, result with provenance) is `SMOKE_FULL=1 bash infra/scripts/smoke-test.sh <url>`; it registers one throw-away account. Which URL is current and when it is expected to be up is stated in the e-mail to the expert; the `uptime` workflow shows the history.
+
+## KPI measurement on the deployed instance (K1, K4)
+
+The Business Analysis (Table 2.2) defines two indicators that can only be measured on the running platform, and the experiment protocol of the ML stage assigns their measurement to this stage. **Status: 🟡 the scripts are written and tested (fake API, fake `az`); the measurement itself is made by the author after deployment, and no result is claimed until its evidence file is committed.**
+
+| KPI | What is measured | Target |
+|---|---|---|
+| K1 Survey turnaround | wall-clock time from sending the batch request with 1,000 in-distribution held-out spectra to the first poll that shows every job finished (poll every 2 s); uploads are not part of it | ≤ 20 min, every job stored a result |
+| K4 Publication-ready share | after the researcher shares the results (US-5.4), a curator exports them as JSON; share of the 1,000 spectra whose exported record validates against the published schema [`docs/api/export/export-record.schema.json`](../api/export/export-record.schema.json) (parameters with 68 % and 95 % intervals, complete provenance, the flag "within training domain") | ≥ 90 % of the batch |
+
+**Input.** `ml/scripts/export_heldout_csv.py` takes 1,000 spectra, chosen with a fixed seed, from the held-out split with nested-sampling posteriors (the K2 set of 2,202 spectra), as the same noisy realisations that the K2 evaluation used (generator seed `heldout_noisy_realisation` of `ml/configs/protocol.json`); [`docs/ml/examples/abc_heldout_planet_4.csv`](../ml/examples/abc_heldout_planet_4.csv) is one of these files, byte for byte. It writes them as platform CSV files with a manifest (ABC id and SHA-256 of every file, licence and attribution) and packs them into a reproducible archive. Checked on 12 December 2026 with the processed data listed in `docs/ml/data-manifest.json` (`dataset.npz` SHA-256 `d9f38794…8058`): 1,000 files, 1,678,864 bytes, every file on the 52-bin grid of the database seed; archive `abc-heldout-1000.tar.gz` of 508,899 bytes, SHA-256 `d39aa451543c9b632a05467975c38687aaf164d55a364047a49c1e8d54536298`, the same in two runs. `upload-datasets.sh` puts the archive into the container `datasets` with its SHA-256 as metadata; `measure-kpi.sh` downloads it, checks the SHA-256 and runs `scripts/measure-kpi.mjs`, which also checks every file against the manifest before the run.
+
+**Steps** (after the first deployment; `foundation.bicep` with the container `datasets` must have been deployed, so run `bootstrap.sh` again once if the first run was before this change):
+
+1. Curator account: register a second account on the public URL, then `az containerapp job update -g rg-exo -n exo-promote --set-env-vars PROMOTE_EMAIL=<e-mail> PROMOTE_ROLE=curator` and `az containerapp job start -g rg-exo -n exo-promote`.
+2. Data: `python ml/scripts/export_heldout_csv.py --processed <folder with dataset.npz> --out <folder> --n 1000 --archive`, then `bash infra/scripts/upload-datasets.sh <folder>/abc-heldout-1000.tar.gz`.
+3. Measurement: `EXO_CURATOR_EMAIL=<curator e-mail> bash infra/scripts/measure-kpi.sh` (asks for the curator password; about 10 min of uploads paced by the gateway's rate limit, the batch, then about 10 min of sharing).
+4. Commit the two files it writes to `docs/cloud/evidence/` (`kpi-k1-k4-<time>.json`, `.md`). They hold counts, times, the archive SHA-256, the model version and the vCPU of `inference`; no token, password or e-mail address.
+
+**What the result means.** The run registers a new researcher account, so every result of that account belongs to the batch. Failed jobs count against both indicators; a record refused by the export or rejected by the schema counts against K4. A miss is reported as it is: the evidence file is the result, whatever it shows.
+
+## Decisions
+
+| Decision | Alternatives | Reason |
+|---|---|---|
+| **Azure Container Apps** for the nine services | App Service for Containers; AKS; virtual machine with Compose | serverless containers with built-in HTTPS, internal DNS, probes, scaling and Key Vault references; no cluster to operate; AKS is far more than a diploma needs; a VM would be "legacy" in the rubric |
+| **Bicep**, two layers | Terraform; one template; portal clicks | native to Azure, no state file to protect, the compiler checks the resource schemas; two layers so the pipeline never needs the Owner role |
+| **PostgreSQL Flexible Server, private** | PostgreSQL in a container with a disk; Azure SQL | the platform already uses PostgreSQL 16 (no change to code or migrations); managed backups; free for students |
+| RabbitMQ and Redis **as containers** | Azure Service Bus; Azure Cache for Redis | Service Bus speaks AMQP 1.0, the services use AMQP 0.9.1 (a rewrite of the messaging layer); Azure Cache for Redis has no free amount. Both are internal; Redis is a cache; RabbitMQ is ephemeral (limitation). Licences of both images: [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) |
+| **Blob Storage** for the model artifact, fetched with the managed identity | model baked in the image only | a model version is an artifact of the registry, separate from code; verified by SHA-256 before loading |
+| Secrets as **Key Vault references** (environment variables) | secret volume files (`NAME_FILE`) | files would also work with the code, but the file permissions of mounted secrets for non-root users could not be confirmed from the documentation; environment variables from references are the documented basic path |
+| **OIDC** with a managed identity | service principal with a client secret in GitHub | no secret to store or rotate |
+| Public GHCR images | Azure Container Registry | no registry password anywhere; the repository is public by the diploma rules; the price is one manual visibility change per package |
+| Two scripts layers (`deploy.sh` used by CD and by hand) | logic in the workflow YAML | the same code runs in the pipeline and on the author's machine and is tested with a fake `az` |
+| Demo accounts not seeded in the cloud | load the development seed | their password hash is public |
+
+## Known limitations
+
+1. ⚠️ **Nothing was run against real Azure from the working environment.** Template schemas are checked by the Bicep compiler; the behaviour of the platform (deployment time, quotas, region restrictions of the student subscription, metric names, `az containerapp` command options, whether the managed server's certificate matches its private host name) is written from Microsoft documentation and checked at the first deployment. If the database certificate check fails (`PGSSLMODE=require`), set the variable `EXO_PG_SSLMODE=no-verify` and redeploy: the connection stays encrypted but the server is not authenticated, which inside a private subnet is the lesser weakness.
+2. ⚠️ **RabbitMQ has no persistent storage.** A restart empties the queues. Documented for the demo; a durable volume (Azure Files) or a managed broker is the production path.
+3. ⚠️ **Password reset by e-mail does not work in the cloud demo**: no SMTP relay is configured, so the identity service answers 503 on that endpoint (as it does locally without the mail catcher).
+4. ⚠️ **Key Vault and Storage are reachable from the internet** (authorised only by Entra ID roles). Private endpoints would cost per hour.
+5. ⚠️ **Inside the environment, service-to-service traffic is not encrypted** (HTTP). Container Apps can enforce mutual TLS between apps; not enabled, not tested.
+6. ⚠️ **Single replica per app at the minimum**: a restart is a short outage (that is what the fault test measures). Running two replicas of web and gateway would remove it for those two, and doubles their share of the cost.
+7. ⚠️ **Database connections:** each Node service opens up to 10 connections per replica; a B1ms server allows a limited number of connections (the exact value is not confirmed here). At most 8 replicas of the four database-using services run, and pools open connections only when needed.
+8. ⚠️ **Only redistributable data are in object storage.** Blob Storage holds the model artifact and the benchmark dataset of K1 / K4 (1,000 held-out ABC spectra, CC BY 4.0). The training data are not uploaded: the Kaggle ADC data (CC BY-NC 4.0, competition rules) may not be redistributed, and the ABC training set is not needed at run time. Spectra uploaded by users and the results are rows in PostgreSQL, not blobs.
+9. ⚠️ **Client address and rate limit:** `TRUST_PROXY=uniquelocal` assumes that the Container Apps ingress and nginx have private addresses; if the first hop shares an address, all visitors would share one rate-limit bucket. To be seen in the first run.
+10. ⚠️ **Database migrations are forward-only.** A rollback restores the previous *images*; it does not undo a migration. Migrations are written to be compatible with the previous version for one release (expand, then contract).
+
+11. ⚠️ **Least privilege is coarse** (one identity for all apps, vault-wide secret access, group-wide Contributor): see [Security and identity](#security-and-identity).
+12. ⚠️ **Gateway address in `web`.** nginx resolves the gateway by its full internal name (`gateway.internal.<environment domain>`) because it does not use the search domain of the container; whether the name resolves from nginx's resolver in Container Apps is not yet observed (a 502 on `/api` at the first run would point here).
+13. ⚠️ **Scripts in Git Bash on Windows.** There `az` and `node` are Windows programs, so every file the scripts give them (templates, the parameter file, secrets, the model, the benchmark archive and folder) is converted with `cygpath -w` (`azpath` in `infra/scripts/lib.sh`). This is tested with a stand-in `cygpath` on Linux; on the author's Windows computer (Git Bash, 12 December 2026) the real `cygpath -w` gave the expected Windows path in the same test. Whether the Windows `az` accepts every converted path is seen only at the first real run; Azure Cloud Shell avoids the question.
+
+## Evidence still to be added
+
+After the first deployment the author adds to `docs/cloud/evidence/` (and commits; nothing in this list exists yet):
+
+| File | How it is made |
+|---|---|
+| `azure-resources-<date>.txt` | `bash infra/scripts/collect-evidence.sh > docs/cloud/evidence/azure-resources-$(date -u +%F).txt` (subscription and tenant ids are replaced by `<guid>`) |
+| `fault-test-catalog-<date>.txt`, `fault-test-gateway-<date>.txt` | see [Fault tolerance](#fault-tolerance) |
+| `smoke-test-<date>.txt` | `SMOKE_FULL=1 bash infra/scripts/smoke-test.sh <url> > …` |
+| `kpi-k1-k4-<time>.json`, `.md` | written by `bash infra/scripts/measure-kpi.sh`, see [KPI measurement](#kpi-measurement-on-the-deployed-instance-k1-k4) |
+| screenshots (PNG) | portal: resource group overview; Container Apps list with revisions; PostgreSQL server overview (networking: public access disabled); Key Vault → Access control (IAM); Log Analytics query result; alert rules; Cost Management → cost analysis; the application in the browser. **Before saving a screenshot, hide** the subscription id, tenant id, e-mail address and any URL with a token; keep the resource names. |
+| `cost-<date>.png` | Cost Management → Cost analysis for the resource group, the week before the review |
+
+## Use of AI tools
+
+Claude (Anthropic) wrote the templates, scripts and this text in a session with the author; the author chose the cloud (Azure for Students), the service list and the constraints (no card, nothing paid after the review), runs every Azure command, owns the subscription and presses every approval. Facts about Azure were read from Microsoft Learn pages at the time of writing (references above); statements that could not be confirmed are marked 🟡 or listed under limitations.
