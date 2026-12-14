@@ -57,7 +57,13 @@ for (const s of NODE_SERVICES.slice(1)) {
 }
 const dockerignoreServices = read('services/.dockerignore');
 check('services/.dockerignore excludes node_modules, dist, coverage and the inference folder', ['node_modules', 'dist', 'coverage', 'inference'].every((p) => dockerignoreServices.includes(p)));
-check('services/inference/.dockerignore is an allow-list (tests never enter the build)', /^\*$/m.test(read('services/inference/.dockerignore')) && !read('services/inference/.dockerignore').includes('test_'));
+{
+  // One check (the count of checks stays the same): the allow-list must admit every file the Dockerfile copies, or the build fails.
+  const ignore = read('services/inference/.dockerignore');
+  const copied = [...read('services/inference/Dockerfile').matchAll(/^COPY (?!--from)(.+) \S+$/gm)].flatMap((m) => m[1].split(/\s+/)).filter((f) => !f.startsWith('--'));
+  const admitted = (f) => ignore.split(/\r?\n/).includes(`!${f}`) || ignore.split(/\r?\n/).includes(`!${f}/`);
+  check('services/inference/.dockerignore is an allow-list (tests never enter the build) that admits every file the Dockerfile copies', /^\*$/m.test(ignore) && !ignore.includes('test_') && copied.length > 0 && copied.every(admitted));
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Compose files (merged by `docker compose config`)
