@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/api/export/export-record.schema.json",
+  "title": "Exported result record (JSON export, US-6.1)",
+  "description": "One element of the array in the `content` of `POST /api/registry/exports` with `format: json`. It is what the registry service writes (`services/registry/src/export-format.ts`, function `toJson`). A record is schema-valid when it satisfies this schema; the share of schema-valid records in the 1,000-spectrum batch is KPI K4 of the Business Analysis (Table 2.2). The CSV export has one row per parameter value with the columns listed in the API guide and is not described here.",
+  "type": "object",
+  "required": ["resultId", "method", "reliability", "parameters", "provenance"],
+  "additionalProperties": false,
+  "properties": {
+    "resultId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "Stable identifier of the result (US-5.3)." },
+    "publicIdentifier": { "type": "string", "minLength": 1, "description": "Identifier of the public result page; present only on public results." },
+    "method": { "type": "string", "minLength": 1, "description": "How the values were obtained; every value is marked as model-derived (BA R9)." },
+    "reliability": {
+      "type": "object",
+      "required": ["inDistribution", "oodScore"],
+      "additionalProperties": false,
+      "properties": {
+        "inDistribution": { "type": "boolean", "description": "The flag 'within the training domain' (K3)." },
+        "oodScore": { "type": "number", "minimum": 0 },
+        "reason": { "type": "string", "minLength": 1, "description": "Why the input was flagged, when the model gives a reason." }
+      }
+    },
+    "parameters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["parameter", "median", "ci68", "ci95"],
+        "additionalProperties": false,
+        "properties": {
+          "parameter": { "type": "string", "minLength": 1, "description": "Code of the parameter (`GET /api/catalog/parameters`)." },
+          "median": { "type": "number" },
+          "ci68": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" }, "description": "[low, high] of the 68 % credible interval." },
+          "ci95": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" }, "description": "[low, high] of the 95 % credible interval." }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["entity", "activity", "agent"],
+      "additionalProperties": false,
+      "description": "W3C PROV terms (NFR-3: every mandatory field is present).",
+      "properties": {
+        "entity": {
+          "type": "object",
+          "required": ["spectrumSha256", "model", "modelSha256", "calibrationReport", "trainingDataset", "licence", "datasetVersionId"],
+          "additionalProperties": false,
+          "properties": {
+            "spectrumSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "model": { "type": "string", "minLength": 1 },
+            "modelSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "calibrationReport": { "type": "string", "enum": ["passed", "not passed"] },
+            "trainingDataset": { "type": "string", "minLength": 1 },
+            "licence": { "type": "string", "minLength": 1 },
+            "datasetVersionId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
+          }
+        },
+        "activity": {
+          "type": "object",
+          "required": ["startedAt", "endedAt", "software"],
+          "additionalProperties": false,
+          "properties": {
+            "startedAt": { "type": "string", "format": "date-time" },
+            "endedAt": { "type": "string", "format": "date-time" },
+            "software": { "type": "string", "minLength": 1 }
+          }
+        },
+        "agent": {
+          "type": "object",
+          "required": ["user", "service"],
+          "additionalProperties": false,
+          "properties": {
+            "user": { "type": "string", "minLength": 1 },
+            "service": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

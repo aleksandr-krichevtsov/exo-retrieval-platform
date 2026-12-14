@@ -18,6 +18,7 @@ Status: **1.0.0, 27 November 2026**.
 | [reference/openapi.yaml](reference/openapi.yaml) | The same as an OpenAPI 3.0.3 file, for tools, code generators and the mock server |
 | [reference/README.md](reference/README.md) | Endpoint index: method, path, roles, statuses |
 | [schemas/](schemas) | Data models as JSON Schema files |
+| [export/export-record.schema.json](export/export-record.schema.json) | One record of the JSON export (`content` of `POST /api/registry/exports` with `format: json`), JSON Schema 2020-12; written by hand from `services/registry/src/export-format.ts`; CI job `node` runs the compiled writer and checks its output against it (`scripts/check-export-schema.mjs --from-code`); used for KPI K4 |
 | **Concepts** | |
 | [Architecture](guides/architecture.md) | System context, life of a request, request flows, cross-service contracts, dependency map |
 | [Authentication and authorization](guides/authentication.md) | Token, roles, ownership, passwords, internal calls, security warnings |
