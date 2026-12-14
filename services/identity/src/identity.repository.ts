@@ -12,7 +12,11 @@ import { UserEntity } from './entities';
 export const ACTION = { signIn: 1, requestReset: 7, resetPassword: 8 } as const;
 export type ActionType = (typeof ACTION)[keyof typeof ACTION];
 
-export interface ResetTarget { userId: string; email: string; fullName: string }
+export interface ResetTarget {
+  userId: string;
+  email: string;
+  fullName: string;
+}
 
 /** Statements that must change together (one transaction). */
 export class IdentityTx {
@@ -24,7 +28,9 @@ export class IdentityTx {
 
   async insertUser(email: string, fullName: string, passwordHash: string): Promise<string> {
     const [row] = await this.tx.query(
-      'INSERT INTO identity.users (email, full_name, password_hash) VALUES ($1, $2, $3) RETURNING user_id', [email, fullName, passwordHash]);
+      'INSERT INTO identity.users (email, full_name, password_hash) VALUES ($1, $2, $3) RETURNING user_id',
+      [email, fullName, passwordHash],
+    );
     return row.user_id;
   }
 
@@ -33,14 +39,20 @@ export class IdentityTx {
   }
 
   async insertResetToken(userId: string, tokenSha256: string): Promise<void> {
-    await this.tx.query('INSERT INTO identity.password_reset_tokens (user_id, token_sha256) VALUES ($1, $2)', [userId, tokenSha256]);
+    await this.tx.query('INSERT INTO identity.password_reset_tokens (user_id, token_sha256) VALUES ($1, $2)', [
+      userId,
+      tokenSha256,
+    ]);
   }
 
   /** The account of an unused, unexpired token of an active user, locked until the transaction ends. */
   async lockValidResetToken(tokenSha256: string): Promise<string | undefined> {
-    const [t] = await this.tx.query(`
+    const [t] = await this.tx.query(
+      `
       SELECT t.token_id, t.user_id FROM identity.password_reset_tokens t JOIN identity.users u ON u.user_id = t.user_id
-      WHERE t.token_sha256 = $1 AND t.used_at IS NULL AND t.expires_at > now() AND u.is_active FOR UPDATE OF t`, [tokenSha256]);
+      WHERE t.token_sha256 = $1 AND t.used_at IS NULL AND t.expires_at > now() AND u.is_active FOR UPDATE OF t`,
+      [tokenSha256],
+    );
     return t?.user_id;
   }
 
@@ -49,7 +61,10 @@ export class IdentityTx {
   }
 
   async useUpResetTokens(userId: string): Promise<void> {
-    await this.tx.query('UPDATE identity.password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [userId]);
+    await this.tx.query(
+      'UPDATE identity.password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL',
+      [userId],
+    );
   }
 
   logAction(userId: string, action: ActionType, correlationId?: string): Promise<void> {
@@ -57,8 +72,17 @@ export class IdentityTx {
   }
 }
 
-async function logAction(q: Pick<EntityManager, 'query'>, userId: string, action: ActionType, correlationId?: string): Promise<void> {
-  await q.query('INSERT INTO identity.action_log (user_id, action_type_id, correlation_id) VALUES ($1, $2, $3)', [userId, action, correlationId ?? null]);
+async function logAction(
+  q: Pick<EntityManager, 'query'>,
+  userId: string,
+  action: ActionType,
+  correlationId?: string,
+): Promise<void> {
+  await q.query('INSERT INTO identity.action_log (user_id, action_type_id, correlation_id) VALUES ($1, $2, $3)', [
+    userId,
+    action,
+    correlationId ?? null,
+  ]);
 }
 
 @Injectable()
@@ -74,8 +98,12 @@ export class IdentityRepository {
 
   /** The user with this e-mail (any case), with the password hash, which is not selected otherwise. */
   findForSignIn(email: string): Promise<UserEntity | null> {
-    return this.users.createQueryBuilder('u').addSelect('u.passwordHash').leftJoinAndSelect('u.roles', 'r')
-      .where('lower(u.email) = lower(:email)', { email }).getOne();
+    return this.users
+      .createQueryBuilder('u')
+      .addSelect('u.passwordHash')
+      .leftJoinAndSelect('u.roles', 'r')
+      .where('lower(u.email) = lower(:email)', { email })
+      .getOne();
   }
 
   activeUser(id: string): Promise<UserEntity | null> {
@@ -83,14 +111,19 @@ export class IdentityRepository {
   }
 
   async activeUserByEmail(email: string): Promise<ResetTarget | undefined> {
-    const [user] = await this.db.query('SELECT user_id, email, full_name FROM identity.users WHERE lower(email) = lower($1) AND is_active', [email]);
+    const [user] = await this.db.query(
+      'SELECT user_id, email, full_name FROM identity.users WHERE lower(email) = lower($1) AND is_active',
+      [email],
+    );
     return user && { userId: user.user_id, email: user.email, fullName: user.full_name };
   }
 
   /** A reset link was created for this account within the last minute. */
   async hasRecentResetToken(userId: string): Promise<boolean> {
     const rows = await this.db.query(
-      "SELECT 1 FROM identity.password_reset_tokens WHERE user_id = $1 AND created_at > now() - interval '1 minute'", [userId]);
+      "SELECT 1 FROM identity.password_reset_tokens WHERE user_id = $1 AND created_at > now() - interval '1 minute'",
+      [userId],
+    );
     return rows.length > 0;
   }
 

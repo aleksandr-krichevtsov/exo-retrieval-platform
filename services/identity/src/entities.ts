@@ -1,4 +1,12 @@
-import { Column, CreateDateColumn, Entity, JoinTable, ManyToMany, PrimaryColumn, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinTable,
+  ManyToMany,
+  PrimaryColumn,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 
 /** identity.roles — reference table, filled by migration 0005. */
 @Entity({ schema: 'identity', name: 'roles' })
@@ -18,6 +26,11 @@ export class UserEntity {
   @Column({ name: 'is_active' }) isActive!: boolean;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt!: Date;
   @ManyToMany(() => RoleEntity, { eager: true })
-  @JoinTable({ name: 'user_roles', schema: 'identity', joinColumn: { name: 'user_id' }, inverseJoinColumn: { name: 'role_id' } })
+  @JoinTable({
+    name: 'user_roles',
+    schema: 'identity',
+    joinColumn: { name: 'user_id' },
+    inverseJoinColumn: { name: 'role_id' },
+  })
   roles!: RoleEntity[];
 }

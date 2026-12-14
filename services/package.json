@@ -17,6 +17,8 @@
     "coverage": "npm run build && node scripts/coverage.mjs --min-lines 70",
     "coverage:all": "npm run build && node scripts/coverage.mjs --integration --min-lines 80",
     "lint": "eslint . --max-warnings 25",
+    "format": "prettier --write \"**/*.{ts,js,mjs,cjs,json}\"",
+    "format:check": "prettier --check \"**/*.{ts,js,mjs,cjs,json}\"",
     "clean": "rm -rf */dist */tsconfig.tsbuildinfo coverage"
   },
   "devDependencies": {
@@ -26,6 +28,7 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^22.10.0",
     "eslint": "^10.16.0",
+    "prettier": "^3.4.2",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.74.0"
   }

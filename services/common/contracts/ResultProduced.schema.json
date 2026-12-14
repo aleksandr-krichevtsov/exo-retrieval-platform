@@ -5,15 +5,7 @@
   "description": "Domain event of retrieval: a job has produced a result, which the registry should store. Routing key retrieval.result.produced.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "jobId",
-    "ownerUserId",
-    "modelVersionId",
-    "isInDistribution",
-    "oodScore",
-    "parameters",
-    "provenance"
-  ],
+  "required": ["jobId", "ownerUserId", "modelVersionId", "isInDistribution", "oodScore", "parameters", "provenance"],
   "properties": {
     "jobId": {
       "type": "string",
@@ -49,14 +41,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "parameterId",
-          "median",
-          "ci68Low",
-          "ci68High",
-          "ci95Low",
-          "ci95High"
-        ],
+        "required": ["parameterId", "median", "ci68Low", "ci68High", "ci95Low", "ci95High"],
         "properties": {
           "parameterId": {
             "type": "integer",

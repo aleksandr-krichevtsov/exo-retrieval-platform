@@ -5,7 +5,11 @@
 export class RateLimiter {
   private readonly buckets = new Map<string, { tokens: number; updated: number }>();
 
-  constructor(private readonly perMinute: number, private readonly capacity: number, private readonly now = () => Date.now()) {}
+  constructor(
+    private readonly perMinute: number,
+    private readonly capacity: number,
+    private readonly now = () => Date.now(),
+  ) {}
 
   /** Returns 0 when the request may pass, otherwise the number of seconds to wait. */
   take(client: string): number {
@@ -29,5 +33,7 @@ export class RateLimiter {
     }
   }
 
-  get size(): number { return this.buckets.size; }
+  get size(): number {
+    return this.buckets.size;
+  }
 }

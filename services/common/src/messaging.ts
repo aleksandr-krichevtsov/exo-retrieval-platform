@@ -20,7 +20,12 @@ import { messagesConsumed, messagesPublished } from './metrics';
  * The inference worker (Python) declares the same queues with the same arguments (services/inference/worker.py).
  */
 
-export const EXCHANGE = { commands: 'exo.commands', events: 'exo.events', retry: 'exo.retry', dead: 'exo.dead' } as const;
+export const EXCHANGE = {
+  commands: 'exo.commands',
+  events: 'exo.events',
+  retry: 'exo.retry',
+  dead: 'exo.dead',
+} as const;
 export const RETRY_DELAY_MS = 5_000;
 /** A publish that the broker has not confirmed in this time counts as failed (the outbox sends it again later). */
 export const PUBLISH_TIMEOUT_MS = 10_000;
@@ -43,11 +48,19 @@ export type MessageType = keyof typeof ROUTES;
 export const QUEUES = {
   inferenceRequests: { name: 'inference.requests', exchange: EXCHANGE.commands, bindings: ['inference.request'] },
   retrievalInferenceEvents: {
-    name: 'retrieval.inference-events', exchange: EXCHANGE.events, bindings: ['inference.started', 'inference.completed', 'inference.failed'],
+    name: 'retrieval.inference-events',
+    exchange: EXCHANGE.events,
+    bindings: ['inference.started', 'inference.completed', 'inference.failed'],
   },
-  registryResultEvents: { name: 'registry.result-events', exchange: EXCHANGE.events, bindings: ['retrieval.result.produced'] },
+  registryResultEvents: {
+    name: 'registry.result-events',
+    exchange: EXCHANGE.events,
+    bindings: ['retrieval.result.produced'],
+  },
   retrievalRegistryEvents: {
-    name: 'retrieval.registry-events', exchange: EXCHANGE.events, bindings: ['registry.result.stored', 'registry.result.rejected'],
+    name: 'retrieval.registry-events',
+    exchange: EXCHANGE.events,
+    bindings: ['registry.result.stored', 'registry.result.rejected'],
   },
 } as const;
 
@@ -151,9 +164,18 @@ interface Subscription {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Publishes on a confirm channel and waits for the broker's confirmation, at most PUBLISH_TIMEOUT_MS. */
-function confirmedPublish(ch: ConfirmChannel, exchange: string, routingKey: string, content: Buffer, options: Options.Publish): Promise<void> {
+function confirmedPublish(
+  ch: ConfirmChannel,
+  exchange: string,
+  routingKey: string,
+  content: Buffer,
+  options: Options.Publish,
+): Promise<void> {
   return new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`no confirmation from the message broker in ${PUBLISH_TIMEOUT_MS} ms`)), PUBLISH_TIMEOUT_MS);
+    const timer = setTimeout(
+      () => reject(new Error(`no confirmation from the message broker in ${PUBLISH_TIMEOUT_MS} ms`)),
+      PUBLISH_TIMEOUT_MS,
+    );
     try {
       ch.publish(exchange, routingKey, content, options, (err) => {
         clearTimeout(timer);
@@ -179,7 +201,11 @@ export class Broker {
   private connecting = false;
   connected = false;
 
-  constructor(private readonly service: string, private readonly url: string, private readonly logger: JsonLogger) {}
+  constructor(
+    private readonly service: string,
+    private readonly url: string,
+    private readonly logger: JsonLogger,
+  ) {}
 
   /** Connects in the background, retrying with backoff up to 30 s. Resolves at once. */
   start(): void {
@@ -197,7 +223,10 @@ export class Broker {
           await this.connectOnce();
           return;
         } catch (e) {
-          this.logger.write('warn', 'message broker not reachable, retrying', { reason: (e as Error).message, retryInMs: delay });
+          this.logger.write('warn', 'message broker not reachable, retrying', {
+            reason: (e as Error).message,
+            retryInMs: delay,
+          });
           await sleep(delay);
           delay = Math.min(delay * 2, 30_000);
         }
@@ -210,7 +239,9 @@ export class Broker {
   private async connectOnce(): Promise<void> {
     const model = await connect(this.url, { clientProperties: { connection_name: this.service } });
     let ready = false;
-    model.on('error', (e: Error) => this.logger.write('warn', 'message broker connection error', { reason: e.message }));
+    model.on('error', (e: Error) =>
+      this.logger.write('warn', 'message broker connection error', { reason: e.message }),
+    );
     model.on('close', () => {
       if (this.model === model) {
         this.model = undefined;
@@ -248,7 +279,9 @@ export class Broker {
    * would be published or consumed on it again, so the whole connection is closed and set up anew.
    */
   private watchChannel(model: ChannelModel, ch: Channel, name: string): void {
-    ch.on('error', (e: Error) => this.logger.write('warn', 'message broker channel error', { channel: name, reason: e.message }));
+    ch.on('error', (e: Error) =>
+      this.logger.write('warn', 'message broker channel error', { channel: name, reason: e.message }),
+    );
     ch.on('close', () => {
       if (this.closing || this.model !== model) return;
       this.logger.write('warn', 'message broker channel closed, reconnecting', { channel: name });
@@ -265,7 +298,11 @@ export class Broker {
    * Publishes one message and waits for the broker's confirmation. The body is checked against its schema first:
    * a service never sends a message that breaks the contract.
    */
-  async publish(type: MessageType, body: unknown, opts: { messageId?: string; headers?: Record<string, unknown> } = {}): Promise<void> {
+  async publish(
+    type: MessageType,
+    body: unknown,
+    opts: { messageId?: string; headers?: Record<string, unknown> } = {},
+  ): Promise<void> {
     const errors = contractErrors(type, body);
     if (errors) throw new ContractError(errors);
     const ch = this.publishChannel;
@@ -300,8 +337,11 @@ export class Broker {
       if (!msg) return;
       this.handle(ch, s, msg).catch((e: Error) =>
         this.logger.write('error', 'message handling stopped unexpectedly; the broker delivers the message again', {
-          queue: s.queue, messageId: msg.properties.messageId, reason: e.message,
-        }));
+          queue: s.queue,
+          messageId: msg.properties.messageId,
+          reason: e.message,
+        }),
+      );
     });
   }
 
@@ -316,7 +356,9 @@ export class Broker {
       return true;
     } catch (e) {
       this.logger.write('warn', 'could not settle the message, the broker will deliver it again', {
-        messageId: msg.properties.messageId, action, reason: (e as Error).message,
+        messageId: msg.properties.messageId,
+        action,
+        reason: (e as Error).message,
       });
       return false;
     }
@@ -330,7 +372,8 @@ export class Broker {
       type,
       queue: s.queue,
       attempt: attemptOf(headers, s.queue),
-      correlationId: typeof headers[CORRELATION_HEADER] === 'string' ? (headers[CORRELATION_HEADER] as string) : undefined,
+      correlationId:
+        typeof headers[CORRELATION_HEADER] === 'string' ? (headers[CORRELATION_HEADER] as string) : undefined,
     };
     let body: unknown;
     try {
@@ -339,16 +382,22 @@ export class Broker {
       body = undefined;
     }
     const handler = s.handlers[type];
-    const problem = !envelope.messageId ? 'message has no messageId'
-      : !handler ? `no handler for message type "${type}"`
-      : body === undefined ? 'body is not JSON'
-      : contractErrors(type, body);
+    const problem = !envelope.messageId
+      ? 'message has no messageId'
+      : !handler
+        ? `no handler for message type "${type}"`
+        : body === undefined
+          ? 'body is not JSON'
+          : contractErrors(type, body);
     if (problem) {
       if (s.onInvalid) {
         try {
           await s.onInvalid(body, envelope, problem);
         } catch (inner) {
-          this.logger.write('error', 'handler for invalid message failed', { messageId: envelope.messageId, reason: (inner as Error).message });
+          this.logger.write('error', 'handler for invalid message failed', {
+            messageId: envelope.messageId,
+            reason: (inner as Error).message,
+          });
         }
       }
       await this.deadLetter(ch, s.queue, msg, problem, 'invalid');
@@ -358,54 +407,93 @@ export class Broker {
     const tracer = trace.getTracer('exo-messaging');
     const parent = contextFrom(headers);
     await requestContext.run({ correlationId: envelope.correlationId ?? envelope.messageId }, () =>
-      tracer.startActiveSpan(`${s.queue} process ${type}`, { kind: SpanKind.CONSUMER, attributes: {
-        'messaging.system': 'rabbitmq', 'messaging.destination.name': s.queue, 'messaging.message.id': envelope.messageId,
-        'messaging.operation.type': 'process', 'exo.message.type': type, 'exo.message.attempt': envelope.attempt,
-      } }, parent, async (span) => {
-        try {
-          await handler!(body, envelope);
-          if (this.settle(ch, msg, 'ack')) messagesConsumed.inc({ type, outcome: 'handled' });
-        } catch (e) {
-          const error = e as Error;
-          span.recordException(error);
-          span.setStatus({ code: SpanStatusCode.ERROR, message: error.message });
-          if (envelope.attempt >= MAX_ATTEMPTS) {
-            try {
-              await s.onExhausted?.(body, envelope, error);
-            } catch (inner) {
-              this.logger.write('error', 'handler for exhausted message failed', { messageId: envelope.messageId, reason: (inner as Error).message });
+      tracer.startActiveSpan(
+        `${s.queue} process ${type}`,
+        {
+          kind: SpanKind.CONSUMER,
+          attributes: {
+            'messaging.system': 'rabbitmq',
+            'messaging.destination.name': s.queue,
+            'messaging.message.id': envelope.messageId,
+            'messaging.operation.type': 'process',
+            'exo.message.type': type,
+            'exo.message.attempt': envelope.attempt,
+          },
+        },
+        parent,
+        async (span) => {
+          try {
+            await handler!(body, envelope);
+            if (this.settle(ch, msg, 'ack')) messagesConsumed.inc({ type, outcome: 'handled' });
+          } catch (e) {
+            const error = e as Error;
+            span.recordException(error);
+            span.setStatus({ code: SpanStatusCode.ERROR, message: error.message });
+            if (envelope.attempt >= MAX_ATTEMPTS) {
+              try {
+                await s.onExhausted?.(body, envelope, error);
+              } catch (inner) {
+                this.logger.write('error', 'handler for exhausted message failed', {
+                  messageId: envelope.messageId,
+                  reason: (inner as Error).message,
+                });
+              }
+              await this.deadLetter(ch, s.queue, msg, error.message, 'exhausted');
+            } else {
+              this.logger.write('warn', 'message handling failed, will retry', {
+                messageId: envelope.messageId,
+                type,
+                attempt: envelope.attempt,
+                retryInMs: RETRY_DELAY_MS,
+                reason: error.message,
+              });
+              // → exo.retry → <queue>.retry → back to <queue> after the delay
+              if (this.settle(ch, msg, 'nack')) messagesConsumed.inc({ type, outcome: 'retried' });
             }
-            await this.deadLetter(ch, s.queue, msg, error.message, 'exhausted');
-          } else {
-            this.logger.write('warn', 'message handling failed, will retry', {
-              messageId: envelope.messageId, type, attempt: envelope.attempt, retryInMs: RETRY_DELAY_MS, reason: error.message,
-            });
-            // → exo.retry → <queue>.retry → back to <queue> after the delay
-            if (this.settle(ch, msg, 'nack')) messagesConsumed.inc({ type, outcome: 'retried' });
+          } finally {
+            span.end();
           }
-        } finally {
-          span.end();
-        }
-      }),
+        },
+      ),
     );
   }
 
   /** Moves a message to <queue>.dlq with the reason, then acknowledges it on the work queue. */
-  private async deadLetter(ch: Channel, queue: string, msg: ConsumeMessage, reason: string, kind: 'invalid' | 'exhausted'): Promise<void> {
-    this.logger.write('error', 'message dead-lettered', { queue, messageId: msg.properties.messageId, type: msg.properties.type, kind, reason });
+  private async deadLetter(
+    ch: Channel,
+    queue: string,
+    msg: ConsumeMessage,
+    reason: string,
+    kind: 'invalid' | 'exhausted',
+  ): Promise<void> {
+    this.logger.write('error', 'message dead-lettered', {
+      queue,
+      messageId: msg.properties.messageId,
+      type: msg.properties.type,
+      kind,
+      reason,
+    });
     const confirm = this.publishChannel;
     try {
       if (!confirm) throw new Error('not connected to the message broker');
       await confirmedPublish(confirm, EXCHANGE.dead, queue, msg.content, {
         ...msg.properties,
-        headers: { ...(msg.properties.headers ?? {}), 'x-exo-dead-letter-reason': reason.slice(0, 500), 'x-exo-dead-letter-kind': kind },
+        headers: {
+          ...(msg.properties.headers ?? {}),
+          'x-exo-dead-letter-reason': reason.slice(0, 500),
+          'x-exo-dead-letter-kind': kind,
+        },
       } as Options.Publish);
     } catch (e) {
       // Not stored in the dead-letter queue: give the message back instead of losing it.
-      this.logger.write('error', 'dead-lettering failed, message returned to the queue', { queue, reason: (e as Error).message });
+      this.logger.write('error', 'dead-lettering failed, message returned to the queue', {
+        queue,
+        reason: (e as Error).message,
+      });
       this.settle(ch, msg, 'requeue');
       return;
     }
-    if (this.settle(ch, msg, 'ack')) messagesConsumed.inc({ type: String(msg.properties.type ?? 'unknown'), outcome: 'dead_lettered' });
+    if (this.settle(ch, msg, 'ack'))
+      messagesConsumed.inc({ type: String(msg.properties.type ?? 'unknown'), outcome: 'dead_lettered' });
   }
 }

@@ -5,12 +5,7 @@
   "description": "Command from retrieval to the inference worker: run the model on one spectrum. Published on exo.commands with the routing key inference.request.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "jobId",
-    "modelVersionId",
-    "parameters",
-    "spectrum"
-  ],
+  "required": ["jobId", "modelVersionId", "parameters", "spectrum"],
   "properties": {
     "jobId": {
       "type": "string",
@@ -40,11 +35,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "wavelength_um",
-          "depth",
-          "depth_err"
-        ],
+        "required": ["wavelength_um", "depth", "depth_err"],
         "properties": {
           "wavelength_um": {
             "type": "number",

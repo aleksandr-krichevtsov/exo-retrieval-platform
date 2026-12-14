@@ -5,10 +5,7 @@
   "description": "Domain event of the registry: the result of a job is stored. Routing key registry.result.stored.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "jobId",
-    "resultId"
-  ],
+  "required": ["jobId", "resultId"],
   "properties": {
     "jobId": {
       "type": "string",

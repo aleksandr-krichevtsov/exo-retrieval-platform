@@ -1,7 +1,16 @@
 import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { AuthUser, Cache, STAFF_ROLES, VISIBILITY, cacheTtl } from '@exo/common';
 import { CatalogClient, ModelVersionTerms } from './clients';
-import { CreateExportDto, CreateResultDto, ExportDto, MyResultsQueryDto, RegistrySearchDto, ResultDto, ResultPageDto, VisibilityDto } from './dto';
+import {
+  CreateExportDto,
+  CreateResultDto,
+  ExportDto,
+  MyResultsQueryDto,
+  RegistrySearchDto,
+  ResultDto,
+  ResultPageDto,
+  VisibilityDto,
+} from './dto';
 import { ExportMeta, toCsv, toJson } from './export-format';
 import { RegistryRepository } from './registry.repository';
 
@@ -18,7 +27,11 @@ const TTL = { publicResult: cacheTtl('public-result', 300), visibility: cacheTtl
 
 @Injectable()
 export class RegistryService {
-  constructor(private readonly repo: RegistryRepository, private readonly catalog: CatalogClient, private readonly cache: Cache) {}
+  constructor(
+    private readonly repo: RegistryRepository,
+    private readonly catalog: CatalogClient,
+    private readonly cache: Cache,
+  ) {}
 
   async create(dto: CreateResultDto): Promise<{ id: string }> {
     return { id: await this.repo.create(dto) };
@@ -32,7 +45,8 @@ export class RegistryService {
   /** The owner sees own results; curators and admins see shared ones; everybody else gets 404. */
   async get(user: AuthUser, id: string): Promise<ResultDto> {
     const [r] = await this.repo.load([id]);
-    if (!r || (r.ownerUserId !== user.userId && !(isStaff(user) && r.visibility !== PRIVATE))) throw new NotFoundException('No such result');
+    if (!r || (r.ownerUserId !== user.userId && !(isStaff(user) && r.visibility !== PRIVATE)))
+      throw new NotFoundException('No such result');
     return strip(r);
   }
 
@@ -47,7 +61,9 @@ export class RegistryService {
 
   /** Internal: lets the retrieval service decide whether a curator may see the input spectrum of a result. */
   async visibilityOfJob(jobId: string): Promise<VisibilityDto> {
-    const visibility = await this.cache.getOrLoad('visibility', jobId, TTL.visibility, () => this.repo.visibilityOfJob(jobId));
+    const visibility = await this.cache.getOrLoad('visibility', jobId, TTL.visibility, () =>
+      this.repo.visibilityOfJob(jobId),
+    );
     if (!visibility) throw new NotFoundException('No result for this job');
     return { visibility };
   }
@@ -83,27 +99,55 @@ export class RegistryService {
 
     const versions = new Map<string, ModelVersionTerms>();
     try {
-      for (const mv of new Set(results.map((r) => r.modelVersionId))) versions.set(mv, await this.catalog.modelVersion(mv));
+      for (const mv of new Set(results.map((r) => r.modelVersionId)))
+        versions.set(mv, await this.catalog.modelVersion(mv));
     } catch {
-      throw new ServiceUnavailableException('The terms of the training data cannot be checked right now, so nothing was exported. Try again in a minute.');
+      throw new ServiceUnavailableException(
+        'The terms of the training data cannot be checked right now, so nothing was exported. Try again in a minute.',
+      );
     }
 
-    const refused = results.filter((r) => !versions.get(r.modelVersionId)!.trainedOn.derivedExportAllowed).map((r) => {
-      const t = versions.get(r.modelVersionId)!.trainedOn;
-      return { resultId: r.id, reason: `Produced by a model trained on ${t.name} (${t.licence.code}); its terms do not allow results derived from it to be exported.` };
-    });
+    const refused = results
+      .filter((r) => !versions.get(r.modelVersionId)!.trainedOn.derivedExportAllowed)
+      .map((r) => {
+        const t = versions.get(r.modelVersionId)!.trainedOn;
+        return {
+          resultId: r.id,
+          reason: `Produced by a model trained on ${t.name} (${t.licence.code}); its terms do not allow results derived from it to be exported.`,
+        };
+      });
     const included = results.filter((r) => !refused.some((x) => x.resultId === r.id));
-    const exportId = await this.repo.recordExport(user.userId, dto.format, included.map((r) => r.id), refused[0]?.reason);
+    const exportId = await this.repo.recordExport(
+      user.userId,
+      dto.format,
+      included.map((r) => r.id),
+      refused[0]?.reason,
+    );
     if (!included.length) return { id: exportId, included: [], refused };
 
-    const meta = new Map<string, ExportMeta>([...versions].map(([id, v]) => [id, {
-      model: v.model, version: v.version, dataset: v.trainedOn.name, licence: v.trainedOn.licence.code, calibrationPassed: v.calibrationPassed,
-      parameterCodes: new Map(v.parameters.map((p) => [p.id, p.code])),
-    }]));
+    const meta = new Map<string, ExportMeta>(
+      [...versions].map(([id, v]) => [
+        id,
+        {
+          model: v.model,
+          version: v.version,
+          dataset: v.trainedOn.name,
+          licence: v.trainedOn.licence.code,
+          calibrationPassed: v.calibrationPassed,
+          parameterCodes: new Map(v.parameters.map((p) => [p.id, p.code])),
+        },
+      ]),
+    );
     const items = included.map(strip);
     return dto.format === 'csv'
       ? { id: exportId, included: items.map((r) => r.id), refused, mediaType: 'text/csv', content: toCsv(items, meta) }
-      : { id: exportId, included: items.map((r) => r.id), refused, mediaType: 'application/json', content: toJson(items, meta) };
+      : {
+          id: exportId,
+          included: items.map((r) => r.id),
+          refused,
+          mediaType: 'application/json',
+          content: toJson(items, meta),
+        };
   }
 }
 

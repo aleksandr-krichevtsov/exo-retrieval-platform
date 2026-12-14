@@ -7,7 +7,10 @@ import { CatalogService } from './catalog.service';
 import { ParameterEntity } from './entities';
 
 @Module({
-  imports: [TypeOrmModule.forRoot(databaseOptions('catalog', [ParameterEntity])), TypeOrmModule.forFeature([ParameterEntity])],
+  imports: [
+    TypeOrmModule.forRoot(databaseOptions('catalog', [ParameterEntity])),
+    TypeOrmModule.forFeature([ParameterEntity]),
+  ],
   controllers: [CatalogController, HealthController],
   providers: [CatalogService, CatalogRepository, cacheProvider('catalog'), authGuardProvider(AuthGuard)],
 })

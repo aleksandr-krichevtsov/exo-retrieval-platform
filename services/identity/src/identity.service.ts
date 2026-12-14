@@ -1,9 +1,23 @@
-import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
 import * as jwt from 'jsonwebtoken';
 import { JsonLogger, required } from '@exo/common';
-import { LoginDto, MessageDto, PasswordResetConfirmDto, PasswordResetRequestDto, RegisterDto, TokenDto, UserDto } from './dto';
+import {
+  LoginDto,
+  MessageDto,
+  PasswordResetConfirmDto,
+  PasswordResetRequestDto,
+  RegisterDto,
+  TokenDto,
+  UserDto,
+} from './dto';
 import { Mailer } from './mailer';
 import { UserEntity } from './entities';
 import { ACTION, IdentityRepository } from './identity.repository';
@@ -54,8 +68,12 @@ export class IdentityService {
     const ok = !!user && user.isActive && verified;
     if (!user || !ok) throw new UnauthorizedException('E-mail or password is not correct');
     await this.repo.logAction(user.id, ACTION.signIn, correlationId);
-    const accessToken = jwt.sign({ roles: user.roles.map((r) => r.code) }, required('JWT_SECRET'),
-      { algorithm: 'HS256', subject: user.id, issuer: JWT_ISSUER, expiresIn: TOKEN_TTL_SECONDS });
+    const accessToken = jwt.sign({ roles: user.roles.map((r) => r.code) }, required('JWT_SECRET'), {
+      algorithm: 'HS256',
+      subject: user.id,
+      issuer: JWT_ISSUER,
+      expiresIn: TOKEN_TTL_SECONDS,
+    });
     return { accessToken, expiresIn: TOKEN_TTL_SECONDS };
   }
 
@@ -72,7 +90,8 @@ export class IdentityService {
    * per account.
    */
   async requestPasswordReset(dto: PasswordResetRequestDto, correlationId?: string): Promise<MessageDto> {
-    if (!this.mailer.configured) throw new ServiceUnavailableException('Password reset by e-mail is not available right now. Try again later.');
+    if (!this.mailer.configured)
+      throw new ServiceUnavailableException('Password reset by e-mail is not available right now. Try again later.');
     const user = await this.repo.activeUserByEmail(dto.email);
     if (!user) return { message: RESET_SENT };
     if (await this.repo.hasRecentResetToken(user.userId)) return { message: RESET_SENT };
@@ -84,10 +103,13 @@ export class IdentityService {
     });
     const link = `${(process.env.APP_URL ?? 'http://localhost:8081').replace(/\/$/, '')}/reset-password?token=${token}`;
     try {
-      await this.mailer.send(user.email, 'Reset your Exo Retrieval password',
+      await this.mailer.send(
+        user.email,
+        'Reset your Exo Retrieval password',
         `Hello ${user.fullName},\n\nsomeone asked to reset the password of your Exo Retrieval account.\n` +
-        `Open this link within 30 minutes to choose a new password:\n\n${link}\n\n` +
-        'If you did not ask for this, ignore this e-mail; your password stays the same.\n');
+          `Open this link within 30 minutes to choose a new password:\n\n${link}\n\n` +
+          'If you did not ask for this, ignore this e-mail; your password stays the same.\n',
+      );
     } catch (e) {
       // Nothing was sent: remove the token again, so the next attempt is not blocked by the once-a-minute rule.
       await this.repo.deleteResetToken(sha256(token));

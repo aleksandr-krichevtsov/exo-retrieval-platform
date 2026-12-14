@@ -16,10 +16,22 @@ async function problems(cls: new () => object, body: object): Promise<string[]> 
 
 test('registration: e-mail, name and a password of 10+ characters with a letter and a digit', async () => {
   assert.deepEqual(await problems(RegisterDto, { email: 'a@b.org', fullName: 'A', password: 'Correct-horse-7' }), []);
-  assert.deepEqual(await problems(RegisterDto, { email: 'not-mail', fullName: '', password: 'short' }), ['email', 'fullName', 'password']);
-  assert.deepEqual(await problems(RegisterDto, { email: 'a@b.org', fullName: 'A', password: 'onlyletters-no-digit' }), ['password']);
-  assert.deepEqual(await problems(RegisterDto, { email: 'a@b.org', fullName: 'A', password: '1234567890123' }), ['password']);
-  assert.deepEqual(await problems(RegisterDto, { email: 'a@b.org', fullName: 'A', password: 'Correct-horse-7', role: 'admin' }), ['role'], 'no self-assigned roles');
+  assert.deepEqual(await problems(RegisterDto, { email: 'not-mail', fullName: '', password: 'short' }), [
+    'email',
+    'fullName',
+    'password',
+  ]);
+  assert.deepEqual(await problems(RegisterDto, { email: 'a@b.org', fullName: 'A', password: 'onlyletters-no-digit' }), [
+    'password',
+  ]);
+  assert.deepEqual(await problems(RegisterDto, { email: 'a@b.org', fullName: 'A', password: '1234567890123' }), [
+    'password',
+  ]);
+  assert.deepEqual(
+    await problems(RegisterDto, { email: 'a@b.org', fullName: 'A', password: 'Correct-horse-7', role: 'admin' }),
+    ['role'],
+    'no self-assigned roles',
+  );
 });
 
 test('sign-in and password reset inputs', async () => {
@@ -32,14 +44,27 @@ test('sign-in and password reset inputs', async () => {
 
 test('the controller passes each request to the service with the correlation ID', async () => {
   const calls: unknown[][] = [];
-  const service = new Proxy({}, { get: (_t, name) => async (...args: unknown[]) => { calls.push([name, ...args]); return { ok: name }; } });
+  const service = new Proxy(
+    {},
+    {
+      get:
+        (_t, name) =>
+        async (...args: unknown[]) => {
+          calls.push([name, ...args]);
+          return { ok: name };
+        },
+    },
+  );
   const c = new IdentityController(service as never);
   await c.register({ email: 'a@b.org' } as never);
   await c.login({ email: 'a@b.org' } as never);
   await c.requestPasswordReset({ email: 'a@b.org' } as never);
   await c.confirmPasswordReset({ token: 't' } as never);
   await c.me({ userId: 'u-1', roles: [] });
-  assert.deepEqual(calls.map((x) => x[0]), ['register', 'login', 'requestPasswordReset', 'confirmPasswordReset', 'me']);
+  assert.deepEqual(
+    calls.map((x) => x[0]),
+    ['register', 'login', 'requestPasswordReset', 'confirmPasswordReset', 'me'],
+  );
   assert.equal(calls[4][1], 'u-1');
 });
 
@@ -55,9 +80,21 @@ test('mailer: not configured without SMTP_HOST; sends through SMTP; a silent ser
     sock.write('220 test\r\n');
     sock.on('data', (chunk) => {
       for (const line of chunk.toString().split('\r\n').filter(Boolean)) {
-        if (data) { received += line + '\n'; if (line === '.') { data = false; sock.write('250 ok\r\n'); } continue; }
+        if (data) {
+          received += line + '\n';
+          if (line === '.') {
+            data = false;
+            sock.write('250 ok\r\n');
+          }
+          continue;
+        }
         const cmd = line.slice(0, 4).toUpperCase();
-        if (cmd === 'DATA') { data = true; sock.write('354 go\r\n'); } else if (cmd === 'QUIT') { sock.end('221 bye\r\n'); } else sock.write('250 ok\r\n');
+        if (cmd === 'DATA') {
+          data = true;
+          sock.write('354 go\r\n');
+        } else if (cmd === 'QUIT') {
+          sock.end('221 bye\r\n');
+        } else sock.write('250 ok\r\n');
       }
     });
   });

@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { JsonLogger, ServiceClient, required } from '@exo/common';
 
 export interface ModelVersionTerms {
-  id: string; model: string; version: string; calibrationPassed: boolean;
+  id: string;
+  model: string;
+  version: string;
+  calibrationPassed: boolean;
   trainedOn: { code: string; name: string; derivedExportAllowed: boolean; licence: { code: string } };
   parameters: { id: number; code: string; unit: string }[];
 }

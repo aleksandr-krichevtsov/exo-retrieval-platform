@@ -5,11 +5,7 @@
   "description": "Event of the inference worker: a run cannot be done (invalid input, or it failed after the retries). Routing key inference.failed.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "jobId",
-    "reason",
-    "finishedAt"
-  ],
+  "required": ["jobId", "reason", "finishedAt"],
   "properties": {
     "jobId": {
       "type": "string",

@@ -1,6 +1,13 @@
 import express, { Express, NextFunction, Request, Response } from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
-import { CORRELATION_HEADER, JsonLogger, businessCounter, correlationIdFrom, httpRequestDuration, verifyToken } from '@exo/common';
+import {
+  CORRELATION_HEADER,
+  JsonLogger,
+  businessCounter,
+  correlationIdFrom,
+  httpRequestDuration,
+  verifyToken,
+} from '@exo/common';
 import { RateLimiter } from './rate-limiter';
 
 /*
@@ -23,10 +30,19 @@ export interface GatewayConfig {
 }
 
 const logger = new JsonLogger('gateway');
-const rateLimited = businessCounter('exo_gateway_rate_limited_total', 'Requests refused with 429 by the rate limit of the gateway');
+const rateLimited = businessCounter(
+  'exo_gateway_rate_limited_total',
+  'Requests refused with 429 by the rate limit of the gateway',
+);
 
 /** Paths that need no token: sign-in, registration, public result pages, the parameter list, single model versions and the API descriptions. */
-export const PUBLIC = [/^\/api\/identity\/auth\//, /^\/api\/registry\/public\//, /^\/api\/catalog\/parameters(\?|$)/, /^\/api\/catalog\/model-versions\/[0-9a-f-]{36}$/i, /^\/api\/[a-z]+\/(docs|openapi\.json)/];
+export const PUBLIC = [
+  /^\/api\/identity\/auth\//,
+  /^\/api\/registry\/public\//,
+  /^\/api\/catalog\/parameters(\?|$)/,
+  /^\/api\/catalog\/model-versions\/[0-9a-f-]{36}$/i,
+  /^\/api\/[a-z]+\/(docs|openapi\.json)/,
+];
 const INTERNAL = /^\/api\/[a-z]+\/internal(\/|$)/i;
 
 /** Names of the statuses the gateway itself answers with; the same names the services use (HttpStatus of NestJS). */
@@ -38,7 +54,12 @@ const STATUS_NAME: Record<number, string> = {
 };
 /** Same error format as the services (common/src/errors.ts), so a client handles every error in one way. */
 const error = (res: Response, status: number, message: string) =>
-  res.status(status).json({ statusCode: status, error: STATUS_NAME[status] ?? 'ERROR', message, correlationId: res.getHeader(CORRELATION_HEADER) });
+  res.status(status).json({
+    statusCode: status,
+    error: STATUS_NAME[status] ?? 'ERROR',
+    message,
+    correlationId: res.getHeader(CORRELATION_HEADER),
+  });
 
 type Authenticated = Request & { clientId?: string };
 
@@ -61,10 +82,21 @@ export function createGateway(config: GatewayConfig): { app: Express; limiter: R
       if (!req.path.startsWith('/health')) {
         // Metrics by service (first path segment after /api), not by raw path, so IDs do not create new series.
         const service = /^\/api\/([a-z]+)\//.exec(req.path)?.[1];
-        httpRequestDuration.observe({ method: req.method, route: service && service in routes ? `/api/${service}` : 'other', status: String(res.statusCode) },
-          (Date.now() - started) / 1000);
-        logger.write(res.statusCode >= 500 ? 'error' : 'info', 'request',
-          { correlationId: id, method: req.method, path: req.originalUrl, status: res.statusCode, durationMs: Date.now() - started });
+        httpRequestDuration.observe(
+          {
+            method: req.method,
+            route: service && service in routes ? `/api/${service}` : 'other',
+            status: String(res.statusCode),
+          },
+          (Date.now() - started) / 1000,
+        );
+        logger.write(res.statusCode >= 500 ? 'error' : 'info', 'request', {
+          correlationId: id,
+          method: req.method,
+          path: req.originalUrl,
+          status: res.statusCode,
+          durationMs: Date.now() - started,
+        });
       }
     });
     next();
@@ -73,12 +105,18 @@ export function createGateway(config: GatewayConfig): { app: Express; limiter: R
   // 2. Health of the gateway and, for readiness, of every service behind it.
   app.get('/health/live', (_req, res) => res.json({ status: 'ok' }));
   app.get('/health/ready', async (_req, res) => {
-    const checks = await Promise.all(Object.entries(routes).map(async ([name, url]) => {
-      try {
-        const r = await fetch(`${url}/health/ready`, { signal: AbortSignal.timeout(config.readinessTimeoutMs ?? 1500) });
-        return [name, r.ok ? 'ok' : 'down'];
-      } catch { return [name, 'down']; }
-    }));
+    const checks = await Promise.all(
+      Object.entries(routes).map(async ([name, url]) => {
+        try {
+          const r = await fetch(`${url}/health/ready`, {
+            signal: AbortSignal.timeout(config.readinessTimeoutMs ?? 1500),
+          });
+          return [name, r.ok ? 'ok' : 'down'];
+        } catch {
+          return [name, 'down'];
+        }
+      }),
+    );
     const services = Object.fromEntries(checks);
     const ok = Object.values(services).every((s) => s === 'ok');
     res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'degraded', services });
@@ -114,19 +152,22 @@ export function createGateway(config: GatewayConfig): { app: Express; limiter: R
 
   // 6. Routing: /api/<service>/<path> → <service>/<path>, with timeouts and a clear answer when a service is down.
   for (const [name, target] of Object.entries(routes)) {
-    app.use(`/api/${name}`, createProxyMiddleware({
-      target,
-      changeOrigin: true,
-      proxyTimeout: config.proxyTimeoutMs ?? 10_000,
-      timeout: config.proxyTimeoutMs ?? 10_000,
-      on: {
-        error: (err, _req, res) => {
-          logger.write('error', `${name} unavailable`, { reason: err.message });
-          const r = res as Response;
-          if (!r.headersSent) error(r, 503, `The ${name} service is temporarily unavailable. Try again in a minute.`);
+    app.use(
+      `/api/${name}`,
+      createProxyMiddleware({
+        target,
+        changeOrigin: true,
+        proxyTimeout: config.proxyTimeoutMs ?? 10_000,
+        timeout: config.proxyTimeoutMs ?? 10_000,
+        on: {
+          error: (err, _req, res) => {
+            logger.write('error', `${name} unavailable`, { reason: err.message });
+            const r = res as Response;
+            if (!r.headersSent) error(r, 503, `The ${name} service is temporarily unavailable. Try again in a minute.`);
+          },
         },
-      },
-    }));
+      }),
+    );
   }
 
   app.use((_req, res) => error(res, 404, 'Not found'));

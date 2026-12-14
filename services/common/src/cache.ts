@@ -14,8 +14,16 @@ import { businessCounter } from './metrics';
  * Undefined/null results (e.g. "not found") are not cached.
  */
 
-const cacheRequests = businessCounter('exo_cache_requests_total', 'Cache look-ups by area and outcome: hit, miss, error (Redis unavailable, the source was used)', ['area', 'outcome']);
-const cacheInvalidations = businessCounter('exo_cache_invalidations_total', 'Cache entries removed because the data changed', ['area']);
+const cacheRequests = businessCounter(
+  'exo_cache_requests_total',
+  'Cache look-ups by area and outcome: hit, miss, error (Redis unavailable, the source was used)',
+  ['area', 'outcome'],
+);
+const cacheInvalidations = businessCounter(
+  'exo_cache_invalidations_total',
+  'Cache entries removed because the data changed',
+  ['area'],
+);
 
 /** A Redis call that takes longer than this is abandoned and the source is used instead. */
 export const CACHE_TIMEOUT_MS = 100;
@@ -32,7 +40,16 @@ export interface CacheStore {
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`Redis did not answer within ${ms} ms`)), ms);
-    p.then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
+    p.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
   });
 }
 
@@ -40,7 +57,10 @@ export class Cache {
   private readonly logger: JsonLogger;
   private lastWarning = 0;
 
-  constructor(private readonly service: string, private readonly store: CacheStore | null) {
+  constructor(
+    private readonly service: string,
+    private readonly store: CacheStore | null,
+  ) {
     this.logger = new JsonLogger(service);
   }
 
@@ -55,7 +75,11 @@ export class Cache {
     });
     client.on('error', (e: Error) => logger.write('warn', 'redis error', { reason: e.message }));
     client.on('ready', () => logger.write('info', 'connected to redis'));
-    client.connect().catch((e: Error) => logger.write('warn', 'redis not reachable, cache bypassed until it is', { reason: e.message }));
+    client
+      .connect()
+      .catch((e: Error) =>
+        logger.write('warn', 'redis not reachable, cache bypassed until it is', { reason: e.message }),
+      );
     return new Cache(service, client as unknown as CacheStore);
   }
 
@@ -94,8 +118,9 @@ export class Cache {
     const value = await load();
     if (value !== undefined && value !== null) {
       // Writing is best effort: the answer does not wait for it and a failed write only means a later miss.
-      withTimeout(this.store.set(key, JSON.stringify(value), { EX: ttlSeconds }), CACHE_TIMEOUT_MS)
-        .catch((e: Error) => this.degraded(area, e, false));
+      withTimeout(this.store.set(key, JSON.stringify(value), { EX: ttlSeconds }), CACHE_TIMEOUT_MS).catch((e: Error) =>
+        this.degraded(area, e, false),
+      );
     }
     return value;
   }
@@ -107,13 +132,17 @@ export class Cache {
       await withTimeout(this.store.del(ids.map((id) => this.key(area, id))), CACHE_TIMEOUT_MS);
       cacheInvalidations.inc({ area }, ids.length);
     } catch (e) {
-      this.logger.write('warn', 'cache invalidation failed; the entry expires with its TTL', { area, reason: (e as Error).message });
+      this.logger.write('warn', 'cache invalidation failed; the entry expires with its TTL', {
+        area,
+        reason: (e as Error).message,
+      });
     }
   }
 
   private degraded(area: string, e: Error, count = true): void {
     if (count) cacheRequests.inc({ area, outcome: 'error' });
-    if (Date.now() - this.lastWarning > 60_000) { // at most one warning a minute, not one per request
+    if (Date.now() - this.lastWarning > 60_000) {
+      // at most one warning a minute, not one per request
       this.lastWarning = Date.now();
       this.logger.write('warn', 'cache unavailable, using the source', { area, reason: e.message });
     }

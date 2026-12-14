@@ -11,7 +11,8 @@ import { JOB_TIMEOUT_MINUTES, RetrievalService } from './retrieval.service';
  * applies the status rules of the SQL in retrieval.service.ts (which statuses each UPDATE may change).
  */
 const JOB = '00000000-0000-4000-8000-000000000901';
-const env = (type: string, messageId = '11111111-2222-4333-8444-555555555555') => ({ messageId, type, queue: 'q', attempt: 1 }) as never;
+const env = (type: string, messageId = '11111111-2222-4333-8444-555555555555') =>
+  ({ messageId, type, queue: 'q', attempt: 1 }) as never;
 
 type Status = (typeof JobStatus)[keyof typeof JobStatus];
 
@@ -27,14 +28,24 @@ function setup(status: Status) {
       return [{ message_id: a[0] }];
     }
     const job = jobs.get(a[0]);
-    if (q.includes('error_message = NULL') && q.includes('WHERE job_id = $1 AND job_status_id <> $2')) { // ResultStored
-      assert.match(q, /started_at = COALESCE\(started_at, now\(\)\)/, 'a finished job needs a start time (CHECK jobs_check1)');
+    if (q.includes('error_message = NULL') && q.includes('WHERE job_id = $1 AND job_status_id <> $2')) {
+      // ResultStored
+      assert.match(
+        q,
+        /started_at = COALESCE\(started_at, now\(\)\)/,
+        'a finished job needs a start time (CHECK jobs_check1)',
+      );
       if (!job || job.status === a[1]) return [];
       Object.assign(job, { status: a[1], error: null });
       return [{ job_id: a[0] }];
     }
-    if (q.includes('error_message = $3') && q.includes('WHERE job_id = $1 AND job_status_id IN ($4, $5)')) { // fail()
-      assert.match(q, /started_at = COALESCE\(started_at, now\(\)\)/, 'a finished job needs a start time (CHECK jobs_check1)');
+    if (q.includes('error_message = $3') && q.includes('WHERE job_id = $1 AND job_status_id IN ($4, $5)')) {
+      // fail()
+      assert.match(
+        q,
+        /started_at = COALESCE\(started_at, now\(\)\)/,
+        'a finished job needs a start time (CHECK jobs_check1)',
+      );
       if (!job || ![a[3], a[4]].includes(job.status)) return [];
       Object.assign(job, { status: a[1], error: a[2] });
       return [{ job_id: a[0] }];
@@ -42,7 +53,12 @@ function setup(status: Status) {
     throw new Error(`unexpected SQL in the test: ${q}`);
   };
   const db = { query, transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({ query }) };
-  const service = new RetrievalService(new RetrievalRepository(db as never, {} as never), {} as never, new Cache('retrieval', null), { wake: () => undefined });
+  const service = new RetrievalService(
+    new RetrievalRepository(db as never, {} as never),
+    {} as never,
+    new Cache('retrieval', null),
+    { wake: () => undefined },
+  );
   return { service, jobs, sql };
 }
 
@@ -76,20 +92,36 @@ test('an invalid message that names a job fails the job; one without a valid job
 
 test('a queued job that fails before it started (invalid command) is failed, not left queued', async () => {
   const { service, jobs } = setup(JobStatus.queued);
-  await service.onInferenceFailed({ jobId: JOB, reason: 'The retrieval request is invalid.', finishedAt: '2026-11-30T10:00:00.000Z' }, env('InferenceFailed'));
+  await service.onInferenceFailed(
+    { jobId: JOB, reason: 'The retrieval request is invalid.', finishedAt: '2026-11-30T10:00:00.000Z' },
+    env('InferenceFailed'),
+  );
   assert.equal(jobs.get(JOB)?.status, JobStatus.failed);
 });
 
 test('a finished job is not failed by a late failure message', async () => {
   const { service, jobs } = setup(JobStatus.succeeded);
-  await service.onInferenceFailed({ jobId: JOB, reason: 'late', finishedAt: '2026-11-30T10:00:00.000Z' }, env('InferenceFailed'));
+  await service.onInferenceFailed(
+    { jobId: JOB, reason: 'late', finishedAt: '2026-11-30T10:00:00.000Z' },
+    env('InferenceFailed'),
+  );
   assert.equal(jobs.get(JOB)?.status, JobStatus.succeeded);
 });
 
 test('stale running jobs fail after the timeout; queued jobs are not touched', async () => {
   const calls: any[][] = [];
-  const db = { query: async (q: string, a: any[]) => { calls.push([q, a]); return [{ job_id: JOB }]; } };
-  const service = new RetrievalService(new RetrievalRepository(db as never, {} as never), {} as never, new Cache('retrieval', null), { wake: () => undefined });
+  const db = {
+    query: async (q: string, a: any[]) => {
+      calls.push([q, a]);
+      return [{ job_id: JOB }];
+    },
+  };
+  const service = new RetrievalService(
+    new RetrievalRepository(db as never, {} as never),
+    {} as never,
+    new Cache('retrieval', null),
+    { wake: () => undefined },
+  );
   assert.equal(await service.failStaleJobs(), 1);
   const [q, a] = calls[0];
   assert.match(q, /WHERE job_status_id = \$3 AND started_at < now\(\) - make_interval\(mins => \$4\)/);

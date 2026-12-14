@@ -1,6 +1,28 @@
-import { BadRequestException, ConflictException, HttpException, Inject, Injectable, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { AuthUser, Cache, Envelope, JsonLogger, MODEL_STAGE, MODEL_STATUS_ACTIVE, OutboxRelay, STAFF_ROLES, VISIBILITY, businessCounter, cacheTtl, currentCorrelationId } from '@exo/common';
+import {
+  AuthUser,
+  Cache,
+  Envelope,
+  JsonLogger,
+  MODEL_STAGE,
+  MODEL_STATUS_ACTIVE,
+  OutboxRelay,
+  STAFF_ROLES,
+  VISIBILITY,
+  businessCounter,
+  cacheTtl,
+  currentCorrelationId,
+} from '@exo/common';
 import { Dependencies, ModelVersion } from './clients';
 import { RETRIEVAL_RELAY } from './messaging.tokens';
 import { InferenceCompleted, inferenceRequested, resultProduced } from './messages';
@@ -16,20 +38,40 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** A running job without an answer for this long fails (failStaleJobs). Inference of one spectrum takes milliseconds. */
 export const JOB_TIMEOUT_MINUTES = 15;
 
-const jobsFinished = businessCounter('exo_retrieval_jobs_finished_total', 'Retrieval jobs that ended, by status (succeeded, failed)', ['status']);
-const jobsQueued = businessCounter('exo_retrieval_jobs_queued_total', 'Retrieval jobs queued for inference (single jobs and jobs of batches)');
+const jobsFinished = businessCounter(
+  'exo_retrieval_jobs_finished_total',
+  'Retrieval jobs that ended, by status (succeeded, failed)',
+  ['status'],
+);
+const jobsQueued = businessCounter(
+  'exo_retrieval_jobs_queued_total',
+  'Retrieval jobs queued for inference (single jobs and jobs of batches)',
+);
 
 function toJobDto(j: JobEntity): JobDto {
   return {
-    id: j.id, spectrumId: j.spectrumId, batchId: j.batchId ?? undefined, modelVersionId: j.modelVersionId,
-    status: JOB_STATUS_NAME[j.statusId], submittedAt: j.submittedAt, startedAt: j.startedAt ?? undefined,
-    finishedAt: j.finishedAt ?? undefined, error: j.errorMessage ?? undefined,
+    id: j.id,
+    spectrumId: j.spectrumId,
+    batchId: j.batchId ?? undefined,
+    modelVersionId: j.modelVersionId,
+    status: JOB_STATUS_NAME[j.statusId],
+    submittedAt: j.submittedAt,
+    startedAt: j.startedAt ?? undefined,
+    finishedAt: j.finishedAt ?? undefined,
+    error: j.errorMessage ?? undefined,
   };
 }
 
 function toBatchDto(b: BatchRow): BatchDto {
-  return { id: b.batch_id, label: b.label, submittedAt: b.submitted_at, jobsTotal: Number(b.jobs_total),
-    jobsSucceeded: Number(b.jobs_succeeded), jobsFailed: Number(b.jobs_failed), jobsOpen: Number(b.jobs_open) };
+  return {
+    id: b.batch_id,
+    label: b.label,
+    submittedAt: b.submitted_at,
+    jobsTotal: Number(b.jobs_total),
+    jobsSucceeded: Number(b.jobs_succeeded),
+    jobsFailed: Number(b.jobs_failed),
+    jobsOpen: Number(b.jobs_open),
+  };
 }
 
 @Injectable()
@@ -63,9 +105,21 @@ export class RetrievalService {
 
     // The same file (same SHA-256) is stored once per user (UNIQUE owner + checksum); say so in words.
     const dup = await this.repo.spectrumIdByChecksum(user.userId, checksum);
-    if (dup) throw new ConflictException(`You have already uploaded this file (spectrum ${dup}). Use that spectrum, or change the file.`);
-    const row = await this.repo.transaction((tx) => tx.insertSpectrum(user.userId, grid.gridId, file.originalname, checksum, points));
-    return { id: row.spectrumId, fileName: file.originalname, checksumSha256: checksum, grid: grid.code, bins: points.length, uploadedAt: row.uploadedAt };
+    if (dup)
+      throw new ConflictException(
+        `You have already uploaded this file (spectrum ${dup}). Use that spectrum, or change the file.`,
+      );
+    const row = await this.repo.transaction((tx) =>
+      tx.insertSpectrum(user.userId, grid.gridId, file.originalname, checksum, points),
+    );
+    return {
+      id: row.spectrumId,
+      fileName: file.originalname,
+      checksumSha256: checksum,
+      grid: grid.code,
+      bins: points.length,
+      uploadedAt: row.uploadedAt,
+    };
   }
 
   /** The wavelength grid files must match; the interface checks a file against it before upload (UX spec S1 step 2). */
@@ -73,7 +127,9 @@ export class RetrievalService {
     // The grid changes only by a migration; the web app asks for it before every upload (cached, TTL 300 s).
     const grid = await this.cache.getOrLoad('grid', 'active', cacheTtl('grid', 300), async () => {
       const g = await this.repo.activeGrid();
-      return g && { code: g.code, bins: await this.repo.gridBins(g.gridId, 'wavelength'), maxFileBytes: MAX_FILE_BYTES };
+      return (
+        g && { code: g.code, bins: await this.repo.gridBins(g.gridId, 'wavelength'), maxFileBytes: MAX_FILE_BYTES }
+      );
     });
     if (!grid) throw new UnprocessableEntityException(NO_GRID);
     return grid;
@@ -94,14 +150,21 @@ export class RetrievalService {
         visibility = (await this.deps.resultVisibility(jobId)).visibility;
       } catch (e) {
         if (e instanceof HttpException && e.getStatus() === 404) throw new NotFoundException(NO_JOB);
-        throw new ServiceUnavailableException('The registry cannot be reached, so access cannot be checked. Try again in a minute.');
+        throw new ServiceUnavailableException(
+          'The registry cannot be reached, so access cannot be checked. Try again in a minute.',
+        );
       }
       if (visibility === VISIBILITY.private) throw new NotFoundException(NO_JOB);
     }
     const points = await this.repo.spectrumPoints(row.spectrumId);
     return {
-      id: row.spectrumId, fileName: row.fileName, checksumSha256: row.checksumSha256, grid: row.grid, bins: points.length,
-      uploadedAt: row.uploadedAt, points,
+      id: row.spectrumId,
+      fileName: row.fileName,
+      checksumSha256: row.checksumSha256,
+      grid: row.grid,
+      bins: points.length,
+      uploadedAt: row.uploadedAt,
+      points,
     };
   }
 
@@ -116,13 +179,18 @@ export class RetrievalService {
   /** Only the owner may run a retrieval on a spectrum; only calibrated, active model versions may be used. */
   private async checkInputs(user: AuthUser, spectrumIds: string[], modelVersionId: string): Promise<ModelVersion> {
     const owned = await this.repo.countOwnedSpectra(spectrumIds, user.userId);
-    if (owned !== new Set(spectrumIds).size) throw new NotFoundException('One or more spectra do not exist or are not yours');
+    if (owned !== new Set(spectrumIds).size)
+      throw new NotFoundException('One or more spectra do not exist or are not yours');
     const mv = await this.deps.modelVersion(modelVersionId);
     if (mv.stage !== MODEL_STAGE.retrieval) {
-      throw new UnprocessableEntityException('This model version is not an atmospheric retrieval model and cannot be used here.');
+      throw new UnprocessableEntityException(
+        'This model version is not an atmospheric retrieval model and cannot be used here.',
+      );
     }
     if (mv.status !== MODEL_STATUS_ACTIVE || !mv.calibrationPassed) {
-      throw new UnprocessableEntityException('This model version has not passed its calibration report and cannot be used.');
+      throw new UnprocessableEntityException(
+        'This model version has not passed its calibration report and cannot be used.',
+      );
     }
     return mv;
   }
@@ -159,7 +227,12 @@ export class RetrievalService {
     const mv = await this.checkInputs(user, dto.spectrumIds, dto.modelVersionId);
     const batchId = await this.repo.transaction(async (tx) => {
       const id = await tx.insertBatch(user.userId, dto.label);
-      const created = await tx.insertBatchJobs(id, [...new Set(dto.spectrumIds)], dto.modelVersionId, currentCorrelationId() ?? null);
+      const created = await tx.insertBatchJobs(
+        id,
+        [...new Set(dto.spectrumIds)],
+        dto.modelVersionId,
+        currentCorrelationId() ?? null,
+      );
       await this.requestInference(tx, created, mv);
       return id;
     });
@@ -168,7 +241,11 @@ export class RetrievalService {
   }
 
   /** Writes one InferenceRequested command per job into the outbox (same transaction as the jobs). */
-  private async requestInference(tx: RetrievalTx, jobs: { jobId: string; spectrumId: string }[], mv: ModelVersion): Promise<void> {
+  private async requestInference(
+    tx: RetrievalTx,
+    jobs: { jobId: string; spectrumId: string }[],
+    mv: ModelVersion,
+  ): Promise<void> {
     if (!jobs.length) return;
     const bySpectrum = await tx.pointsBySpectrum(jobs.map((j) => j.spectrumId));
     for (const j of jobs) {
@@ -200,7 +277,10 @@ export class RetrievalService {
    * leave it running for ever (the user may Retry). A queued job is not touched: it waits for the worker, however long.
    */
   async failStaleJobs(): Promise<number> {
-    const jobs = await this.repo.failStaleRunningJobs(JOB_TIMEOUT_MINUTES, 'The retrieval took too long and was stopped. Try again.');
+    const jobs = await this.repo.failStaleRunningJobs(
+      JOB_TIMEOUT_MINUTES,
+      'The retrieval took too long and was stopped. Try again.',
+    );
     if (jobs.length) {
       jobsFinished.inc({ status: 'failed' }, jobs.length);
       this.logger.write('warn', 'running jobs failed after the timeout', { jobs, minutes: JOB_TIMEOUT_MINUTES });
@@ -255,7 +335,8 @@ export class RetrievalService {
 
   /** A message about a job could not be handled after all retries: the job fails instead of staying open. */
   async onExhausted(body: { jobId?: string }, env: Envelope, error: Error): Promise<void> {
-    if (body?.jobId) await this.fail(body.jobId, 'The result could not be processed. Try again in a minute.', env, error.message);
+    if (body?.jobId)
+      await this.fail(body.jobId, 'The result could not be processed. Try again in a minute.', env, error.message);
   }
 
   /**

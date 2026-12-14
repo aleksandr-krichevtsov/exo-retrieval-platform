@@ -2,8 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { Cache, JsonLogger, ServiceClient, cacheTtl, required } from '@exo/common';
 
 export interface ModelVersion {
-  id: string; model: string; stage: number; version: string; status: string; calibrationPassed: boolean;
-  artifactSha256: string; trainedOnDatasetVersionId: string; parameters: { id: number; code: string }[];
+  id: string;
+  model: string;
+  stage: number;
+  version: string;
+  status: string;
+  calibrationPassed: boolean;
+  artifactSha256: string;
+  trainedOnDatasetVersionId: string;
+  parameters: { id: number; code: string }[];
 }
 
 /** Clients for the services that retrieval depends on. Timeouts, retries and circuit breakers are in ServiceClient. */
@@ -29,7 +36,9 @@ export class Dependencies {
   /** Visibility of the result of a job (registry is the system of record for sharing). */
   resultVisibility(jobId: string): Promise<{ visibility: string }> {
     return this.registry.call<{ visibility: string }>(`/internal/results/by-job/${jobId}/visibility`, {
-      timeoutMs: 2000, retries: 1, headers: { 'x-internal-token': required('INTERNAL_TOKEN') },
+      timeoutMs: 2000,
+      retries: 1,
+      headers: { 'x-internal-token': required('INTERNAL_TOKEN') },
     });
   }
 }

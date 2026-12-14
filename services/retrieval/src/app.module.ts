@@ -11,6 +11,15 @@ import { RetrievalService } from './retrieval.service';
 @Module({
   imports: [TypeOrmModule.forRoot(databaseOptions('retrieval', [JobEntity])), TypeOrmModule.forFeature([JobEntity])],
   controllers: [RetrievalController, HealthController],
-  providers: [RetrievalService, RetrievalRepository, Dependencies, cacheProvider('retrieval'), brokerProvider, relayProvider, RetrievalMessaging, authGuardProvider(AuthGuard)],
+  providers: [
+    RetrievalService,
+    RetrievalRepository,
+    Dependencies,
+    cacheProvider('retrieval'),
+    brokerProvider,
+    relayProvider,
+    RetrievalMessaging,
+    authGuardProvider(AuthGuard),
+  ],
 })
 export class AppModule {}

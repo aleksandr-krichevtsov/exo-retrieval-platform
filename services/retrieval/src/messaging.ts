@@ -35,7 +35,10 @@ export class RetrievalMessaging implements OnModuleInit, OnApplicationShutdown {
     const exhausted = (body: any, env: any, e: Error) => this.service.onExhausted(body, env, e);
     const invalid = (body: unknown, env: any, problem: string) => this.service.onInvalid(body, env, problem);
     await this.broker.subscribe({
-      queue: QUEUES.retrievalInferenceEvents.name, prefetch: 10, onExhausted: exhausted, onInvalid: invalid,
+      queue: QUEUES.retrievalInferenceEvents.name,
+      prefetch: 10,
+      onExhausted: exhausted,
+      onInvalid: invalid,
       handlers: {
         InferenceStarted: (b, e) => this.service.onInferenceStarted(b, e),
         InferenceCompleted: (b, e) => this.service.onInferenceCompleted(b, e),
@@ -43,7 +46,10 @@ export class RetrievalMessaging implements OnModuleInit, OnApplicationShutdown {
       },
     });
     await this.broker.subscribe({
-      queue: QUEUES.retrievalRegistryEvents.name, prefetch: 10, onExhausted: exhausted, onInvalid: invalid,
+      queue: QUEUES.retrievalRegistryEvents.name,
+      prefetch: 10,
+      onExhausted: exhausted,
+      onInvalid: invalid,
       handlers: {
         ResultStored: (b, e) => this.service.onResultStored(b, e),
         ResultRejected: (b, e) => this.service.onResultRejected(b, e),
@@ -52,7 +58,9 @@ export class RetrievalMessaging implements OnModuleInit, OnApplicationShutdown {
     this.broker.start();
     this.relay.start();
     this.sweeper = setInterval(() => {
-      this.service.failStaleJobs().catch((e: Error) => logger.write('warn', 'stale job check failed', { reason: e.message }));
+      this.service
+        .failStaleJobs()
+        .catch((e: Error) => logger.write('warn', 'stale job check failed', { reason: e.message }));
     }, 60_000);
     this.sweeper.unref();
   }

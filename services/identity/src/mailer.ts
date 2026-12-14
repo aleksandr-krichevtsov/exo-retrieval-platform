@@ -28,7 +28,12 @@ export class Mailer {
 
   async send(to: string, subject: string, text: string): Promise<void> {
     if (!this.transport) throw new Error('SMTP is not configured');
-    await this.transport.sendMail({ from: process.env.MAIL_FROM ?? 'Exo Retrieval <no-reply@exo.local>', to, subject, text });
+    await this.transport.sendMail({
+      from: process.env.MAIL_FROM ?? 'Exo Retrieval <no-reply@exo.local>',
+      to,
+      subject,
+      text,
+    });
     this.logger.write('info', 'e-mail sent', { subject });
   }
 }

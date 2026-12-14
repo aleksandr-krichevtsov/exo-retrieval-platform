@@ -31,7 +31,16 @@ export class RegistryRepository {
     const inserted = await tx.query(
       `INSERT INTO registry.results (job_id, owner_user_id, model_version_id, is_in_distribution, ood_score, ood_threshold, ood_reason)
        VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (job_id) DO NOTHING RETURNING result_id`,
-      [dto.jobId, dto.ownerUserId, dto.modelVersionId, dto.isInDistribution, dto.oodScore, dto.oodThreshold ?? null, dto.oodReason ?? null]);
+      [
+        dto.jobId,
+        dto.ownerUserId,
+        dto.modelVersionId,
+        dto.isInDistribution,
+        dto.oodScore,
+        dto.oodThreshold ?? null,
+        dto.oodReason ?? null,
+      ],
+    );
     if (!inserted.length) {
       const [existing] = await tx.query('SELECT result_id FROM registry.results WHERE job_id = $1', [dto.jobId]);
       return existing.result_id as string;
@@ -40,14 +49,26 @@ export class RegistryRepository {
     for (const p of dto.parameters) {
       await tx.query(
         `INSERT INTO registry.result_parameters (result_id, parameter_id, median, ci68_low, ci68_high, ci95_low, ci95_high)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`, [r.result_id, p.parameterId, p.median, p.ci68Low, p.ci68High, p.ci95Low, p.ci95High]);
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [r.result_id, p.parameterId, p.median, p.ci68Low, p.ci68High, p.ci95Low, p.ci95High],
+      );
     }
     const v = dto.provenance;
     await tx.query(
       `INSERT INTO registry.provenance_records (result_id, spectrum_sha256, model_artifact_sha256, dataset_version_id, software_version,
          activity_started_at, activity_ended_at, agent_user_id, agent_service) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [r.result_id, v.spectrumSha256, v.modelArtifactSha256, v.datasetVersionId, v.softwareVersion,
-        v.activityStartedAt, v.activityEndedAt, v.agentUserId, v.agentService]);
+      [
+        r.result_id,
+        v.spectrumSha256,
+        v.modelArtifactSha256,
+        v.datasetVersionId,
+        v.softwareVersion,
+        v.activityStartedAt,
+        v.activityEndedAt,
+        v.agentUserId,
+        v.agentService,
+      ],
+    );
     return r.result_id as string;
   }
 
@@ -55,34 +76,71 @@ export class RegistryRepository {
   async load(ids: string[]): Promise<(ResultDto & { ownerUserId: string })[]> {
     if (!ids.length) return [];
     const rows = await this.db.query('SELECT * FROM registry.results WHERE result_id = ANY($1)', [ids]);
-    const params = await this.db.query('SELECT * FROM registry.result_parameters WHERE result_id = ANY($1) ORDER BY parameter_id', [ids]);
+    const params = await this.db.query(
+      'SELECT * FROM registry.result_parameters WHERE result_id = ANY($1) ORDER BY parameter_id',
+      [ids],
+    );
     const prov = await this.db.query('SELECT * FROM registry.provenance_records WHERE result_id = ANY($1)', [ids]);
     const byId = new Map(rows.map((r: any) => [r.result_id, r]));
-    return ids.filter((id) => byId.has(id)).map((id) => {
-      const r: any = byId.get(id); const p: any = prov.find((x: any) => x.result_id === id);
-      return {
-        id, jobId: r.job_id, ownerUserId: r.owner_user_id, modelVersionId: r.model_version_id,
-        isInDistribution: r.is_in_distribution, oodScore: r.ood_score, oodThreshold: r.ood_threshold ?? undefined, oodReason: r.ood_reason ?? undefined,
-        visibility: VIS_NAME[r.visibility_id], publicIdentifier: r.public_identifier ?? undefined,
-        createdAt: r.created_at, sharedAt: r.shared_at ?? undefined,
-        parameters: params.filter((x: any) => x.result_id === id).map((x: any) => ({
-          parameterId: x.parameter_id, median: x.median, ci68Low: x.ci68_low, ci68High: x.ci68_high, ci95Low: x.ci95_low, ci95High: x.ci95_high })),
-        provenance: {
-          spectrumSha256: p.spectrum_sha256, modelArtifactSha256: p.model_artifact_sha256, datasetVersionId: p.dataset_version_id,
-          softwareVersion: p.software_version, activityStartedAt: p.activity_started_at, activityEndedAt: p.activity_ended_at,
-          agentUserId: p.agent_user_id, agentService: p.agent_service },
-      };
-    });
+    return ids
+      .filter((id) => byId.has(id))
+      .map((id) => {
+        const r: any = byId.get(id);
+        const p: any = prov.find((x: any) => x.result_id === id);
+        return {
+          id,
+          jobId: r.job_id,
+          ownerUserId: r.owner_user_id,
+          modelVersionId: r.model_version_id,
+          isInDistribution: r.is_in_distribution,
+          oodScore: r.ood_score,
+          oodThreshold: r.ood_threshold ?? undefined,
+          oodReason: r.ood_reason ?? undefined,
+          visibility: VIS_NAME[r.visibility_id],
+          publicIdentifier: r.public_identifier ?? undefined,
+          createdAt: r.created_at,
+          sharedAt: r.shared_at ?? undefined,
+          parameters: params
+            .filter((x: any) => x.result_id === id)
+            .map((x: any) => ({
+              parameterId: x.parameter_id,
+              median: x.median,
+              ci68Low: x.ci68_low,
+              ci68High: x.ci68_high,
+              ci95Low: x.ci95_low,
+              ci95High: x.ci95_high,
+            })),
+          provenance: {
+            spectrumSha256: p.spectrum_sha256,
+            modelArtifactSha256: p.model_artifact_sha256,
+            datasetVersionId: p.dataset_version_id,
+            softwareVersion: p.software_version,
+            activityStartedAt: p.activity_started_at,
+            activityEndedAt: p.activity_ended_at,
+            agentUserId: p.agent_user_id,
+            agentService: p.agent_service,
+          },
+        };
+      });
   }
 
   /** Own results with an optional reliability filter, newest or oldest first (server-side, so counts cover all results). */
-  async idsOfOwner(ownerId: string, f: { inDistribution?: boolean; order: 'newest' | 'oldest'; limit: number; offset: number }) {
-    const args: unknown[] = [ownerId]; let where = 'owner_user_id = $1';
-    if (f.inDistribution !== undefined) { args.push(f.inDistribution); where += ` AND is_in_distribution = $${args.length}`; }
+  async idsOfOwner(
+    ownerId: string,
+    f: { inDistribution?: boolean; order: 'newest' | 'oldest'; limit: number; offset: number },
+  ) {
+    const args: unknown[] = [ownerId];
+    let where = 'owner_user_id = $1';
+    if (f.inDistribution !== undefined) {
+      args.push(f.inDistribution);
+      where += ` AND is_in_distribution = $${args.length}`;
+    }
     const [{ total }] = await this.db.query(`SELECT count(*)::int AS total FROM registry.results WHERE ${where}`, args);
     const dir = f.order === 'oldest' ? 'ASC' : 'DESC';
     const rows = await this.db.query(
-      `SELECT result_id FROM registry.results WHERE ${where} ORDER BY created_at ${dir}, result_id LIMIT ${f.limit} OFFSET ${f.offset}`, args);
+      `SELECT result_id FROM registry.results WHERE ${where} ORDER BY created_at ${dir}, result_id LIMIT ${f.limit} OFFSET ${f.offset}`,
+      args,
+    );
     return { total, ids: rows.map((r: any) => r.result_id as string) };
   }
 
@@ -92,12 +150,30 @@ export class RegistryRepository {
   }
 
   /** Search over shared and public results only (US-5.2). */
-  async searchShared(f: { q?: string; modelVersionId?: string; inDistribution?: boolean; parameterId?: number; min?: number; max?: number; limit: number; offset: number }) {
-    const where = ['r.visibility_id > 1']; const args: unknown[] = [];
-    const add = (sql: string, v: unknown) => { args.push(v); where.push(sql.replace('?', `$${args.length}`)); };
+  async searchShared(f: {
+    q?: string;
+    modelVersionId?: string;
+    inDistribution?: boolean;
+    parameterId?: number;
+    min?: number;
+    max?: number;
+    limit: number;
+    offset: number;
+  }) {
+    const where = ['r.visibility_id > 1'];
+    const args: unknown[] = [];
+    const add = (sql: string, v: unknown) => {
+      args.push(v);
+      where.push(sql.replace('?', `$${args.length}`));
+    };
     if (f.q) {
       // Prefix search: result ID, public identifier or checksum of the input spectrum (UX spec S2 step 1).
-      args.push(`${f.q.trim().toLowerCase().replace(/[%_\\]/g, '')}%`);
+      args.push(
+        `${f.q
+          .trim()
+          .toLowerCase()
+          .replace(/[%_\\]/g, '')}%`,
+      );
       const n = `$${args.length}`;
       where.push(`(r.result_id::text LIKE ${n} OR lower(r.public_identifier) LIKE ${n}
         OR EXISTS (SELECT 1 FROM registry.provenance_records v WHERE v.result_id = r.result_id AND v.spectrum_sha256 LIKE ${n}))`);
@@ -105,14 +181,27 @@ export class RegistryRepository {
     if (f.modelVersionId) add('r.model_version_id = ?', f.modelVersionId);
     if (f.inDistribution !== undefined) add('r.is_in_distribution = ?', f.inDistribution);
     if (f.parameterId !== undefined) {
-      const cond: string[] = []; args.push(f.parameterId); cond.push(`p.parameter_id = $${args.length}`);
-      if (f.min !== undefined) { args.push(f.min); cond.push(`p.median >= $${args.length}`); }
-      if (f.max !== undefined) { args.push(f.max); cond.push(`p.median <= $${args.length}`); }
-      where.push(`EXISTS (SELECT 1 FROM registry.result_parameters p WHERE p.result_id = r.result_id AND ${cond.join(' AND ')})`);
+      const cond: string[] = [];
+      args.push(f.parameterId);
+      cond.push(`p.parameter_id = $${args.length}`);
+      if (f.min !== undefined) {
+        args.push(f.min);
+        cond.push(`p.median >= $${args.length}`);
+      }
+      if (f.max !== undefined) {
+        args.push(f.max);
+        cond.push(`p.median <= $${args.length}`);
+      }
+      where.push(
+        `EXISTS (SELECT 1 FROM registry.result_parameters p WHERE p.result_id = r.result_id AND ${cond.join(' AND ')})`,
+      );
     }
     const sql = `FROM registry.results r WHERE ${where.join(' AND ')}`;
     const [{ total }] = await this.db.query(`SELECT count(*)::int AS total ${sql}`, args);
-    const rows = await this.db.query(`SELECT r.result_id ${sql} ORDER BY r.shared_at DESC, r.result_id LIMIT ${f.limit} OFFSET ${f.offset}`, args);
+    const rows = await this.db.query(
+      `SELECT r.result_id ${sql} ORDER BY r.shared_at DESC, r.result_id LIMIT ${f.limit} OFFSET ${f.offset}`,
+      args,
+    );
     return { total, ids: rows.map((r: any) => r.result_id as string) };
   }
 
@@ -122,7 +211,10 @@ export class RegistryRepository {
   }
 
   async idByPublicIdentifier(pid: string): Promise<string | undefined> {
-    const r = await this.results.findOne({ where: { publicIdentifier: pid, visibilityId: VIS.public }, select: { id: true } });
+    const r = await this.results.findOne({
+      where: { publicIdentifier: pid, visibilityId: VIS.public },
+      select: { id: true },
+    });
     return r?.id;
   }
 
@@ -131,8 +223,13 @@ export class RegistryRepository {
       const [e] = await tx.query(
         `INSERT INTO registry.exports (requested_by_user_id, export_format_id, is_refused, refusal_reason)
          VALUES ($1, (SELECT export_format_id FROM registry.export_formats WHERE code = $2), $3, $4) RETURNING export_id`,
-        [userId, format, !included.length, included.length ? null : refusal ?? 'No result may be exported']);
-      if (included.length) await tx.query('INSERT INTO registry.export_items (export_id, result_id) SELECT $1, unnest($2::uuid[])', [e.export_id, included]);
+        [userId, format, !included.length, included.length ? null : (refusal ?? 'No result may be exported')],
+      );
+      if (included.length)
+        await tx.query('INSERT INTO registry.export_items (export_id, result_id) SELECT $1, unnest($2::uuid[])', [
+          e.export_id,
+          included,
+        ]);
       return e.export_id as string;
     });
   }

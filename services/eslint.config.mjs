@@ -12,7 +12,10 @@ export default tseslint.config(
     rules: {
       eqeqeq: ['error', 'always'],
       'no-console': 'error',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
+      ],
       // DTO and row shapes from SQL are typed where they are used; `any` is allowed but must stay rare (reported).
       '@typescript-eslint/no-explicit-any': 'warn',
     },
@@ -25,5 +28,9 @@ export default tseslint.config(
     files: ['base/**/*.js'],
     languageOptions: { globals: { AbortSignal: 'readonly', fetch: 'readonly', process: 'readonly' } },
   },
-  { files: ['scripts/**/*.mjs'], languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly' } }, rules: { 'no-console': 'off' } },
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly' } },
+    rules: { 'no-console': 'off' },
+  },
 );

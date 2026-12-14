@@ -8,7 +8,10 @@ import { IdentityRepository } from './identity.repository';
 import { IdentityService } from './identity.service';
 
 @Module({
-  imports: [TypeOrmModule.forRoot(databaseOptions('identity', [UserEntity, RoleEntity])), TypeOrmModule.forFeature([UserEntity])],
+  imports: [
+    TypeOrmModule.forRoot(databaseOptions('identity', [UserEntity, RoleEntity])),
+    TypeOrmModule.forFeature([UserEntity]),
+  ],
   controllers: [IdentityController, HealthController],
   providers: [IdentityService, IdentityRepository, Mailer, authGuardProvider(AuthGuard)],
 })

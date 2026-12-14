@@ -5,15 +5,7 @@
   "description": "Event of the inference worker: a run has finished with retrieved parameters. Routing key inference.completed.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "jobId",
-    "startedAt",
-    "finishedAt",
-    "parameters",
-    "oodScore",
-    "oodThreshold",
-    "softwareVersion"
-  ],
+  "required": ["jobId", "startedAt", "finishedAt", "parameters", "oodScore", "oodThreshold", "softwareVersion"],
   "properties": {
     "jobId": {
       "type": "string",
@@ -33,12 +25,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "code",
-          "median",
-          "ci68",
-          "ci95"
-        ],
+        "required": ["code", "median", "ci68", "ci95"],
         "properties": {
           "code": {
             "type": "string",

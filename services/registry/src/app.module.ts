@@ -9,8 +9,18 @@ import { RegistryService } from './registry.service';
 import { ResultEntity } from './entities';
 
 @Module({
-  imports: [TypeOrmModule.forRoot(databaseOptions('registry', [ResultEntity])), TypeOrmModule.forFeature([ResultEntity])],
+  imports: [
+    TypeOrmModule.forRoot(databaseOptions('registry', [ResultEntity])),
+    TypeOrmModule.forFeature([ResultEntity]),
+  ],
   controllers: [RegistryController, HealthController],
-  providers: [RegistryService, RegistryRepository, CatalogClient, RegistryMessaging, cacheProvider('registry'), authGuardProvider(AuthGuard)],
+  providers: [
+    RegistryService,
+    RegistryRepository,
+    CatalogClient,
+    RegistryMessaging,
+    cacheProvider('registry'),
+    authGuardProvider(AuthGuard),
+  ],
 })
 export class AppModule {}

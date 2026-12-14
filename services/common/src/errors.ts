@@ -33,7 +33,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       const body = exception.getResponse();
-      message = typeof body === 'string' ? body : ((body as { message?: string | string[] }).message ?? exception.message);
+      message =
+        typeof body === 'string' ? body : ((body as { message?: string | string[] }).message ?? exception.message);
     } else if (exception instanceof QueryFailedError) {
       const code = (exception as QueryFailedError & { code?: string }).code ?? '';
       const known = PG_CLIENT_ERRORS[code];

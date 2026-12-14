@@ -14,15 +14,25 @@ class FakeStore implements CacheStore {
     if (this.failing) return Promise.reject(new Error('READONLY'));
     return this.slow ? new Promise((r) => setTimeout(() => r(fn()), CACHE_TIMEOUT_MS * 3)) : Promise.resolve(fn());
   }
-  get(key: string) { return this.act(() => this.data.get(key)?.value ?? null); }
-  set(key: string, value: string, o: { EX: number }) { return this.act(() => this.data.set(key, { value, ttl: o.EX })); }
-  del(keys: string[]) { return this.act(() => keys.filter((k) => this.data.delete(k)).length); }
-  async close() { this.closed = true; }
+  get(key: string) {
+    return this.act(() => this.data.get(key)?.value ?? null);
+  }
+  set(key: string, value: string, o: { EX: number }) {
+    return this.act(() => this.data.set(key, { value, ttl: o.EX }));
+  }
+  del(keys: string[]) {
+    return this.act(() => keys.filter((k) => this.data.delete(k)).length);
+  }
+  async close() {
+    this.closed = true;
+  }
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 5));
 async function count(area: string, outcome: string): Promise<number> {
-  const m = (await metrics.getSingleMetric('exo_cache_requests_total')!.get()).values.find((v) => v.labels.area === area && v.labels.outcome === outcome);
+  const m = (await metrics.getSingleMetric('exo_cache_requests_total')!.get()).values.find(
+    (v) => v.labels.area === area && v.labels.outcome === outcome,
+  );
   return m?.value ?? 0;
 }
 
@@ -30,7 +40,10 @@ test('miss loads from the source and stores JSON with the TTL; the next read is 
   const store = new FakeStore();
   const cache = new Cache('svc', store);
   let loads = 0;
-  const load = async () => { loads++; return { at: new Date('2026-12-05T00:00:00Z'), n: 1 }; };
+  const load = async () => {
+    loads++;
+    return { at: new Date('2026-12-05T00:00:00Z'), n: 1 };
+  };
   const first = await cache.getOrLoad('area-a', 'k', 60, load);
   await settle();
   assert.equal(store.data.get('exo:svc:area-a:k')?.ttl, 60);

@@ -11,9 +11,18 @@ function setup() {
   const calls: string[] = [];
   const mv = { id: 'mv-1', stage: 2 };
   const repo = {
-    datasets: async () => { calls.push('datasets'); return [{ code: 'abc' }]; },
-    parameters: async () => { calls.push('parameters'); return [{ code: 'log_h2o' }]; },
-    modelVersions: async (f: { id?: string; usable?: boolean }) => { calls.push(`modelVersions:${JSON.stringify(f)}`); return f.id === 'missing' ? [] : [mv]; },
+    datasets: async () => {
+      calls.push('datasets');
+      return [{ code: 'abc' }];
+    },
+    parameters: async () => {
+      calls.push('parameters');
+      return [{ code: 'log_h2o' }];
+    },
+    modelVersions: async (f: { id?: string; usable?: boolean }) => {
+      calls.push(`modelVersions:${JSON.stringify(f)}`);
+      return f.id === 'missing' ? [] : [mv];
+    },
   };
   const service = new CatalogService(repo as never, new Cache('catalog', null));
   return { service, controller: new CatalogController(service), calls, mv };
@@ -26,7 +35,13 @@ test('the controller passes the requests to the service, which reads the reposit
   assert.deepEqual(await controller.modelVersions({ usable: true }), [mv]);
   assert.deepEqual(await controller.modelVersions({}), [mv]);
   assert.deepEqual(await controller.modelVersion('mv-1'), mv);
-  assert.deepEqual(calls, ['datasets', 'parameters', 'modelVersions:{"usable":true}', 'modelVersions:{}', 'modelVersions:{"id":"mv-1"}']);
+  assert.deepEqual(calls, [
+    'datasets',
+    'parameters',
+    'modelVersions:{"usable":true}',
+    'modelVersions:{}',
+    'modelVersions:{"id":"mv-1"}',
+  ]);
 });
 
 test('an unknown model version is 404', async () => {

@@ -10,31 +10,57 @@ import { OutboxRelay } from './outbox';
  * a broker failure stops the round and records the error (the row is retried next round), a row that breaks its
  * contract is parked and skipped, and nothing is sent while the broker is disconnected.
  */
-type Row = { message_id: string; message_type: string; payload: unknown; headers: Record<string, unknown>; published_at: Date | null; last_error: string | null; attempts: number };
+type Row = {
+  message_id: string;
+  message_type: string;
+  payload: unknown;
+  headers: Record<string, unknown>;
+  published_at: Date | null;
+  last_error: string | null;
+  attempts: number;
+};
 
 function setup(count: number) {
-  const rows: Row[] = Array.from({ length: count }, (_, i) => ({ message_id: `m-${i}`, message_type: 'InferenceRequested', payload: { i }, headers: {}, published_at: null, last_error: null, attempts: 0 }));
+  const rows: Row[] = Array.from({ length: count }, (_, i) => ({
+    message_id: `m-${i}`,
+    message_type: 'InferenceRequested',
+    payload: { i },
+    headers: {},
+    published_at: null,
+    last_error: null,
+    attempts: 0,
+  }));
   const query = async (sql: string, args: unknown[] = []) => {
     if (sql.startsWith('SET LOCAL')) return [];
     if (sql.includes('count(*)')) return [{ n: rows.filter((r) => !r.published_at).length }];
-    if (sql.includes('SELECT message_id')) return rows.filter((r) => !r.published_at && !(r.last_error ?? '').startsWith('contract:')).slice(0, 50);
+    if (sql.includes('SELECT message_id'))
+      return rows.filter((r) => !r.published_at && !(r.last_error ?? '').startsWith('contract:')).slice(0, 50);
     const row = rows.find((r) => r.message_id === args[0])!;
     if (sql.includes('published_at = now()')) row.published_at = new Date();
-    else { row.attempts += 1; row.last_error = String(args[1]); }
+    else {
+      row.attempts += 1;
+      row.last_error = String(args[1]);
+    }
     return [];
   };
   const db = { query, transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({ query }) };
   const sent: string[] = [];
-  const broker = { connected: true, fail: new Set<string>(), contract: new Set<string>(),
+  const broker = {
+    connected: true,
+    fail: new Set<string>(),
+    contract: new Set<string>(),
     async publish(_type: string, _body: unknown, o: { messageId: string }) {
       if (this.contract.has(o.messageId)) throw new ContractError('jobId is not a UUID');
       if (this.fail.has(o.messageId)) throw new Error('channel closed');
       sent.push(o.messageId);
-    } };
+    },
+  };
   const relay = new OutboxRelay('retrieval', db as never, broker as never, new JsonLogger('test'), 10);
   return { rows, sent, broker, relay };
 }
-const until = async (cond: () => boolean) => { for (let i = 0; i < 200 && !cond(); i++) await new Promise((r) => setTimeout(r, 5)); };
+const until = async (cond: () => boolean) => {
+  for (let i = 0; i < 200 && !cond(); i++) await new Promise((r) => setTimeout(r, 5));
+};
 const pending = async () => (await metrics.getSingleMetric('exo_outbox_pending_messages')!.get()).values[0]?.value;
 
 test('publishes every waiting row in batches of 50 and marks it', async () => {

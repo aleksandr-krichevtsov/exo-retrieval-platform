@@ -14,7 +14,10 @@ class LokiShipper {
   private buffer: { labels: string; level: Level; service: string; ts: string; line: string }[] = [];
   dropped = 0;
 
-  constructor(private readonly url: string, private readonly maxBatch = 500) {
+  constructor(
+    private readonly url: string,
+    private readonly maxBatch = 500,
+  ) {
     setInterval(() => void this.flush(), 1000).unref();
   }
 
@@ -34,7 +37,10 @@ class LokiShipper {
     this.buffer = [];
     const streams = new Map<string, { stream: Record<string, string>; values: [string, string][] }>();
     for (const e of batch) {
-      const s = streams.get(e.labels) ?? { stream: { app: 'exo-retrieval', service: e.service, level: e.level }, values: [] };
+      const s = streams.get(e.labels) ?? {
+        stream: { app: 'exo-retrieval', service: e.service, level: e.level },
+        values: [],
+      };
       s.values.push([e.ts, e.line]);
       streams.set(e.labels, s);
     }
@@ -84,9 +90,19 @@ export class JsonLogger implements LoggerService {
     loki?.add(this.service, level, line);
   }
 
-  log(message: unknown, context?: string): void { this.write('info', message, context ? { context } : {}); }
-  error(message: unknown, trace?: string, context?: string): void { this.write('error', message, { trace, context }); }
-  warn(message: unknown, context?: string): void { this.write('warn', message, context ? { context } : {}); }
-  debug(message: unknown, context?: string): void { this.write('debug', message, context ? { context } : {}); }
-  verbose(message: unknown, context?: string): void { this.write('debug', message, context ? { context } : {}); }
+  log(message: unknown, context?: string): void {
+    this.write('info', message, context ? { context } : {});
+  }
+  error(message: unknown, trace?: string, context?: string): void {
+    this.write('error', message, { trace, context });
+  }
+  warn(message: unknown, context?: string): void {
+    this.write('warn', message, context ? { context } : {});
+  }
+  debug(message: unknown, context?: string): void {
+    this.write('debug', message, context ? { context } : {});
+  }
+  verbose(message: unknown, context?: string): void {
+    this.write('debug', message, context ? { context } : {});
+  }
 }

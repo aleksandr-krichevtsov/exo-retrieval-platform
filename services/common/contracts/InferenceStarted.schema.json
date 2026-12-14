@@ -5,10 +5,7 @@
   "description": "Event of the inference worker: it has started a run. Routing key inference.started.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "jobId",
-    "startedAt"
-  ],
+  "required": ["jobId", "startedAt"],
   "properties": {
     "jobId": {
       "type": "string",

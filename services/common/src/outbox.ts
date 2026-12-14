@@ -10,7 +10,13 @@ type Query = Pick<EntityManager, 'query'>;
  * announces; the relay publishes later and marks the row. Either both the change and the message are committed or
  * neither is; a crash between commit and publish only delays the message.
  */
-export async function writeOutbox(tx: Query, schema: 'retrieval' | 'registry', type: MessageType, body: unknown, messageId?: string): Promise<string> {
+export async function writeOutbox(
+  tx: Query,
+  schema: 'retrieval' | 'registry',
+  type: MessageType,
+  body: unknown,
+  messageId?: string,
+): Promise<string> {
   const errors = contractErrors(type, body);
   if (errors) throw new ContractError(errors);
   const route = ROUTES[type];
@@ -26,7 +32,12 @@ export async function writeOutbox(tx: Query, schema: 'retrieval' | 'registry', t
  * Inbox: records that a message was handled, in the transaction of the change it caused. Returns false when the
  * message was handled before (a repeated delivery), so the caller does nothing.
  */
-export async function firstDelivery(tx: Query, schema: 'retrieval' | 'registry', messageId: string, type: string): Promise<boolean> {
+export async function firstDelivery(
+  tx: Query,
+  schema: 'retrieval' | 'registry',
+  messageId: string,
+  type: string,
+): Promise<boolean> {
   const rows = await tx.query(
     `INSERT INTO ${schema}.inbox (message_id, message_type) VALUES ($1, $2) ON CONFLICT (message_id) DO NOTHING RETURNING message_id`,
     [messageId, type],
@@ -88,27 +99,47 @@ export class OutboxRelay {
         const { sent, failed } = await this.db.transaction(async (tx) => {
           // A broker that stops confirming cannot keep the rows locked for ever (Broker.publish also times out).
           await tx.query(`SET LOCAL idle_in_transaction_session_timeout = '60s'`);
-          const rows: { message_id: string; message_type: MessageType; payload: unknown; headers: Record<string, unknown> }[] = await tx.query(
+          const rows: {
+            message_id: string;
+            message_type: MessageType;
+            payload: unknown;
+            headers: Record<string, unknown>;
+          }[] = await tx.query(
             `SELECT message_id, message_type, payload, headers FROM ${this.schema}.outbox
              WHERE published_at IS NULL AND (last_error IS NULL OR last_error NOT LIKE 'contract:%')
-             ORDER BY created_at LIMIT 50 FOR UPDATE SKIP LOCKED`);
+             ORDER BY created_at LIMIT 50 FOR UPDATE SKIP LOCKED`,
+          );
           let count = 0;
           for (const r of rows) {
             try {
               await this.broker.publish(r.message_type, r.payload, { messageId: r.message_id, headers: r.headers });
             } catch (e) {
               if (e instanceof ContractError) {
-                this.logger.write('error', 'outbox message breaks its contract, parked', { schema: this.schema, messageId: r.message_id, reason: e.message });
-                await tx.query(`UPDATE ${this.schema}.outbox SET attempts = attempts + 1, last_error = $2 WHERE message_id = $1`,
-                  [r.message_id, `contract: ${e.message}`.slice(0, 500)]);
+                this.logger.write('error', 'outbox message breaks its contract, parked', {
+                  schema: this.schema,
+                  messageId: r.message_id,
+                  reason: e.message,
+                });
+                await tx.query(
+                  `UPDATE ${this.schema}.outbox SET attempts = attempts + 1, last_error = $2 WHERE message_id = $1`,
+                  [r.message_id, `contract: ${e.message}`.slice(0, 500)],
+                );
                 continue;
               }
-              this.logger.write('warn', 'outbox relay could not publish', { schema: this.schema, messageId: r.message_id, reason: (e as Error).message });
-              await tx.query(`UPDATE ${this.schema}.outbox SET attempts = attempts + 1, last_error = $2 WHERE message_id = $1`,
-                [r.message_id, (e as Error).message.slice(0, 500)]);
+              this.logger.write('warn', 'outbox relay could not publish', {
+                schema: this.schema,
+                messageId: r.message_id,
+                reason: (e as Error).message,
+              });
+              await tx.query(
+                `UPDATE ${this.schema}.outbox SET attempts = attempts + 1, last_error = $2 WHERE message_id = $1`,
+                [r.message_id, (e as Error).message.slice(0, 500)],
+              );
               return { sent: count, failed: true };
             }
-            await tx.query(`UPDATE ${this.schema}.outbox SET published_at = now() WHERE message_id = $1`, [r.message_id]);
+            await tx.query(`UPDATE ${this.schema}.outbox SET published_at = now() WHERE message_id = $1`, [
+              r.message_id,
+            ]);
             count += 1;
           }
           return { sent: count, failed: false };
@@ -123,7 +154,9 @@ export class OutboxRelay {
 
   private async updatePending(): Promise<void> {
     try {
-      const [{ n }] = await this.db.query(`SELECT count(*)::int AS n FROM ${this.schema}.outbox WHERE published_at IS NULL`);
+      const [{ n }] = await this.db.query(
+        `SELECT count(*)::int AS n FROM ${this.schema}.outbox WHERE published_at IS NULL`,
+      );
       outboxPending.set(n);
     } catch {
       // database unreachable: the gauge keeps its last value and readiness reports the database

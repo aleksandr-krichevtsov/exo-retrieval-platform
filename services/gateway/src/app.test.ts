@@ -16,21 +16,37 @@ after(() => servers.forEach((s) => s.close()));
 
 function listen(server: Server): Promise<string> {
   servers.push(server);
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)));
+  return new Promise((resolve) =>
+    server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)),
+  );
 }
 
 /** A fake service: answers with the path and headers it got; /health/ready answers `ready`. */
 async function fakeService(ready = true): Promise<string> {
-  return listen(createServer((req, res) => {
-    if (req.url === '/health/ready') return void res.writeHead(ready ? 200 : 503).end();
-    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ path: req.url, cid: req.headers['x-correlation-id'], auth: req.headers.authorization ?? null }));
-  }));
+  return listen(
+    createServer((req, res) => {
+      if (req.url === '/health/ready') return void res.writeHead(ready ? 200 : 503).end();
+      res.writeHead(200, { 'content-type': 'application/json' }).end(
+        JSON.stringify({
+          path: req.url,
+          cid: req.headers['x-correlation-id'],
+          auth: req.headers.authorization ?? null,
+        }),
+      );
+    }),
+  );
 }
 
 async function gateway(over: Partial<GatewayConfig> = {}): Promise<string> {
   const catalog = await fakeService();
   const identity = await fakeService();
-  const { app } = createGateway({ routes: { catalog, identity }, jwtSecret: SECRET, ratePerMinute: 600, burst: 50, ...over });
+  const { app } = createGateway({
+    routes: { catalog, identity },
+    jwtSecret: SECRET,
+    ratePerMinute: 600,
+    burst: 50,
+    ...over,
+  });
   return listen(createServer(app));
 }
 
@@ -40,7 +56,12 @@ const token = (sub = '00000000-0000-4000-8000-000000000001', roles = ['researche
 test('live answers without the services; ready reports every service', async () => {
   const down = await listen(createServer((_q, r) => r.writeHead(503).end()));
   const ok = await fakeService();
-  const { app } = createGateway({ routes: { catalog: ok, registry: down }, jwtSecret: SECRET, ratePerMinute: 60, burst: 5 });
+  const { app } = createGateway({
+    routes: { catalog: ok, registry: down },
+    jwtSecret: SECRET,
+    ratePerMinute: 60,
+    burst: 5,
+  });
   const url = await listen(createServer(app));
   assert.deepEqual(await (await fetch(`${url}/health/live`)).json(), { status: 'ok' });
   const r = await fetch(`${url}/health/ready`);
@@ -52,7 +73,9 @@ test('live answers without the services; ready reports every service', async () 
 
 test('a request is routed with its path, the token and a correlation ID that comes back to the client', async () => {
   const url = await gateway();
-  const r = await fetch(`${url}/api/catalog/model-versions?usable=true`, { headers: { authorization: `Bearer ${token()}` } });
+  const r = await fetch(`${url}/api/catalog/model-versions?usable=true`, {
+    headers: { authorization: `Bearer ${token()}` },
+  });
   assert.equal(r.status, 200);
   const body = await r.json();
   assert.equal(body.path, '/model-versions?usable=true');
@@ -61,9 +84,13 @@ test('a request is routed with its path, the token and a correlation ID that com
   assert.match(body.auth, /^Bearer /);
   // A client's own correlation ID is kept if it is a UUID; anything else is replaced (no log injection through it).
   const mine = '0f5b9a52-8c1e-4f6e-9d1a-3b2c4d5e6f70';
-  const own = await fetch(`${url}/api/catalog/datasets`, { headers: { authorization: `Bearer ${token()}`, 'x-correlation-id': mine } });
+  const own = await fetch(`${url}/api/catalog/datasets`, {
+    headers: { authorization: `Bearer ${token()}`, 'x-correlation-id': mine },
+  });
   assert.equal((await own.json()).cid, mine);
-  const junk = await fetch(`${url}/api/catalog/datasets`, { headers: { authorization: `Bearer ${token()}`, 'x-correlation-id': 'not-a-uuid "fake":"field"' } });
+  const junk = await fetch(`${url}/api/catalog/datasets`, {
+    headers: { authorization: `Bearer ${token()}`, 'x-correlation-id': 'not-a-uuid "fake":"field"' },
+  });
   assert.match((await junk.json()).cid, /^[0-9a-f]{8}-[0-9a-f]{4}-/);
 });
 
@@ -76,9 +103,21 @@ test('without a valid token only the public paths pass', async () => {
     assert.equal(body.error, 'UNAUTHORIZED');
     assert.equal(body.correlationId, r.headers.get('x-correlation-id'));
   }
-  const forged = jwt.sign({ roles: ['admin'] }, 'another-secret-of-sufficient-length-000', { algorithm: 'HS256', subject: 'x', issuer: 'exo-identity' });
-  assert.equal((await fetch(`${url}/api/catalog/datasets`, { headers: { authorization: `Bearer ${forged}` } })).status, 401);
-  for (const path of ['/api/identity/auth/login', '/api/catalog/parameters', '/api/catalog/model-versions/00000000-0000-4000-8000-000000000211', '/api/catalog/openapi.json']) {
+  const forged = jwt.sign({ roles: ['admin'] }, 'another-secret-of-sufficient-length-000', {
+    algorithm: 'HS256',
+    subject: 'x',
+    issuer: 'exo-identity',
+  });
+  assert.equal(
+    (await fetch(`${url}/api/catalog/datasets`, { headers: { authorization: `Bearer ${forged}` } })).status,
+    401,
+  );
+  for (const path of [
+    '/api/identity/auth/login',
+    '/api/catalog/parameters',
+    '/api/catalog/model-versions/00000000-0000-4000-8000-000000000211',
+    '/api/catalog/openapi.json',
+  ]) {
     assert.equal((await fetch(`${url}${path}`)).status, 200, path);
   }
 });
@@ -102,7 +141,14 @@ test('the rate limit answers 429 with Retry-After per user, and anonymous client
   assert.ok(Number(limited.headers.get('retry-after')) >= 1);
   assert.equal((await limited.json()).error, 'TOO_MANY_REQUESTS');
   // Another user still has its own bucket.
-  assert.equal((await fetch(`${url}/api/catalog/datasets`, { headers: { authorization: `Bearer ${token('00000000-0000-4000-8000-0000000000bb')}` } })).status, 200);
+  assert.equal(
+    (
+      await fetch(`${url}/api/catalog/datasets`, {
+        headers: { authorization: `Bearer ${token('00000000-0000-4000-8000-0000000000bb')}` },
+      })
+    ).status,
+    200,
+  );
   const anon = [];
   for (let i = 0; i < 3; i++) anon.push((await fetch(`${url}/api/catalog/parameters`)).status);
   assert.deepEqual(anon, [200, 200, 429]);
@@ -113,7 +159,13 @@ test('the rate limit answers 429 with Retry-After per user, and anonymous client
 test('a service that is down gives 503 in the common error format; unknown paths give 404', async () => {
   const closed = await listen(createServer());
   servers.pop()!.close(); // nothing listens on this port any more
-  const { app } = createGateway({ routes: { registry: closed }, jwtSecret: SECRET, ratePerMinute: 60, burst: 5, proxyTimeoutMs: 1000 });
+  const { app } = createGateway({
+    routes: { registry: closed },
+    jwtSecret: SECRET,
+    ratePerMinute: 60,
+    burst: 5,
+    proxyTimeoutMs: 1000,
+  });
   const url = await listen(createServer(app));
   const r = await fetch(`${url}/api/registry/results`, { headers: { authorization: `Bearer ${token()}` } });
   assert.equal(r.status, 503);

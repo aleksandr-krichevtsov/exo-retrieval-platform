@@ -5,10 +5,7 @@
   "description": "Domain event of the registry: the result of a job cannot be stored. Routing key registry.result.rejected.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "jobId",
-    "reason"
-  ],
+  "required": ["jobId", "reason"],
   "properties": {
     "jobId": {
       "type": "string",

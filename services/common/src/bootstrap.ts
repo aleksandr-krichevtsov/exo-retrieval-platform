@@ -32,7 +32,12 @@ export const authGuardProvider = (guard: Type<unknown>) => ({ provide: APP_GUARD
  * Builds a service the same way everywhere: logger, correlation ID, metrics, validation, errors, OpenAPI. Does not
  * listen: startService() does, and the integration tests call app.listen(0) on an app built here.
  */
-export async function createService(module: Type<unknown>, service: string, title: string, description: string): Promise<INestApplication> {
+export async function createService(
+  module: Type<unknown>,
+  service: string,
+  title: string,
+  description: string,
+): Promise<INestApplication> {
   const logger = new JsonLogger(service);
   const app = await NestFactory.create(module, { logger });
   app.use(requestLogging(logger));
@@ -44,9 +49,14 @@ export async function createService(module: Type<unknown>, service: string, titl
 
   // The services are reached through the gateway at /api/<service>; with this server "Try it out" in the Swagger UI
   // at /api/<service>/docs sends requests to the right path.
-  const config = new DocumentBuilder().setTitle(title).setDescription(description).setVersion('1.0.0')
+  const config = new DocumentBuilder()
+    .setTitle(title)
+    .setDescription(description)
+    .setVersion('1.0.0')
     .addServer(`/api/${service}`, 'Through the API gateway')
-    .addBearerAuth().addApiKey({ type: 'apiKey', in: 'header', name: 'x-internal-token' }, 'internal').build();
+    .addBearerAuth()
+    .addApiKey({ type: 'apiKey', in: 'header', name: 'x-internal-token' }, 'internal')
+    .build();
   const document = SwaggerModule.createDocument(app, config);
   // Endpoints marked @Public() need no token: their operations get an empty security list instead of the bearer
   // scheme of their controller, so the description matches what the gateway and the guard do.
@@ -64,7 +74,12 @@ export async function createService(module: Type<unknown>, service: string, titl
 }
 
 /** Builds the service and listens on PORT. */
-export async function startService(module: Type<unknown>, service: string, title: string, description: string): Promise<INestApplication> {
+export async function startService(
+  module: Type<unknown>,
+  service: string,
+  title: string,
+  description: string,
+): Promise<INestApplication> {
   const app = await createService(module, service, title, description);
   const logger = new JsonLogger(service);
   const port = Number(process.env.PORT ?? 3000);

@@ -2,7 +2,16 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import 'reflect-metadata';
 import { metrics } from '@exo/common';
-import { MODEL_VERSION, RunningService, SKIP, USERS, call, startInProcess, tokenFor, useServiceEnv } from '@exo/common/dist/testing/integration';
+import {
+  MODEL_VERSION,
+  RunningService,
+  SKIP,
+  USERS,
+  call,
+  startInProcess,
+  tokenFor,
+  useServiceEnv,
+} from '@exo/common/dist/testing/integration';
 
 /** Integration: the catalog with its real database role and, when REDIS_URL is set, the Redis cache. */
 describe('catalog service (integration)', { skip: SKIP }, () => {
@@ -25,7 +34,12 @@ describe('catalog service (integration)', { skip: SKIP }, () => {
     const all = await call(`${svc.url}/model-versions`, { token });
     const usable = await call(`${svc.url}/model-versions?usable=true`, { token });
     assert.ok(all.body.length > usable.body.length);
-    assert.ok(usable.body.every((mv: { status: string; calibrationPassed: boolean; stage: number }) => mv.status === 'active' && mv.calibrationPassed && mv.stage === 2));
+    assert.ok(
+      usable.body.every(
+        (mv: { status: string; calibrationPassed: boolean; stage: number }) =>
+          mv.status === 'active' && mv.calibrationPassed && mv.stage === 2,
+      ),
+    );
   });
 
   test('one model version (public); unknown 404; not a UUID 400; lists need a token; usable=false lists all', async () => {
@@ -37,9 +51,13 @@ describe('catalog service (integration)', { skip: SKIP }, () => {
     assert.equal((await call(`${svc.url}/datasets`)).status, 401);
   });
 
-  test('repeated reads are answered from the cache when Redis is configured', { skip: !process.env.REDIS_URL && 'REDIS_URL not set' }, async () => {
-    for (let i = 0; i < 3; i++) await call(`${svc.url}/model-versions/${MODEL_VERSION.usable}`);
-    const text = await metrics.metrics();
-    assert.match(text, /exo_cache_requests_total\{area="model-version",outcome="hit"\} [1-9]/);
-  });
+  test(
+    'repeated reads are answered from the cache when Redis is configured',
+    { skip: !process.env.REDIS_URL && 'REDIS_URL not set' },
+    async () => {
+      for (let i = 0; i < 3; i++) await call(`${svc.url}/model-versions/${MODEL_VERSION.usable}`);
+      const text = await metrics.metrics();
+      assert.match(text, /exo_cache_requests_total\{area="model-version",outcome="hit"\} [1-9]/);
+    },
+  );
 });

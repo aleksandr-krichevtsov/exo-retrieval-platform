@@ -21,7 +21,11 @@ export class CircuitBreaker {
   private failures = 0;
   private openedAt = 0;
 
-  constructor(private readonly threshold = 5, private readonly openMs = 15_000, private readonly now = () => Date.now()) {}
+  constructor(
+    private readonly threshold = 5,
+    private readonly openMs = 15_000,
+    private readonly now = () => Date.now(),
+  ) {}
 
   canCall(): boolean {
     if (this.failures < this.threshold) return true;
@@ -29,7 +33,9 @@ export class CircuitBreaker {
     return false;
   }
 
-  success(): void { this.failures = 0; }
+  success(): void {
+    this.failures = 0;
+  }
 
   failure(): void {
     this.failures += 1;
@@ -52,7 +58,10 @@ export class Bulkhead {
   private active = 0;
   private readonly waiting: (() => void)[] = [];
 
-  constructor(private readonly limit = 10, private readonly queueLimit = 50) {}
+  constructor(
+    private readonly limit = 10,
+    private readonly queueLimit = 50,
+  ) {}
 
   async run<T>(fn: () => Promise<T>): Promise<T> {
     if (this.active >= this.limit) {
@@ -68,12 +77,18 @@ export class Bulkhead {
     }
   }
 
-  get inUse(): number { return this.active; }
-  get queued(): number { return this.waiting.length; }
+  get inUse(): number {
+    return this.active;
+  }
+  get queued(): number {
+    return this.waiting.length;
+  }
 }
 
 export class BulkheadFullError extends Error {
-  constructor() { super('too many calls in progress'); }
+  constructor() {
+    super('too many calls in progress');
+  }
 }
 
 /**
@@ -84,7 +99,12 @@ export class ServiceClient {
   private readonly breaker = new CircuitBreaker();
   private readonly bulkhead: Bulkhead;
 
-  constructor(private readonly name: string, private readonly baseUrl: string, private readonly logger: JsonLogger, maxConcurrent = 10) {
+  constructor(
+    private readonly name: string,
+    private readonly baseUrl: string,
+    private readonly logger: JsonLogger,
+    maxConcurrent = 10,
+  ) {
     this.bulkhead = new Bulkhead(maxConcurrent);
   }
 
@@ -98,7 +118,9 @@ export class ServiceClient {
     } catch (e) {
       if (e instanceof BulkheadFullError) {
         dependencyCalls.inc({ dependency: this.name, outcome: 'rejected' });
-        throw new ServiceUnavailableException(`Too many requests to the ${this.name} service are in progress. Try again in a minute.`);
+        throw new ServiceUnavailableException(
+          `Too many requests to the ${this.name} service are in progress. Try again in a minute.`,
+        );
       }
       throw e;
     }
@@ -116,7 +138,9 @@ export class ServiceClient {
       if (attempt > 0) await sleep(100 * 2 ** (attempt - 1)); // 100, 200, 400 ms
       try {
         const res = await fetch(this.baseUrl + path, {
-          method, headers: allHeaders, body: body === undefined ? undefined : JSON.stringify(body),
+          method,
+          headers: allHeaders,
+          body: body === undefined ? undefined : JSON.stringify(body),
           signal: AbortSignal.timeout(timeoutMs),
         });
         const text = await res.text();

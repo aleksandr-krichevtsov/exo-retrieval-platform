@@ -4,4 +4,9 @@ import 'reflect-metadata';
 import { startService } from '@exo/common';
 import { AppModule } from './app.module';
 
-startService(AppModule, 'catalog', 'Catalog service', 'Datasets with licences and terms, model versions and their parameters (BA: US-1.1, US-1.3).');
+startService(
+  AppModule,
+  'catalog',
+  'Catalog service',
+  'Datasets with licences and terms, model versions and their parameters (BA: US-1.1, US-1.3).',
+);

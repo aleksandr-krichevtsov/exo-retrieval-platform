@@ -6,7 +6,8 @@ import { correlationIdFrom } from './context';
 test('circuit opens after the threshold and half-opens after the pause', () => {
   let now = 0;
   const cb = new CircuitBreaker(3, 1000, () => now);
-  cb.failure(); cb.failure();
+  cb.failure();
+  cb.failure();
   assert.equal(cb.canCall(), true);
   cb.failure();
   assert.equal(cb.state, 'open');

@@ -49,7 +49,12 @@ export function businessCounter(name: string, help: string, labelNames: string[]
   return new Counter({ name, help, labelNames, registers: [metrics] });
 }
 
-export function businessHistogram(name: string, help: string, buckets: number[], labelNames: string[] = []): Histogram<string> {
+export function businessHistogram(
+  name: string,
+  help: string,
+  buckets: number[],
+  labelNames: string[] = [],
+): Histogram<string> {
   return new Histogram({ name, help, buckets, labelNames, registers: [metrics] });
 }
 

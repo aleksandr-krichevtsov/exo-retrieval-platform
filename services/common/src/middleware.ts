@@ -13,7 +13,10 @@ export function requestLogging(logger: JsonLogger) {
         if (req.path.startsWith('/health')) return;
         const ms = Number(process.hrtime.bigint() - started) / 1e6;
         logger.write(res.statusCode >= 500 ? 'error' : 'info', 'request', {
-          method: req.method, path: req.originalUrl, status: res.statusCode, durationMs: Math.round(ms),
+          method: req.method,
+          path: req.originalUrl,
+          status: res.statusCode,
+          durationMs: Math.round(ms),
         });
       });
       next();

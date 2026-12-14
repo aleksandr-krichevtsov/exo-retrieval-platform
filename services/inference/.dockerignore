@@ -2,6 +2,7 @@
 # Tests, dev requirements, coverage data, caches and this file are never sent to the build.
 *
 !requirements.txt
+!artifact_store.py
 !model_backend.py
 !service.py
 !api.py
