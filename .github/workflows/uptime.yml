@@ -1,0 +1,25 @@
+# Is the public address up? (criterion Cloud: the application must be reachable during the evaluation, 11-23 December 2026.)
+# Every 30 minutes: the light checks of infra/scripts/smoke-test.sh against the public URL (no login, no Azure access, no
+# account is created). A failure makes this run red and GitHub e-mails the repository owner. The address is the repository
+# variable EXO_PUBLIC_URL (set once after the first deployment). Also runnable by hand.
+name: uptime
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the public URL
+        env:
+          URL: ${{ vars.EXO_PUBLIC_URL }}
+        run: |
+          if [ -z "$URL" ]; then echo "::notice::EXO_PUBLIC_URL is not set yet: nothing to check"; exit 0; fi
+          bash infra/scripts/smoke-test.sh "$URL"

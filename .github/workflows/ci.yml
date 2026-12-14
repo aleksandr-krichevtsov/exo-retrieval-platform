@@ -1,16 +1,26 @@
 # Continuous integration of the back end (criterion Back-end, quality gates). Runs on every push and pull request.
 #
-#   node        lint (ESLint), build, unit tests with the coverage gate (lines >= 70 %), npm audit of services and db
+#   node        lint (ESLint), format check (Prettier), build, the JSON export checked against its published schema, unit
+#               tests with the coverage gate (lines >= 70 %), npm audit of services and db
 #   python      lint (pyflakes), unit tests with the coverage gate (>= 80 %), pip-audit of the inference service
-#   ml          lint (pyflakes), unit & integration tests of exo_ml (>= 80 % coverage), model-bundle/service sync check
+#   web         web interface: ESLint, format check (Prettier), type check + production build, unit and component tests
+#   ml          lint (pyflakes), unit & integration tests of exo_ml (>= 80 % coverage), tests of the K1/K4 benchmark exporter,
+#               model-bundle/service sync check
 #   integration PostgreSQL + RabbitMQ + Redis as service containers: migrations, database checks (verify.sh),
 #               unit + integration tests with the coverage gate (lines >= 80 %), then the services started natively:
 #               end-to-end test (scripts/e2e.sh), HTTP contract test, AsyncAPI validation
 #   sonarcloud  static analysis and the SonarCloud quality gate (runs only when the SONAR_TOKEN secret exists)
 #   containers  hadolint, Compose files (base, dev, debug, test, prod) and scripts/check-containers.mjs; no build
+#   db-cloud    the cloud database setup (db/cloud/setup.mjs) on a throw-away PostgreSQL whose administrator is not a
+#               superuser, like a managed server: roles, ownership, migrations, the 39 database checks, seed, promote
+#   infra       Azure templates compiled and linted (Bicep), shell scripts checked (shellcheck) and tested with a fake
+#               Azure CLI (infra/scripts/test-scripts.sh); the KPI K1/K4 measurement script tested against a fake
+#               platform API (scripts/measure-kpi.test.mjs); no Azure account is used here
 #   images      Docker images of every service, the migration job and the web interface; pushed to GitHub Container
 #               Registry only from main and only when all checks above passed (no image of failing code is ever
-#               published). Deployment of the images: criterion Cloud (CD job added there).
+#               published). RabbitMQ and Redis are copied next to them (scripts/mirror-third-party.sh).
+#   cd          a separate workflow (.github/workflows/cd.yml) deploys those images to Azure after this one succeeded
+#               on main: plan, manual approval, migrations, rollout, health check, smoke test, automatic rollback.
 #
 # Secrets: none are stored in the repository. The test passwords below are throwaway values for the CI containers
 # only. GITHUB_TOKEN (automatic) pushes the images; SONAR_TOKEN is a repository secret set by the owner.
@@ -43,7 +53,11 @@ jobs:
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: services/package-lock.json }
       - run: npm ci
       - run: npm run lint
+      - name: Format check (Prettier, the same version and settings as web/)
+        run: npm run format:check
       - run: npm run build
+      - name: JSON export of the registry matches the published schema (KPI K4)
+        run: node ../scripts/check-export-schema.mjs --from-code registry/dist/export-format.js
       - name: Unit tests and coverage gate (lines >= 70 %)
         run: node scripts/coverage.mjs --min-lines 70
       - name: Dependency audit (services, migrations)
@@ -53,6 +67,25 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: coverage-node-unit, path: services/coverage/, if-no-files-found: ignore }
+
+  web:
+    # The web interface (React, Vite): the same four checks a developer runs by hand (`npm run lint`, `npx prettier --check .`,
+    # `npm run build`, `npm test`). No dependency audit here yet: `npm audit` reports findings in the front-end tool chain (see docs/cicd).
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Format check (Prettier)
+        run: npx prettier --check .
+      - name: Type check and production build
+        run: npm run build
+      - name: Unit and component tests
+        run: npm test
 
   python:
     runs-on: ubuntu-24.04
@@ -89,6 +122,8 @@ jobs:
           python -m coverage run -m unittest discover -s tests -v
           python -m coverage report
           python -m coverage xml -o coverage.xml
+      - name: Benchmark input of KPI K1/K4 (held-out ABC spectra as platform CSV files)
+        run: python -m unittest -v scripts/test_export_heldout_csv.py
       - name: Model artifact, evidence, DB seed and inference service sync check
         run: python scripts/check_model_sync.py
       - uses: actions/upload-artifact@v7
@@ -211,10 +246,62 @@ jobs:
         run: node scripts/check-containers.mjs
       - name: Base images are pinned by digest
         run: node scripts/pin-digests.mjs --check
+      - name: Web image configuration template (nginx rendered like the image does, tested with a real nginx)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nginx-light gettext-base
+          bash web/scripts/test-nginx-template.sh
+
+  db-cloud:
+    # The cloud setup of the database (criterion Cloud) on a PostgreSQL whose administrator has no superuser rights.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_DB: postgres, POSTGRES_PASSWORD: ci-superuser-pw }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: db/package-lock.json }
+      - run: npm ci
+        working-directory: db
+      - name: Unit tests of the setup script
+        run: npm run test:cloud
+        working-directory: db
+      - name: Setup on a managed-like server (init twice, migrations, verify.sh, seed, promote)
+        run: bash db/cloud/test-cloud-setup.sh
+        env:
+          I_AM_A_THROWAWAY_SERVER: "yes"
+          PGHOST: 127.0.0.1
+          PGPORT: "5432"
+          PG_SUPERUSER: postgres
+          PG_SUPERUSER_PASSWORD: ci-superuser-pw
+
+  infra:
+    # The Azure side, checked without Azure: templates compile and lint, scripts are linted and tested with a fake `az`.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - name: Bicep templates compile and pass the linter
+        run: |
+          az bicep install
+          for f in infra/foundation.bicep infra/main.bicep; do
+            echo "== $f"; az bicep build --file "$f" --stdout > /dev/null; az bicep lint --file "$f"
+          done
+      - name: shellcheck (warnings and errors)
+        run: shellcheck -S warning -x infra/scripts/*.sh scripts/mirror-third-party.sh web/scripts/*.sh db/cloud/*.sh
+      - name: Deployment scripts against a fake Azure CLI
+        run: bash infra/scripts/test-scripts.sh
+      - name: KPI K1/K4 measurement script against a fake platform API
+        run: node --test scripts/measure-kpi.test.mjs
 
   images:
     runs-on: ubuntu-24.04
-    needs: [node, python, ml, integration, sonarcloud, containers]   # sonarcloud passes when its quality gate passes (or is not configured)
+    needs: [node, web, python, ml, integration, sonarcloud, containers, db-cloud, infra]   # sonarcloud passes when its quality gate passes (or is not configured)
     permissions:
       contents: read
       packages: write
@@ -230,6 +317,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
             bash scripts/build-images.sh --push "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+            bash scripts/mirror-third-party.sh "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
           else
             bash scripts/build-images.sh
           fi

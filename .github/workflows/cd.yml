@@ -1,0 +1,168 @@
+# Continuous DEPLOYMENT to Azure Container Apps (criterion CI/CD, direction "advanced CD"; criterion Cloud).
+#
+#   trigger   the `ci` workflow finished successfully for a push to main (every image of that commit is then published as
+#             ghcr.io/<owner>/exo-<name>:sha-<12 characters of the commit>), or a manual run with an explicit image tag
+#             (re-deploy, ROLLBACK to an older version, or the first deployment)
+#   plan      validates infra/main.bicep and shows what would change (az deployment group what-if). Changes nothing.
+#   deploy    waits for MANUAL APPROVAL (GitHub Environment "production" with a required reviewer), then runs
+#             infra/scripts/deploy.sh release: infrastructure + jobs -> database migrations (a failure stops here and the running
+#             apps stay untouched) -> apps -> check that every app is healthy -> smoke test through the public URL ->
+#             when anything fails, the previous version is deployed again (automatic rollback) and this run is marked failed.
+#   login     OpenID Connect to Azure: GitHub gives the job a short-lived token, Azure exchanges it for an access token of the
+#             managed identity id-exo-deploy, which can act only on one resource group (Contributor) and cannot assign roles.
+#             No password, key or certificate is stored in GitHub or in this repository.
+#
+# Until the Azure side exists (infra/scripts/bootstrap.sh, then the secret AZURE_CLIENT_ID is set) the workflow only says so and succeeds.
+name: cd
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag to deploy: sha-<12 characters of a commit> or 0.1.0. A manual run with an older tag is the rollback."
+        required: true
+        type: string
+      first_deployment:
+        description: "First deployment ever: also creates the database roles, runs the migrations and loads the seed."
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One deployment at a time; a second one waits (never cancel a deployment half way).
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+env:
+  IMAGE_REPOSITORY: ghcr.io/${{ github.repository_owner }}
+  EXO_RG: ${{ vars.EXO_RG }}
+  EXO_MODEL_SHA256: ${{ vars.EXO_MODEL_SHA256 }}
+  EXO_ALERT_EMAIL: ${{ vars.EXO_ALERT_EMAIL }}
+  EXO_PG_SSLMODE: ${{ vars.EXO_PG_SSLMODE }}
+  EXO_BUDGET: ${{ vars.EXO_BUDGET }}
+  EXO_INFERENCE_CPU: ${{ vars.EXO_INFERENCE_CPU }}
+
+jobs:
+  prepare:
+    # Only after a successful CI run of a push to main; a manual run is always allowed.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      commit: ${{ steps.tag.outputs.commit }}
+      configured: ${{ steps.configured.outputs.value }}
+    steps:
+      - name: Which image tag, which commit
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.image_tag }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            tag="$INPUT_TAG"; commit="$SHA"
+          else
+            tag="sha-${HEAD_SHA:0:12}"; commit="$HEAD_SHA"
+          fi
+          if ! [[ "$tag" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then echo "::error::'$tag' is not a valid image tag"; exit 1; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Deploying image tag \`$tag\` (infrastructure code from commit \`${commit:0:12}\`)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Is the Azure side configured?
+        id: configured
+        env:
+          CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          RG: ${{ vars.EXO_RG }}
+          MODEL_SHA: ${{ vars.EXO_MODEL_SHA256 }}
+        run: |
+          if [ -n "$CLIENT_ID" ] && [ -n "$RG" ] && [ -n "$MODEL_SHA" ]; then echo "value=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Azure is not configured yet (secret AZURE_CLIENT_ID / variable EXO_RG / variable EXO_MODEL_SHA256 missing): nothing to deploy. See docs/cloud/README.md, Deployment."
+          fi
+
+  plan:
+    needs: prepare
+    if: needs.prepare.outputs.configured == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write   # lets the job ask GitHub for the OIDC token that Azure exchanges for an access token
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ needs.prepare.outputs.commit }}" }
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: What would change (az deployment group what-if)
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        # run-logged.sh keeps the exit code of deploy.sh (a failed what-if blocks the deployment) and does not save the mask line
+        run: bash infra/scripts/run-logged.sh plan.txt bash infra/scripts/deploy.sh plan "$TAG"
+      - name: Show the plan in the run summary
+        run: |
+          { echo '### Plan (what-if)'; echo '```'; sed 's/\x1b\[[0-9;]*m//g' plan.txt | head -n 200; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: [prepare, plan]
+    runs-on: ubuntu-24.04
+    environment:
+      name: production   # required reviewers on this environment = the manual approval gate
+      url: ${{ steps.url.outputs.url }}
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ needs.prepare.outputs.commit }}" }
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Previous version (the target of an automatic rollback)
+        id: previous
+        run: echo "tag=$(bash infra/scripts/deploy.sh previous-tag)" >> "$GITHUB_OUTPUT"
+      - name: Deploy, verify, roll back on failure
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          FIRST: ${{ inputs.first_deployment }}
+        run: |
+          if [ "$FIRST" = "true" ]; then cmd=first; else cmd=release; fi
+          bash infra/scripts/run-logged.sh deploy.log bash infra/scripts/deploy.sh "$cmd" "$TAG"
+      - name: Public address
+        id: url
+        if: always()
+        run: |
+          fqdn=$(az containerapp show -g "$EXO_RG" -n web --query properties.configuration.ingress.fqdn -o tsv 2>/dev/null || true)
+          echo "url=${fqdn:+https://$fqdn}" >> "$GITHUB_OUTPUT"
+      - name: Summary
+        if: always()
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PREVIOUS: ${{ steps.previous.outputs.tag }}
+          URL: ${{ steps.url.outputs.url }}
+          STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "### Deployment: $STATUS"
+            echo "- image tag: \`$TAG\` (before: \`${PREVIOUS:-none}\`)"
+            echo "- public address: ${URL:-unknown}"
+            echo "- last lines of the log:"; echo '```'; tail -n 25 deploy.log 2>/dev/null || true; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: deploy-log, path: deploy.log, if-no-files-found: ignore }
