@@ -124,7 +124,13 @@ test('without a valid token only the public paths pass', async () => {
 
 test('internal endpoints of the services are not reachable, even with a token', async () => {
   const url = await gateway();
-  for (const path of ['/api/catalog/internal/x', '/api/catalog/INTERNAL', '/api/registry/internal/results']) {
+  for (const path of [
+    '/api/catalog/internal/x',
+    '/api/catalog/INTERNAL',
+    '/api/registry/internal/results',
+    '/api/assistant/metrics',
+    '/api/assistant/metrics?x=1',
+  ]) {
     const r = await fetch(`${url}${path}`, { headers: { authorization: `Bearer ${token()}` } });
     assert.equal(r.status, 404, path);
     assert.equal((await r.json()).error, 'NOT_FOUND');
@@ -180,4 +186,50 @@ test('behind a proxy the anonymous rate limit uses the client address from X-For
   assert.equal((await as('10.0.0.1')).status, 200);
   assert.equal((await as('10.0.0.1')).status, 429);
   assert.equal((await as('10.0.0.2')).status, 200);
+});
+
+test('an optional service that is down is reported but does not make the gateway unready', async () => {
+  const closed = await listen(createServer());
+  servers.pop()!.close();
+  const ok = await listen(createServer((_req, res) => res.end('{}')));
+  const { app } = createGateway({
+    routes: { catalog: ok, assistant: closed },
+    optionalRoutes: ['assistant'],
+    jwtSecret: SECRET,
+    ratePerMinute: 60,
+    burst: 5,
+  });
+  const url = await listen(createServer(app));
+  const ready = await fetch(`${url}/health/ready`);
+  assert.equal(ready.status, 200);
+  assert.deepEqual((await ready.json()).services, { catalog: 'ok', assistant: 'down' });
+  const strict = createGateway({
+    routes: { catalog: ok, assistant: closed },
+    jwtSecret: SECRET,
+    ratePerMinute: 60,
+    burst: 5,
+  });
+  assert.equal((await fetch(`${await listen(createServer(strict.app))}/health/ready`)).status, 503);
+});
+
+test('a route can have its own longer timeout', async () => {
+  const slow = await listen(createServer((_req, res) => setTimeout(() => res.end('{"ok":true}'), 400)));
+  const request = async (routeTimeoutsMs?: Record<string, number>) => {
+    const { app } = createGateway({
+      routes: { assistant: slow },
+      jwtSecret: SECRET,
+      ratePerMinute: 60,
+      burst: 5,
+      proxyTimeoutMs: 100,
+      routeTimeoutsMs,
+    });
+    const url = await listen(createServer(app));
+    try {
+      return (await fetch(`${url}/api/assistant/x`, { headers: { authorization: `Bearer ${token()}` } })).status;
+    } catch {
+      return 0; // the gateway gave up and closed the connection
+    }
+  };
+  assert.notEqual(await request(), 200); // the general timeout (100 ms) is shorter than the service's answer (400 ms)
+  assert.equal(await request({ assistant: 2000 }), 200);
 });

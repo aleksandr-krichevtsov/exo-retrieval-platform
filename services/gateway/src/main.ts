@@ -5,13 +5,19 @@ import { createGateway } from './app';
 
 /** Entry point: configuration from the environment (nothing hard-coded), then listen. The app itself is in app.ts. */
 const logger = new JsonLogger('gateway');
+// The AI assistant is optional: without ASSISTANT_URL there is no /api/assistant route and the platform runs as before. With it, the
+// route waits longer (the assistant waits for a language model) and an assistant that is down does not make the gateway unready.
+const assistantUrl = process.env.ASSISTANT_URL || undefined;
 const { app, limiter } = createGateway({
   routes: {
     identity: required('IDENTITY_URL'),
     catalog: required('CATALOG_URL'),
     retrieval: required('RETRIEVAL_URL'),
     registry: required('REGISTRY_URL'),
+    ...(assistantUrl ? { assistant: assistantUrl } : {}),
   },
+  routeTimeoutsMs: assistantUrl ? { assistant: Number(process.env.ASSISTANT_TIMEOUT_MS ?? 60_000) } : undefined,
+  optionalRoutes: assistantUrl ? ['assistant'] : undefined,
   jwtSecret: required('JWT_SECRET'),
   ratePerMinute: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 120),
   burst: Number(process.env.RATE_LIMIT_BURST ?? 30),

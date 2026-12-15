@@ -27,6 +27,10 @@ export interface GatewayConfig {
   /** Timeout of a proxied request and of a readiness check of a service. */
   proxyTimeoutMs?: number;
   readinessTimeoutMs?: number;
+  /** Longer timeouts for single routes (a service that waits for a language model, for example), by service name. */
+  routeTimeoutsMs?: Record<string, number>;
+  /** Services the platform works without: reported in /health/ready, but their absence does not make the gateway unready. */
+  optionalRoutes?: string[];
 }
 
 const logger = new JsonLogger('gateway');
@@ -43,7 +47,8 @@ export const PUBLIC = [
   /^\/api\/catalog\/model-versions\/[0-9a-f-]{36}$/i,
   /^\/api\/[a-z]+\/(docs|openapi\.json)/,
 ];
-const INTERNAL = /^\/api\/[a-z]+\/internal(\/|$)/i;
+// "metrics": a Python service (the assistant) serves /metrics on its HTTP port; the Node services use a separate port.
+const INTERNAL = /^\/api\/[a-z]+\/(internal|metrics)(\/|\?|$)/i;
 
 /** Names of the statuses the gateway itself answers with; the same names the services use (HttpStatus of NestJS). */
 const STATUS_NAME: Record<number, string> = {
@@ -118,7 +123,8 @@ export function createGateway(config: GatewayConfig): { app: Express; limiter: R
       }),
     );
     const services = Object.fromEntries(checks);
-    const ok = Object.values(services).every((s) => s === 'ok');
+    const optional = new Set(config.optionalRoutes ?? []);
+    const ok = Object.entries(services).every(([name, s]) => s === 'ok' || optional.has(name));
     res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'degraded', services });
   });
 
@@ -157,8 +163,8 @@ export function createGateway(config: GatewayConfig): { app: Express; limiter: R
       createProxyMiddleware({
         target,
         changeOrigin: true,
-        proxyTimeout: config.proxyTimeoutMs ?? 10_000,
-        timeout: config.proxyTimeoutMs ?? 10_000,
+        proxyTimeout: config.routeTimeoutsMs?.[name] ?? config.proxyTimeoutMs ?? 10_000,
+        timeout: config.routeTimeoutsMs?.[name] ?? config.proxyTimeoutMs ?? 10_000,
         on: {
           error: (err, _req, res) => {
             logger.write('error', `${name} unavailable`, { reason: err.message });
