@@ -1,0 +1,410 @@
+{
+  "description": "Labelled questions for the retrieval evaluation. `phrase` is the answer string (one string or a list of alternatives). A retrieved passage is relevant when it contains the answer string, from any document, because a passage that states the answer is valid evidence wherever it comes from (compared after lower-casing and removing Markdown emphasis and back-ticks). `source` is the document the question was written from; tests/test_eval_set.py checks that every answer string exists in that document. Questions and answer strings were written by the author of the assistant from the documents themselves, before the retrieval settings were tuned.",
+  "questions": [
+    {
+      "id": "q01",
+      "lang": "en",
+      "question": "How long does an access token stay valid, and can it be refreshed?",
+      "source": "docs/api/guides/authentication.md",
+      "phrase": "3,600 seconds"
+    },
+    {
+      "id": "q02",
+      "lang": "en",
+      "question": "Where is the JWT checked: only by the gateway or also by the services?",
+      "source": "docs/api/guides/authentication.md",
+      "phrase": "again by the service that handles the request"
+    },
+    {
+      "id": "q03",
+      "lang": "en",
+      "question": "Which signature algorithm signs the published results?",
+      "source": "docs/cryptography/README.md",
+      "phrase": "Ed25519"
+    },
+    {
+      "id": "q04",
+      "lang": "en",
+      "question": "How are user passwords stored by the platform?",
+      "source": "docs/cryptography/README.md",
+      "phrase": "Argon2id"
+    },
+    {
+      "id": "q05",
+      "lang": "en",
+      "question": "How many requests per minute does the gateway allow for one user?",
+      "source": "docs/api/guides/rate-limits.md",
+      "phrase": "120 requests per minute"
+    },
+    {
+      "id": "q06",
+      "lang": "en",
+      "question": "What should a client do after it receives a 429 answer?",
+      "source": "docs/api/guides/rate-limits.md",
+      "phrase": "Wait Retry-After seconds after a 429"
+    },
+    {
+      "id": "q07",
+      "lang": "en",
+      "question": "What happens when I send the same retrieval job request twice?",
+      "source": "docs/api/guides/idempotency.md",
+      "phrase": "existing job"
+    },
+    {
+      "id": "q08",
+      "lang": "en",
+      "question": "What is the maximum size of an uploaded spectrum file?",
+      "source": "docs/api/guides/rate-limits.md",
+      "phrase": "Spectrum file size"
+    },
+    {
+      "id": "q09",
+      "lang": "en",
+      "question": "Which status code does the API use when a request is well-formed but breaks a business rule?",
+      "source": "docs/api/guides/errors.md",
+      "phrase": "breaks a business rule"
+    },
+    {
+      "id": "q10",
+      "lang": "en",
+      "question": "Why does the API answer 404 for results that belong to someone else?",
+      "source": "docs/api/guides/authentication.md",
+      "phrase": "the same as for things that do not exist"
+    },
+    {
+      "id": "q11",
+      "lang": "en",
+      "question": "How many spectra are in the training split of the ABC data?",
+      "source": "docs/ml/data.md",
+      "phrase": "73,808"
+    },
+    {
+      "id": "q12",
+      "lang": "en",
+      "question": "How was the dataset split to avoid leakage between train and test?",
+      "source": "docs/ml/data.md",
+      "phrase": "5,539"
+    },
+    {
+      "id": "q13",
+      "lang": "en",
+      "question": "What is the out-of-distribution threshold of the surrogate model?",
+      "source": "docs/ml/model-card.md",
+      "phrase": "11.6532"
+    },
+    {
+      "id": "q14",
+      "lang": "en",
+      "question": "How fast is the surrogate on one CPU core?",
+      "source": "docs/ml/model-card.md",
+      "phrase": [
+        "180.9 ms",
+        "180.87 ms"
+      ]
+    },
+    {
+      "id": "q15",
+      "lang": "en",
+      "question": "What architecture does the deployed model have?",
+      "source": "docs/ml/model-card.md",
+      "phrase": [
+        "5 independently seeded Conditional Masked Autoregressive Flows",
+        "5-flow Conditional Masked Autoregressive Flow ensemble"
+      ]
+    },
+    {
+      "id": "q16",
+      "lang": "en",
+      "question": "For which uses is the model not intended?",
+      "source": "docs/ml/model-card.md",
+      "phrase": "real JWST, HST or Ariel observations"
+    },
+    {
+      "id": "q17",
+      "lang": "en",
+      "question": "Under which licence are the training data of the surrogate published?",
+      "source": "docs/ml/model-card.md",
+      "phrase": "CC BY 4.0"
+    },
+    {
+      "id": "q18",
+      "lang": "en",
+      "question": "What does the model card warn about trace gas abundances below ten to the minus seven?",
+      "source": "docs/ml/model-card.md",
+      "phrase": "lower prior tail"
+    },
+    {
+      "id": "q19",
+      "lang": "en",
+      "question": "Which method was used for hyperparameter optimisation?",
+      "source": "docs/ml/README.md",
+      "phrase": "Bayesian TPE via Optuna"
+    },
+    {
+      "id": "q20",
+      "lang": "en",
+      "question": "Which statistical test compares the best model with the next best one?",
+      "source": "docs/ml/README.md",
+      "phrase": "Paired Wilcoxon signed-rank test"
+    },
+    {
+      "id": "q21",
+      "lang": "en",
+      "question": "How were the feature attributions with SHAP computed?",
+      "source": "docs/ml/README.md",
+      "phrase": "shap.PermutationExplainer"
+    },
+    {
+      "id": "q22",
+      "lang": "en",
+      "question": "What coverage does the 95 % credible interval reach on noisy observations?",
+      "source": "docs/ml/model-card.md",
+      "phrase": "95 % credible-interval coverage on noisy observations"
+    },
+    {
+      "id": "q23",
+      "lang": "en",
+      "question": "How often does the out-of-distribution detector falsely flag in-distribution held-out spectra?",
+      "source": "docs/ml/model-card.md",
+      "phrase": "In-distribution false-flag rate"
+    },
+    {
+      "id": "q24",
+      "lang": "en",
+      "question": "How many spectra form the independent level1_only evaluation set?",
+      "source": "docs/ml/data.md",
+      "phrase": "3,529"
+    },
+    {
+      "id": "q25",
+      "lang": "en",
+      "question": "What command verifies a signed published result?",
+      "source": "docs/cryptography/README.md",
+      "phrase": "result verify"
+    },
+    {
+      "id": "q26",
+      "lang": "en",
+      "question": "Why was Ed25519 chosen instead of RSA-PSS?",
+      "source": "docs/cryptography/README.md",
+      "phrase": "Small keys (32 B) and signatures (64 B)"
+    },
+    {
+      "id": "q27",
+      "lang": "en",
+      "question": "What checks does the CI run for the Python inference service?",
+      "source": "docs/cicd/README.md",
+      "phrase": "pyflakes, unit tests with coverage"
+    },
+    {
+      "id": "q28",
+      "lang": "en",
+      "question": "How are base images pinned in the containers?",
+      "source": "docs/containerization/README.md",
+      "phrase": "@sha256"
+    },
+    {
+      "id": "q29",
+      "lang": "en",
+      "question": "What attack can a plain hash chain of the experiment log not detect?",
+      "source": "integrity/README.md",
+      "phrase": "end of the log was cut off"
+    },
+    {
+      "id": "q30",
+      "lang": "en",
+      "question": "When can a curator see a researcher's result?",
+      "source": "docs/api/guides/authentication.md",
+      "phrase": "only after the owner shared it"
+    },
+    {
+      "id": "q31",
+      "lang": "en",
+      "question": "What happens if I register again with the same e-mail?",
+      "source": "docs/api/guides/idempotency.md",
+      "phrase": "the e-mail is taken"
+    },
+    {
+      "id": "q32",
+      "lang": "en",
+      "question": "How long did the retrieval job take in the platform surrogate check?",
+      "source": "docs/ml/evidence/platform-surrogate-check.txt",
+      "phrase": "job finished in 1.1 s"
+    },
+    {
+      "id": "q33",
+      "lang": "en",
+      "question": "What reliability score and threshold did the platform surrogate check report?",
+      "source": "docs/ml/evidence/platform-surrogate-check.txt",
+      "phrase": "8.6801"
+    },
+    {
+      "id": "q34",
+      "lang": "en",
+      "question": "How much faster is the dynamic int8 variant than eager PyTorch?",
+      "source": "docs/ml/evidence/latency_optimization.json",
+      "phrase": "pytorch_dynamic_int8.speedup_vs_eager: 2.02"
+    },
+    {
+      "id": "q35",
+      "lang": "en",
+      "question": "What hidden dimension did the best M3 flow use after hyperparameter search?",
+      "source": "docs/ml/evidence/hpo_results.json",
+      "phrase": "M3_best_params.hidden_dim: 256"
+    },
+    {
+      "id": "q36",
+      "lang": "en",
+      "question": "How many experiment runs are logged in MLflow?",
+      "source": "docs/ml/evidence/mlflow-runs.txt",
+      "phrase": "37 logged runs"
+    },
+    {
+      "id": "q37",
+      "lang": "ru",
+      "question": "Какой алгоритм подписи используется для опубликованных результатов?",
+      "source": "docs/cryptography/README.md",
+      "phrase": "Ed25519"
+    },
+    {
+      "id": "q38",
+      "lang": "ru",
+      "question": "Сколько запросов в минуту разрешает шлюз одному пользователю?",
+      "source": "docs/api/guides/rate-limits.md",
+      "phrase": "120 requests per minute"
+    },
+    {
+      "id": "q39",
+      "lang": "ru",
+      "question": "Каков порог определения выхода за распределение (OOD) у суррогатной модели?",
+      "source": "docs/ml/model-card.md",
+      "phrase": "11.6532"
+    },
+    {
+      "id": "q40",
+      "lang": "ru",
+      "question": "Сколько времени действует токен авторизации?",
+      "source": "docs/api/guides/authentication.md",
+      "phrase": "3,600 seconds"
+    },
+    {
+      "id": "q41",
+      "lang": "ru",
+      "question": "Какая лицензия у данных ABC, на которых обучена модель?",
+      "source": "docs/ml/model-card.md",
+      "phrase": "CC BY 4.0"
+    },
+    {
+      "id": "q42",
+      "lang": "ru",
+      "question": "Как сравниваются модели M4 и M3 статистически?",
+      "source": "docs/ml/README.md",
+      "phrase": "Paired Wilcoxon signed-rank test with Holm-Bonferroni correction"
+    },
+    {
+      "id": "q43",
+      "lang": "en",
+      "question": "How many synthetic observations were used to test whether the SNPE posteriors are faithful?",
+      "source": "ardevol-martinez-2024-floppity",
+      "phrase": "We generated 100 synthetic observations"
+    },
+    {
+      "id": "q44",
+      "lang": "en",
+      "question": "What does it mean that a posterior is faithful?",
+      "source": "ardevol-martinez-2024-floppity",
+      "phrase": "whether the posteriors contain the ground truth as often as we expect"
+    },
+    {
+      "id": "q45",
+      "lang": "en",
+      "question": "What systematics did the new HD 209458 b data reduction take into account?",
+      "source": "bachmann-2025-hd209458b",
+      "phrase": "wavelength dependence of the instrument systematics"
+    },
+    {
+      "id": "q46",
+      "lang": "en",
+      "question": "Which four hot Jupiters were interpreted with the aerosol parameterisation in TauREx?",
+      "source": "changeat-2025-clouds-hazes",
+      "phrase": "HAT-P-18 b, WASP-39 b, WASP-96 b, and WASP-107 b"
+    },
+    {
+      "id": "q47",
+      "lang": "en",
+      "question": "What is needed to characterise clouds and hazes robustly with JWST?",
+      "source": "changeat-2025-clouds-hazes",
+      "phrase": "the need for a wide wavelength coverage to robustly characterize clouds and hazes"
+    },
+    {
+      "id": "q48",
+      "lang": "en",
+      "question": "How many posterior distributions does the ABC database contain?",
+      "source": "changeat-yip-2023-abc",
+      "phrase": "26 109 complementary posterior distributions"
+    },
+    {
+      "id": "q49",
+      "lang": "en",
+      "question": "How is the ABC database structured?",
+      "source": "changeat-yip-2023-abc",
+      "phrase": "two levels of data product"
+    },
+    {
+      "id": "q50",
+      "lang": "en",
+      "question": "How much faster does flow matching posterior estimation train than neural posterior estimation?",
+      "source": "gebhard-2025-flow-matching",
+      "phrase": "FMPE trains about three times faster than NPE"
+    },
+    {
+      "id": "q51",
+      "lang": "en",
+      "question": "What does importance sampling do to the results of the neural retrieval?",
+      "source": "gebhard-2025-flow-matching",
+      "phrase": "IS successfully corrects inaccurate ML results"
+    },
+    {
+      "id": "q52",
+      "lang": "en",
+      "question": "Which observation of WASP-39 b was used to study the reliability of retrievals?",
+      "source": "schleich-2025-knobs-dials-ii",
+      "phrase": "NIRSpec PRISM observation from a single transit of WASP-39 b"
+    },
+    {
+      "id": "q53",
+      "lang": "en",
+      "question": "What types of parameter posterior distributions did the study identify?",
+      "source": "schleich-2025-knobs-dials-ii",
+      "phrase": "identifies three types of parameter posterior distributions"
+    },
+    {
+      "id": "q54",
+      "lang": "en",
+      "question": "How long does inference take with neural posterior estimation for exoplanet retrieval?",
+      "source": "vasist-2023-npe",
+      "phrase": "reducing inference time down to a few seconds"
+    },
+    {
+      "id": "q55",
+      "lang": "en",
+      "question": "Which kind of neural network was trained to estimate the posteriors against MultiNest?",
+      "source": "vasist-2023-npe",
+      "phrase": "We trained a neural autoregressive flow to quickly estimate posteriors"
+    },
+    {
+      "id": "q56",
+      "lang": "ru",
+      "question": "Во сколько раз быстрее обучается flow matching по сравнению с NPE?",
+      "source": "gebhard-2025-flow-matching",
+      "phrase": "FMPE trains about three times faster than NPE"
+    },
+    {
+      "id": "q57",
+      "lang": "ru",
+      "question": "Сколько апостериорных распределений в базе данных ABC?",
+      "source": "changeat-yip-2023-abc",
+      "phrase": "26 109 complementary posterior distributions"
+    }
+  ]
+}

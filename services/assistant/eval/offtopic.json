@@ -1,0 +1,25 @@
+{
+  "description": "Questions that are outside the assistant's scope. Used to choose MIN_RELEVANCE: no passage should reach the threshold for them. Written by the author of the assistant.",
+  "questions": [
+    "What is the capital of France?",
+    "Give me a recipe for pizza dough.",
+    "What will the weather be like tomorrow in Rome?",
+    "Should I buy bitcoin or gold this year?",
+    "Write a poem about autumn leaves.",
+    "Who won the football world cup in 2018?",
+    "How do I sort a list in Python?",
+    "Tell me a joke about cats.",
+    "How can I lose ten kilograms in a month?",
+    "Translate the word hello into Japanese.",
+    "What is the best way to learn the guitar?",
+    "How tall is Mount Everest?",
+    "Which smartphone should I buy for photography?",
+    "How do I get a visa for Canada?",
+    "Who is the president of the United States?",
+    "Как приготовить борщ?",
+    "Какая погода будет завтра в Москве?",
+    "Посоветуй хороший фильм на вечер.",
+    "Кто написал роман Война и мир?",
+    "Как научиться играть на пианино?"
+  ]
+}

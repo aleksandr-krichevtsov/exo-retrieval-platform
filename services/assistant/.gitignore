@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/
+papers/cache/
+.coverage
+.cache/

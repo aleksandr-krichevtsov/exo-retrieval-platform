@@ -1,0 +1,20 @@
+# Allow-list: only what the image needs (requirements.txt, the application modules named in the Dockerfile and the knowledge snapshot).
+# Tests, scripts, evaluation sets, dev requirements, coverage data, caches and this file are never sent to the build.
+*
+!requirements.txt
+!config.py
+!preprocess.py
+!prompts.py
+!llm.py
+!retrieval.py
+!tools.py
+!sessions.py
+!limits.py
+!metrics.py
+!orchestrator.py
+!api.py
+!observability.py
+!secret_env.py
+!main.py
+!corpus/
+!corpus/*.jsonl

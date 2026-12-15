@@ -1,0 +1,13 @@
+# Coverage of the assistant service: python -m coverage run -m unittest discover -s tests -t . && python -m coverage report
+[run]
+branch = False
+source = .
+relative_files = True
+omit =
+    tests/*
+    scripts/*
+    papers/*
+[report]
+fail_under = 80
+show_missing = True
+skip_covered = False

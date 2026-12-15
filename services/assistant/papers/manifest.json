@@ -1,0 +1,118 @@
+{
+  "_comment": "Open-access papers for the knowledge base of the assistant. Every entry carries a licence (Creative Commons Attribution, CC BY; the version number is not recorded or checked here) that was read on the publisher page (licence_evidence) and is checked again in the downloaded PDF by scripts/ingest_papers.py (the licence phrase must be on its first pages). Pages stated by the publisher; the script counts the real pages. Nothing is added without this check. Checked on 2026-12-14 with WebFetch/WebSearch (some pages came from stored copies of 2026-11); the PDF URLs of A&A follow the publisher's pattern and the script reports a URL that does not answer.",
+  "papers": [
+    {
+      "id": "vasist-2023-npe",
+      "title": "Neural posterior estimation for exoplanetary atmospheric retrieval",
+      "authors": "M. Vasist, F. Rozet, O. Absil, P. Mollière, E. Nasedkin, G. Louppe",
+      "year": 2023,
+      "venue": "Astronomy & Astrophysics 672, A147",
+      "doi": "10.1051/0004-6361/202245263",
+      "pages_stated": 10,
+      "pdf_urls": [
+        "https://www.aanda.org/articles/aa/pdf/2023/04/aa45263-22.pdf",
+        "https://orbi.uliege.be/bitstream/2268/302949/1/aa45263-22.pdf"
+      ],
+      "licence": "CC BY",
+      "licence_phrase": "Creative Commons Attribution License",
+      "licence_evidence": "https://www.aanda.org/articles/aa/full_html/2023/04/aa45263-22/aa45263-22.html (article page: Open Access article, published by EDP Sciences, under the terms of the Creative Commons Attribution License)",
+      "topic": "neural posterior estimation (normalizing flow) against MultiNest nested sampling"
+    },
+    {
+      "id": "gebhard-2025-flow-matching",
+      "title": "Flow matching for atmospheric retrieval of exoplanets: Where reliability meets adaptive noise levels",
+      "authors": "T. D. Gebhard, J. Wildberger, M. Dax, A. Kofler, D. Angerhausen, S. P. Quanz, B. Schölkopf",
+      "year": 2025,
+      "venue": "Astronomy & Astrophysics 693, A42",
+      "doi": "10.1051/0004-6361/202451861",
+      "pages_stated": 16,
+      "pdf_urls": [
+        "https://www.aanda.org/articles/aa/pdf/2025/01/aa51861-24.pdf"
+      ],
+      "licence": "CC BY",
+      "licence_phrase": "Creative Commons Attribution License",
+      "licence_evidence": "https://www.aanda.org/articles/aa/abs/2025/01/aa51861-24/aa51861-24.html (Open Access article, published by EDP Sciences, under the terms of the Creative Commons Attribution License)",
+      "topic": "flow-matching posterior estimation, importance sampling as a check, noise-level conditioning"
+    },
+    {
+      "id": "ardevol-martinez-2024-floppity",
+      "title": "FlopPITy: Enabling self-consistent exoplanet atmospheric retrievals with machine learning",
+      "authors": "F. Ardévol Martínez, M. Min, D. Huppenkothen, I. Kamp, P. I. Palmer",
+      "year": 2024,
+      "venue": "Astronomy & Astrophysics 681, L14",
+      "doi": "10.1051/0004-6361/202348367",
+      "pages_stated": 7,
+      "pdf_urls": [
+        "https://www.aanda.org/articles/aa/pdf/2024/01/aa48367-23.pdf"
+      ],
+      "licence": "CC BY",
+      "licence_phrase": "Creative Commons Attribution License",
+      "licence_evidence": "https://www.aanda.org/articles/aa/abs/2024/01/aa48367-23/aa48367-23.html (Open Access article, published by EDP Sciences, under the terms of the Creative Commons Attribution License)",
+      "topic": "sequential neural posterior estimation with self-consistent forward models"
+    },
+    {
+      "id": "changeat-2025-clouds-hazes",
+      "title": "Cloud and haze parameterization in atmospheric retrievals: Insights from Titan's Cassini data and JWST observations of hot Jupiters",
+      "authors": "Q. Changeat, D. Bardet, K. Chubb, A. Dyrek, B. Edwards, K. Ohno, O. Venot",
+      "year": 2025,
+      "venue": "Astronomy & Astrophysics 699, A219",
+      "doi": "10.1051/0004-6361/202453186",
+      "pages_stated": 27,
+      "pdf_urls": [
+        "https://www.aanda.org/articles/aa/pdf/2025/07/aa53186-24.pdf"
+      ],
+      "licence": "CC BY",
+      "licence_phrase": "Creative Commons Attribution License",
+      "licence_evidence": "https://www.aanda.org/articles/aa/abs/2025/07/aa53186-24/aa53186-24.html (open access, published by EDP Sciences, under the Creative Commons Attribution License)",
+      "topic": "cloud and haze parameterisations in retrievals (model assumptions that bias posteriors)"
+    },
+    {
+      "id": "schleich-2025-knobs-dials-ii",
+      "title": "Knobs and dials of retrieving JWST transmission spectra - II. Impacts of pipeline-level differences on retrieval posteriors",
+      "authors": "S. Schleich, S. Boro Saikia, Q. Changeat, M. Güdel, A. Voigt, I. Waldmann",
+      "year": 2025,
+      "venue": "Astronomy & Astrophysics 704, A223",
+      "doi": "10.1051/0004-6361/202556553",
+      "pages_stated": 19,
+      "pdf_urls": [
+        "https://www.aanda.org/articles/aa/pdf/2025/12/aa56553-25.pdf"
+      ],
+      "licence": "CC BY",
+      "licence_phrase": "Creative Commons Attribution License",
+      "licence_evidence": "https://www.aanda.org/10.1051/0004-6361/202556553 (Open Access article, published by EDP Sciences, under the terms of the Creative Commons Attribution License)",
+      "topic": "how differences in input spectra change retrieval posteriors (WASP-39 b)"
+    },
+    {
+      "id": "changeat-yip-2023-abc",
+      "title": "ESA-Ariel Data Challenge NeurIPS 2022: introduction to exo-atmospheric studies and presentation of the Atmospheric Big Challenge (ABC) Database",
+      "authors": "Q. Changeat, K. H. Yip",
+      "year": 2023,
+      "venue": "RAS Techniques and Instruments 2, 45-61",
+      "doi": "10.1093/rasti/rzad001",
+      "pages_stated": 17,
+      "pdf_urls": [
+        "https://discovery.ucl.ac.uk/id/eprint/10169037/1/rzad001.pdf"
+      ],
+      "licence": "CC BY",
+      "licence_phrase": "Creative Commons Attribution License",
+      "licence_evidence": "https://discovery.ucl.ac.uk/id/eprint/10169037/1/rzad001.pdf (first page: This is an Open Access article distributed under the terms of the Creative Commons Attribution License)",
+      "topic": "the ABC database: 105,877 spectra and 26,109 nested-sampling posteriors used to train and evaluate the surrogate"
+    },
+    {
+      "id": "bachmann-2025-hd209458b",
+      "title": "Osiris revisited: Confirming a solar metallicity and low C/O in HD 209458 b",
+      "authors": "N. Bachmann et al. (first author as shown on the publisher page)",
+      "year": 2025,
+      "venue": "Astronomy & Astrophysics 700, A105",
+      "doi": "10.1051/0004-6361/202555577",
+      "pages_stated": 22,
+      "pdf_urls": [
+        "https://www.aanda.org/articles/aa/pdf/2025/08/aa55577-25.pdf"
+      ],
+      "licence": "CC BY",
+      "licence_phrase": "Creative Commons Attribution License",
+      "licence_evidence": "https://www.aanda.org/articles/aa/abs/2025/08/aa55577-25/aa55577-25.html (Open Access article, published by EDP Sciences, under the terms of the Creative Commons Attribution License)",
+      "topic": "a classical nested-sampling retrieval (petitRADTRANS with PyMultiNest) of an HST transmission spectrum"
+    }
+  ]
+}
