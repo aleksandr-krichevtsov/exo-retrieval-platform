@@ -3,6 +3,7 @@
 #   node        lint (ESLint), format check (Prettier), build, the JSON export checked against its published schema, unit
 #               tests with the coverage gate (lines >= 70 %), npm audit of services and db
 #   python      lint (pyflakes), unit tests with the coverage gate (>= 80 %), pip-audit of the inference service
+#   assistant   the same for the AI assistant service, plus snapshot / prompt-documentation checks, retrieval quality gates, example dialogs
 #   web         web interface: ESLint, format check (Prettier), type check + production build, unit and component tests
 #   ml          lint (pyflakes), unit & integration tests of exo_ml (>= 80 % coverage), tests of the K1/K4 benchmark exporter,
 #               model-bundle/service sync check
@@ -106,6 +107,36 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: coverage-python, path: services/inference/coverage.xml, if-no-files-found: ignore }
+
+  assistant:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: services/assistant } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: "services/assistant/requirements*.txt" }
+      - run: pip install -r requirements.txt -r requirements-dev.txt pyflakes
+      - run: python -m pyflakes *.py scripts tests
+      - name: Unit and API tests with a scripted Gemini (no key, no network), coverage gate (>= 80 %, .coveragerc)
+        run: |
+          python -m coverage run -m unittest discover -s tests -t .
+          python -m coverage report
+          python -m coverage xml -o coverage.xml
+      - name: Knowledge snapshot, prompt documentation, papers manifest are current; retrieval quality gates
+        run: |
+          python scripts/build_corpus.py --check
+          python scripts/write_prompt_docs.py --check
+          python scripts/ingest_papers.py --check
+          python scripts/eval_retrieval.py --check
+      - name: Example dialogs and load test with the scripted model (pipeline only)
+        run: |
+          python scripts/dialogs.py --out-dir "$RUNNER_TEMP/evidence"
+          python scripts/loadtest.py --out-dir "$RUNNER_TEMP/evidence"
+      - name: Dependency audit
+        run: python -m pip_audit -r requirements.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: coverage-assistant, path: services/assistant/coverage.xml, if-no-files-found: ignore }
 
   ml:
     runs-on: ubuntu-24.04
@@ -301,7 +332,7 @@ jobs:
 
   images:
     runs-on: ubuntu-24.04
-    needs: [node, web, python, ml, integration, sonarcloud, containers, db-cloud, infra]   # sonarcloud passes when its quality gate passes (or is not configured)
+    needs: [node, web, python, assistant, ml, integration, sonarcloud, containers, db-cloud, infra]   # sonarcloud passes when its quality gate passes (or is not configured)
     permissions:
       contents: read
       packages: write

@@ -9,7 +9,7 @@
 #   bash scripts/check-all.sh
 #
 # Needs: Node.js 22 with `npm ci` done in services/, db/ and docs/api/tools/; Python 3.12 with
-# services/inference/requirements*.txt installed (PYTHON, default python3); PostgreSQL with the roles and migrations
+# services/inference/requirements*.txt and services/assistant/requirements*.txt installed (PYTHON, default python3); PostgreSQL with the roles and migrations
 # (db/bootstrap, `npm run migrate` in db/), RabbitMQ and optionally Redis; the services of the stack NOT running.
 # Environment as in .env: PGHOST, PGPORT, EXO_ADMIN_PASSWORD, IDENTITY_APP_PASSWORD, CATALOG_APP_PASSWORD,
 # RETRIEVAL_APP_PASSWORD, REGISTRY_APP_PASSWORD, READONLY_PASSWORD, JWT_SECRET, INTERNAL_TOKEN, AMQP_URL [, REDIS_URL].
@@ -37,9 +37,13 @@ step lint-node          bash -c 'cd services && npm run -s lint'
 step unit-node          bash -c 'cd services && node scripts/coverage.mjs --min-lines 70'
 step lint-python        bash -c "cd services/inference && $PYTHON -m pyflakes *.py"
 step unit-python        bash -c "cd services/inference && $PYTHON -m coverage run -m unittest && $PYTHON -m coverage report"
+step lint-assistant     bash -c "cd services/assistant && $PYTHON -m pyflakes *.py scripts tests"
+step unit-assistant     bash -c "cd services/assistant && $PYTHON -m coverage run -m unittest discover -s tests -t . && $PYTHON -m coverage report"
+step docs-assistant     bash -c "cd services/assistant && $PYTHON scripts/build_corpus.py --check && $PYTHON scripts/write_prompt_docs.py --check && $PYTHON scripts/ingest_papers.py --check && $PYTHON scripts/eval_retrieval.py --check"
 step audit-services     bash -c 'cd services && npm audit'
 step audit-db           bash -c 'cd db && npm audit --omit=dev'
 step audit-python       bash -c "cd services/inference && $PYTHON -m pip_audit -r requirements.txt"
+step audit-assistant    bash -c "cd services/assistant && $PYTHON -m pip_audit -r requirements.txt"
 step db-migrate         bash -c 'cd db && npm run -s migrate'
 fresh_data
 step db-verify          bash db/scripts/verify.sh
