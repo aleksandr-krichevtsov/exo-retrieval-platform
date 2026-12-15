@@ -1,4 +1,13 @@
-import { ChartColumn, Database, FilePlus2, Layers, List, Settings, type LucideIcon } from 'lucide-react';
+import {
+  ChartColumn,
+  Database,
+  FilePlus2,
+  Layers,
+  List,
+  MessagesSquare,
+  Settings,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Role } from '@/api/types';
 
 export interface NavItem {
@@ -17,6 +26,7 @@ export const NAV: NavItem[] = [
   { to: '/batches', label: 'Batches', icon: Layers, roles: ['researcher'] },
   { to: '/registry', label: 'Registry', icon: Database, roles: ['curator', 'admin'] },
   { to: '/reports', label: 'Reports', icon: ChartColumn, roles: ['researcher', 'curator', 'admin'] },
+  { to: '/assistant', label: 'Assistant', icon: MessagesSquare, roles: ['researcher', 'curator', 'admin'] },
   { to: '/admin/models', label: 'Models and data', icon: Settings, roles: ['admin'], admin: true },
 ];
 

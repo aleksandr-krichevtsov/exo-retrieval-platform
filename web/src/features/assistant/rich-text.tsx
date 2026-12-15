@@ -1,0 +1,81 @@
+import type { ReactNode } from 'react';
+import type { AssistantSource, AssistantTool } from '@/api/assistant';
+import { toBlocks } from './blocks';
+
+/**
+ * Renders the answer of the assistant: paragraphs, bullet and numbered lists, **bold**, `code` and the citation marks [S1] / [T1].
+ * Everything is built from React elements, so the text of a model (or of a hostile document it quoted) is never interpreted as HTML:
+ * there is no dangerouslySetInnerHTML and no link syntax, so no link can be injected either.
+ */
+const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[ST]\d{1,2}\])/g;
+
+function Inline({ text, cite }: { text: string; cite: (label: string) => ReactNode }) {
+  return (
+    <>
+      {text.split(INLINE).map((part, i) => {
+        if (/^\*\*.+\*\*$/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
+        if (/^`.+`$/.test(part))
+          return (
+            <code key={i} className="rounded bg-surface2 px-1 font-mono text-[0.85em]">
+              {part.slice(1, -1)}
+            </code>
+          );
+        if (/^\[[ST]\d{1,2}\]$/.test(part)) return <span key={i}>{cite(part.slice(1, -1))}</span>;
+        return part;
+      })}
+    </>
+  );
+}
+
+export function RichText({
+  text,
+  sources,
+  tools,
+}: {
+  text: string;
+  sources: AssistantSource[];
+  tools: AssistantTool[];
+}) {
+  const cite = (label: string): ReactNode => {
+    const source = label.startsWith('S') ? sources.find((s) => s.label === label) : undefined;
+    const known = source ?? (label.startsWith('T') && tools[Number(label.slice(1)) - 1]);
+    return (
+      <sup
+        className={`mx-0.5 rounded px-1 text-[0.7rem] font-semibold ${known ? 'bg-info-bg text-info' : 'bg-surface2 text-muted'}`}
+        title={
+          source
+            ? `${source.title}, ${source.section}`
+            : label.startsWith('T')
+              ? 'Result of a platform tool'
+              : undefined
+        }
+      >
+        {label}
+      </sup>
+    );
+  };
+  return (
+    <div className="flex flex-col gap-2 [overflow-wrap:anywhere]">
+      {toBlocks(text).map((b, i) =>
+        b.kind === 'p' ? (
+          <p key={i}>
+            <Inline text={b.lines.join(' ')} cite={cite} />
+          </p>
+        ) : (
+          (() => {
+            const List = b.kind;
+            return (
+              <List key={i} className={`ml-5 flex flex-col gap-1 ${b.kind === 'ul' ? 'list-disc' : 'list-decimal'}`}>
+                {b.lines.map((l, j) => (
+                  <li key={j}>
+                    <Inline text={l} cite={cite} />
+                  </li>
+                ))}
+              </List>
+            );
+          })()
+        ),
+      )}
+    </div>
+  );
+}

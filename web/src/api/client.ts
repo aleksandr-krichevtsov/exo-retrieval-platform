@@ -26,6 +26,11 @@ export function configureClient(tokenSource: TokenSource, unauthorized: Unauthor
   onUnauthorized = unauthorized;
 }
 
+/** The current token, for calls that cannot use `request` (a streamed answer). */
+export const currentToken = (): string | null => getToken();
+/** What to do when the server rejected the token. */
+export const handleUnauthorized = (): void => onUnauthorized();
+
 const MESSAGES: Record<number, string> = {
   0: 'The server cannot be reached. Check your connection and try again.',
   403: 'You do not have permission for this action.',
@@ -35,7 +40,7 @@ const MESSAGES: Record<number, string> = {
   503: 'A service is temporarily unavailable. Try again in a minute.',
 };
 
-function messageOf(status: number, body: unknown): string {
+export function messageOf(status: number, body: unknown): string {
   // A plain 500 carries no useful text for the user ("Internal server error"); other statuses carry specific messages.
   if (status === 500) return MESSAGES[500];
   const m = (body as { message?: string | string[] } | null)?.message;
