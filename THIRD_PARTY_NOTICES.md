@@ -30,11 +30,32 @@ Third-party code that is **stored in this repository** (not only installed as a 
 
 Dependencies installed by npm keep their own licences (each package's `package.json`; the versions are fixed in each
 `package-lock.json`); the Python dependencies of the inference service are pinned in
-`services/inference/requirements.txt` and those of the ML pipeline bounded in `ml/requirements.txt`, each under its own
-licence. Those bundled into the built web
+`services/inference/requirements.txt`, those of the AI assistant in `services/assistant/requirements.txt` and those of the ML
+pipeline bounded in `ml/requirements.txt`, each under its own licence. Those bundled into the built web
 interface include React, Radix UI, TanStack Query, Zustand, React Router, react-hook-form, zod and Tailwind CSS (MIT),
 class-variance-authority (Apache License 2.0), Lucide icons (ISC) and the fonts Space Grotesk, IBM Plex Sans and IBM
 Plex Mono (SIL Open Font License 1.1, through the @fontsource packages).
+
+## Papers in the assistant's knowledge base
+
+`services/assistant/corpus/papers.jsonl` (created by `services/assistant/scripts/ingest_papers.py` on 15 December 2026) contains the text of the following open-access articles, each published under the **Creative
+Commons Attribution (CC BY)** licence. The version number of the licence is not recorded by the script; the licence text
+printed in each article applies. The script searches the first pages of every downloaded PDF for the phrase "Creative
+Commons Attribution License" and leaves the paper out if it is missing (all seven passed, 118 pages total; evidence in
+`docs/ai-assistant/evidence/papers-ingest.md`); the page where the licence was
+read is recorded in `services/assistant/papers/manifest.json`. Changes: the text was extracted from the PDF
+and split into passages for retrieval; the assistant quotes passages with their title and source. The authors, titles and
+journals are those of the publishers' pages.
+
+| Article | Licence |
+|---|---|
+| M. Vasist, F. Rozet, O. Absil, P. Mollière, E. Nasedkin, G. Louppe (2023), Astronomy & Astrophysics 672, A147, doi:10.1051/0004-6361/202245263 | CC BY |
+| T. D. Gebhard, J. Wildberger, M. Dax, A. Kofler, D. Angerhausen, S. P. Quanz, B. Schölkopf (2025), Astronomy & Astrophysics 693, A42, doi:10.1051/0004-6361/202451861 | CC BY |
+| F. Ardévol Martínez, M. Min, D. Huppenkothen, I. Kamp, P. I. Palmer (2024), Astronomy & Astrophysics 681, L14, doi:10.1051/0004-6361/202348367 | CC BY |
+| Q. Changeat, D. Bardet, K. Chubb, A. Dyrek, B. Edwards, K. Ohno, O. Venot (2025), Astronomy & Astrophysics 699, A219, doi:10.1051/0004-6361/202453186 | CC BY |
+| S. Schleich, S. Boro Saikia, Q. Changeat, M. Güdel, A. Voigt, I. Waldmann (2025), Astronomy & Astrophysics 704, A223, doi:10.1051/0004-6361/202556553 | CC BY |
+| Q. Changeat, K. H. Yip (2023), RAS Techniques and Instruments 2, 45-61, doi:10.1093/rasti/rzad001 | CC BY |
+| N. Bachmann et al. (first author as shown on the publisher page) (2025), Astronomy & Astrophysics 700, A105, doi:10.1051/0004-6361/202555577 | CC BY |
 
 ## Container images of third-party servers
 

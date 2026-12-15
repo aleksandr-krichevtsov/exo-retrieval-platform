@@ -1,0 +1,26 @@
+digraph pipeline {
+  rankdir=TB; fontname="Helvetica"; fontsize=11; nodesep=0.25; ranksep=0.32;
+  node [shape=box, style="rounded,filled", fillcolor="#f4f6f8", color="#51606e", fontname="Helvetica", fontsize=10];
+  edge [color="#51606e", fontname="Helvetica", fontsize=9];
+
+  q [label="question", shape=ellipse, fillcolor="#ffffff"];
+  lim [label="1. limits: per-user rate, daily token budget, concurrency gate"];
+  val [label="2. validation, normalisation (length, control characters, Unicode)"];
+  tox [label="3. toxicity check"];
+  inj [label="4. prompt-injection scan: score >= 3 blocked, 1-2 neutralised"];
+  cmd [label="5. shortcuts ('remember ...', greeting) and typo correction (English)"];
+  cache [label="6. answer cache: documentation questions only (no history, no tools,\n    no personal notes), keyed by question, style and knowledge version"];
+  plan [label="7. tool planning: fast model returns JSON -> schema validation;\n    rules (identifiers in the text) when the planner fails"];
+  run [label="8. tools run in parallel with the user's token;\n    results shortened, personal fields removed, scanned"];
+  ret [label="9. retrieval: BM25 + dense, fused (RRF); passages below the\n    relevance threshold are dropped"];
+  ref [label="no evidence / out of scope:\nfixed refusal, no model call", fillcolor="#f8dcdc"];
+  pr [label="10. prompt: system prompt + template by intent;\n     passages and tool results in <untrusted> blocks"];
+  mod [label="11. model tier (main / strong) -> fallback chain\n     (or labelled passages only when no model answers)"];
+  chk [label="12. checks: canary leak, citations exist, numbers grounded,\n     JSON valid; answer stored; metrics and logs"];
+  a [label="answer with sources and tools", shape=ellipse, fillcolor="#e3f1e3"];
+  blocked [label="refusal (blocked / limited)", fillcolor="#f8dcdc"];
+
+  q -> lim -> val -> tox -> inj -> cmd -> cache -> plan -> run -> ret -> pr -> mod -> chk -> a;
+  lim -> blocked [style=dashed]; tox -> blocked [style=dashed]; inj -> blocked [style=dashed];
+  ret -> ref [style=dashed, label="nothing relevant"];
+}

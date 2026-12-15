@@ -150,7 +150,7 @@ every password).
 
 ## Alerts
 
-`deploy/prometheus/rules.yml` (six rules) → `deploy/alertmanager/alertmanager.yml` → e-mail through Mailpit.
+`deploy/prometheus/rules.yml` (six rules of the platform; six more for the AI assistant, see [docs/ai-assistant](../ai-assistant/README.md)) → `deploy/alertmanager/alertmanager.yml` → e-mail through Mailpit.
 
 | Rule | Severity | Meaning |
 |---|---|---|

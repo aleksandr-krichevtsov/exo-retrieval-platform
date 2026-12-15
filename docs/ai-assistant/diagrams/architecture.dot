@@ -1,0 +1,37 @@
+digraph architecture {
+  rankdir=TB; fontname="Helvetica"; fontsize=11; nodesep=0.3; ranksep=0.45; compound=true;
+  node [shape=box, style="rounded,filled", fillcolor="#f4f6f8", color="#51606e", fontname="Helvetica", fontsize=10];
+  edge [color="#51606e", fontname="Helvetica", fontsize=9];
+
+  subgraph cluster_ui {
+    label="Layer 1 - UI (web, React)"; style="rounded"; color="#8795a1";
+    page [label="/assistant page\nchat, stream, sources,\nsettings, upload (staff)"];
+  }
+  nginx [label="nginx (web container)\n/api/assistant/ : no buffering,\n75 s read timeout"];
+  gw [label="API gateway\n/api/assistant/* -> assistant\n(route is optional, 60 s timeout,\n/metrics is not reachable)"];
+
+  subgraph cluster_svc {
+    label="Layer 2 - backend: services/assistant (FastAPI, Python)"; style="rounded"; color="#8795a1";
+    api [label="api.py\nJWT check, validation,\nerror body, SSE, OpenAPI"];
+    orch [label="orchestrator.py\nlimits, injection scan, intent,\nplanner, retrieval, prompt,\nchecks of the answer"];
+    tools [label="tools.py\n5 read-only tools + calculator,\nschema validation"];
+    kb [label="retrieval.py\nBM25 + dense (RRF),\nrelevance threshold"];
+    router [label="llm.py ModelRouter\ntiers, token bucket, retry,\ncircuit breaker, fallback"];
+    store [label="SQLite: sessions, notes,\nknowledge base\nQdrant (embedded): vectors", shape=cylinder, fillcolor="#fff4d6"];
+  }
+
+  subgraph cluster_llm {
+    label="Layer 3 - LLM API (network 'llm', the only outbound access)"; style="rounded"; color="#8795a1";
+    gem [label="Gemini API\nfast / main / strong + fallback models\nembeddings (optional)", fillcolor="#d8e8f8"];
+  }
+  platform [label="Platform services\n(retrieval jobs, registry, catalog)\nthrough the gateway with the user's token", fillcolor="#e3f1e3"];
+  mon [label="Prometheus -> Grafana, alerts\n(/metrics on the same port,\nJSON logs with correlation id)", fillcolor="#f0e6f6"];
+
+  page -> nginx [label="POST /api/assistant/v1/chat/stream\nBearer JWT"];
+  nginx -> gw; gw -> api [label="/v1/chat..."];
+  api -> orch; orch -> kb; orch -> tools; orch -> router; orch -> store [dir=both];
+  kb -> store [dir=both];
+  router -> gem [label="x-goog-api-key\n(from a secret file)"];
+  tools -> platform [label="GET, user's own token"];
+  api -> mon [style=dashed];
+}
