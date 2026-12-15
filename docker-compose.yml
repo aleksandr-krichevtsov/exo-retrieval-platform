@@ -68,6 +68,7 @@ networks:
     internal: true
   mail:        # Mailpit, identity (reset e-mails) and Alertmanager (alert e-mails)
     internal: true
+  llm:         # outbound access for the assistant only (Gemini API); no other container joins it
   # The override files add the network "public" (with outbound access) only to containers that publish a port.
   public: {}
 
@@ -75,6 +76,7 @@ volumes:
   exo-db-data:
   exo-rabbitmq-data:
   exo-prometheus-data:
+  exo-assistant-data:   # sessions, user profiles, usage and the document index of the assistant
 
 services:
   # --- base image (build only, never started: replicas 0) --------------------------------------------------------
@@ -252,6 +254,38 @@ services:
         limits: { cpus: "0.50", memory: 256M }
     networks: [data, monitoring]
 
+  assistant:
+    # AI assistant (FastAPI): answers questions about retrieval methods and about the user's own runs (RAG + platform tools +
+    # Gemini). Reached only through the gateway (/api/assistant). Without GEMINI_API_KEY it still starts and answers from the
+    # knowledge base only, labelled as such. See docs/ai-assistant/README.md.
+    <<: *hardened
+    image: exo/assistant:${EXO_VERSION:-0.1.0}
+    build:
+      context: ./services/assistant
+      args: { EXO_VERSION: *version }
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      LOKI_URL: http://loki:3100
+      OTEL_SERVICE_NAME: assistant
+      PORT: "8000"                      # /health/* and /metrics on the same port (/api/assistant/metrics is blocked by the gateway)
+      PLATFORM_API_URL: http://gateway:8080
+      LLM_MODEL_FAST: ${ASSISTANT_MODEL_FAST:-gemini-3.5-flash-lite}
+      LLM_MODEL_MAIN: ${ASSISTANT_MODEL_MAIN:-gemini-3-flash-preview}
+      LLM_MODEL_STRONG: ${ASSISTANT_MODEL_STRONG:-gemini-3-flash-preview}
+      LLM_MODEL_FALLBACKS: ${ASSISTANT_MODEL_FALLBACKS:-gemini-3.1-flash-lite}
+      LLM_THINKING_LEVEL: ${ASSISTANT_THINKING_LEVEL:-}   # empty = the model's own default (minimal | low | medium | high)
+      EMBEDDING_BACKEND: ${ASSISTANT_EMBEDDING_BACKEND:-local}
+      RATE_PER_MINUTE: ${ASSISTANT_RATE_PER_MINUTE:-20}
+      DAILY_TOKEN_BUDGET: ${ASSISTANT_DAILY_TOKEN_BUDGET:-200000}
+    stop_grace_period: 20s
+    # healthcheck: from the image (ready = the knowledge base is loaded)
+    volumes:
+      - exo-assistant-data:/data
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 384M }
+    networks: [app, monitoring, llm]
+
   gateway:
     <<: *node-service
     image: exo/gateway:${EXO_VERSION:-0.1.0}
@@ -265,6 +299,8 @@ services:
       PORT: "8080"
       IDENTITY_URL: http://identity:3000
       RETRIEVAL_URL: http://retrieval:3000
+      ASSISTANT_URL: http://assistant:8000   # optional route /api/assistant: without it the platform runs without the assistant
+      ASSISTANT_TIMEOUT_MS: "60000"          # the assistant waits for a language model; the other routes keep the 10 s default
       RATE_LIMIT_PER_MINUTE: "120"
       RATE_LIMIT_BURST: "30"
       TRUST_PROXY: uniquelocal        # the web container (nginx) is a trusted proxy on the internal network

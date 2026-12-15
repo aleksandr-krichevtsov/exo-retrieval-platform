@@ -1,5 +1,5 @@
 # Prometheus configuration of the local stack (docker-compose.yml). Every Node service serves its metrics on port
-# 9464 (METRICS_PORT), the inference worker on its HTTP port 8000, RabbitMQ on 15692 (rabbitmq_prometheus plugin).
+# 9464 (METRICS_PORT), the inference worker and the assistant on their HTTP port 8000, RabbitMQ on 15692 (rabbitmq_prometheus plugin).
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
@@ -23,6 +23,9 @@ scrape_configs:
   - job_name: inference
     static_configs:
       - { targets: ["inference:8000"], labels: { service: inference } }
+  - job_name: assistant      # the AI assistant: metrics on its HTTP port 8000 (/metrics); the gateway does not route this path
+    static_configs:
+      - { targets: ["assistant:8000"], labels: { service: assistant } }
   - job_name: rabbitmq
     metrics_path: /metrics/per-object   # one series per queue, so the dead-letter queues can be watched
     static_configs:

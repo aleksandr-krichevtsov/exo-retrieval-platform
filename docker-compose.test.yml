@@ -43,6 +43,9 @@ services:
   inference:
     restart: "no"
     environment: *no-telemetry
+  assistant:
+    restart: "no"
+    environment: *no-telemetry
   gateway:
     restart: "no"
     environment: *no-telemetry

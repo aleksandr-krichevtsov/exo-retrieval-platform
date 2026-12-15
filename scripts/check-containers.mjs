@@ -24,6 +24,7 @@ const DOCKERFILES = {
   'services/base/Dockerfile': { context: 'services', base: true },
   ...Object.fromEntries(NODE_SERVICES.map((s) => [`services/${s}/Dockerfile`, { context: 'services', inherits: true, port: true }])),
   'services/inference/Dockerfile': { context: 'services/inference' },
+  'services/assistant/Dockerfile': { context: 'services/assistant' },
   'web/Dockerfile': { context: 'web' },
   'db/Dockerfile': { context: 'db', job: true },
 };
@@ -56,13 +57,13 @@ for (const s of NODE_SERVICES.slice(1)) {
   check(`services/${s}/Dockerfile differs from identity's only in name and port`, normalise(s, `services/${s}/Dockerfile`) === reference);
 }
 const dockerignoreServices = read('services/.dockerignore');
-check('services/.dockerignore excludes node_modules, dist, coverage and the inference folder', ['node_modules', 'dist', 'coverage', 'inference'].every((p) => dockerignoreServices.includes(p)));
-{
-  // One check (the count of checks stays the same): the allow-list must admit every file the Dockerfile copies, or the build fails.
-  const ignore = read('services/inference/.dockerignore');
-  const copied = [...read('services/inference/Dockerfile').matchAll(/^COPY (?!--from)(.+) \S+$/gm)].flatMap((m) => m[1].split(/\s+/)).filter((f) => !f.startsWith('--'));
+check('services/.dockerignore excludes node_modules, dist, coverage and the inference and assistant folders', ['node_modules', 'dist', 'coverage', 'inference', 'assistant'].every((p) => dockerignoreServices.includes(p)));
+for (const py of ['inference', 'assistant']) {
+  // The allow-list must admit every file the Dockerfile copies, or the build fails.
+  const ignore = read(`services/${py}/.dockerignore`);
+  const copied = [...read(`services/${py}/Dockerfile`).matchAll(/^COPY (?!--from)(.+) \S+$/gm)].flatMap((m) => m[1].split(/\s+/)).filter((f) => !f.startsWith('--'));
   const admitted = (f) => ignore.split(/\r?\n/).includes(`!${f}`) || ignore.split(/\r?\n/).includes(`!${f}/`);
-  check('services/inference/.dockerignore is an allow-list (tests never enter the build) that admits every file the Dockerfile copies', /^\*$/m.test(ignore) && !ignore.includes('test_') && copied.length > 0 && copied.every(admitted));
+  check(`services/${py}/.dockerignore is an allow-list (tests never enter the build) that admits every file the Dockerfile copies`, /^\*$/m.test(ignore) && !/test_|tests/.test(ignore) && copied.length > 0 && copied.every(admitted));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -108,7 +109,7 @@ const test = merged.test;
 if (base) {
   const version = read('VERSION').trim();
   check('VERSION equals EXO_VERSION in .env.example and the default image tag', read('.env.example').includes(`EXO_VERSION=${version}`) && base.services.identity.image === `exo/identity:${version}`);
-  const OWN = ['identity', 'catalog', 'retrieval', 'registry', 'gateway', 'inference', 'web'];
+  const OWN = ['identity', 'catalog', 'retrieval', 'registry', 'gateway', 'inference', 'assistant', 'web'];
   const svc = Object.entries(base.services);
   const running = svc.filter(([, s]) => !(s.profiles ?? []).length && s.deploy?.replicas !== 0);
   check('every image has an explicit tag, none is :latest', svc.every(([, s]) => /:[\w.\-]+(@sha256:[0-9a-f]{64})?$/.test(s.image) && !/:latest(@|$)/.test(s.image)), svc.filter(([, s]) => !/:[\w.\-]/.test(s.image)).map(([n]) => n).join(','));
@@ -127,6 +128,7 @@ if (base) {
   check('persistent data has named volumes (PostgreSQL, RabbitMQ, Prometheus)', ['exo-db-data', 'exo-rabbitmq-data', 'exo-prometheus-data'].every((v) => v in base.volumes));
   check('the database is reachable only from the data network', Object.keys(base.services.db.networks).join() === 'data');
   check('the inference service has no HTTP route from the app network', !('app' in base.services.inference.networks));
+  check('only the assistant is on the network "llm" (the one with a route to the Internet for a service container; published-port containers use "public"), and it is not on the data network', Object.entries(base.services).every(([n, s]) => ('llm' in (s.networks ?? {})) === (n === 'assistant')) && !('data' in base.services.assistant.networks) && !base.networks.llm?.internal);
   const nodeBaseUsers = ['identity', 'catalog', 'retrieval', 'registry', 'gateway'].every((n) => base.services[n].build?.additional_contexts?.base === 'service:node-base');
   check('the five Node services are built on the shared base image (named context "base")', nodeBaseUsers);
 }

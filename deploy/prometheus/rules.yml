@@ -37,3 +37,39 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "{{ $labels.service }} answers more than 0.1 requests per second with 5xx errors"
+  - name: exo-assistant
+    rules:
+      - alert: AssistantModelsUnavailable
+        expr: exo_assistant_models_unavailable > 0
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} language model(s) of the assistant are switched off by their circuit breaker (quota, outage or a wrong model name); the others or the fallback chain answer"
+      - alert: AssistantAnswersWithoutModel
+        expr: sum(rate(exo_assistant_degraded_answers_total{reason="llm_unavailable"}[10m])) > 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "The assistant answers with passages only: every language model of the chain failed for 5 minutes"
+      - alert: AssistantModelErrorsHigh
+        expr: sum(rate(exo_assistant_llm_calls_total{outcome!="ok"}[15m])) / clamp_min(sum(rate(exo_assistant_llm_calls_total[15m])), 1e-9) > 0.2
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 20 % of the model calls of the assistant failed in the last 15 minutes (any outcome other than ok: error, rate_limited, blocked, auth or unavailable)"
+      - alert: AssistantSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(exo_assistant_request_seconds_bucket[10m]))) > 10
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "95th percentile of the answer time of the assistant is above 10 s"
+      - alert: AssistantInjectionAttempts
+        expr: sum(increase(exo_assistant_blocked_total{reason="injection"}[10m])) > 10
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 10 requests were blocked as prompt injection in 10 minutes"
+      - alert: AssistantLimitsHit
+        expr: sum(increase(exo_assistant_blocked_total{reason=~"rate_limit|budget|busy"}[10m])) > 20
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 20 requests were refused by the limits of the assistant (rate, daily token budget or concurrency) in 10 minutes"

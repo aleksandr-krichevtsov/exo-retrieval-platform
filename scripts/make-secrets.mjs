@@ -18,10 +18,23 @@ export const SECRET_NAMES = [
   'rabbitmq_password', 'redis_password', 'grafana_admin_password',
 ];
 
+/**
+ * Secrets that come from outside and cannot be generated: the Gemini API key of the AI assistant (Google AI Studio). An empty
+ * placeholder file is created so that Compose can start; the assistant then runs without a language model and says so. The owner
+ * puts the real key into the file; it is never replaced, not even with --force, and never printed.
+ */
+export const EXTERNAL_SECRET_NAMES = ['gemini_api_key'];
+
 export function makeSecrets(dir, { force = false, names = SECRET_NAMES } = {}) {
   mkdirSync(dir, { recursive: true });
   const created = [];
   const kept = [];
+  for (const name of EXTERNAL_SECRET_NAMES) {
+    const path = join(dir, name);
+    if (existsSync(path)) { kept.push(name); continue; }
+    writeFileSync(path, '', { mode: 0o644 });
+    created.push(name);
+  }
   for (const name of names) {
     const path = join(dir, name);
     if (existsSync(path) && !force) { kept.push(name); continue; }

@@ -80,7 +80,7 @@ function pruneCache() {
   docker('builder', 'prune', '-af');
   return true;
 }
-const imageNames = ['node-base', 'identity', 'catalog', 'retrieval', 'registry', 'inference', 'gateway', 'web', 'migrate'].map((n) => `exo/${n}:${version}`);
+const imageNames = ['node-base', 'identity', 'catalog', 'retrieval', 'registry', 'inference', 'assistant', 'gateway', 'web', 'migrate'].map((n) => `exo/${n}:${version}`);
 function inspectImages(names) {
   return names.map((ref) => {
     const r = docker('image', 'inspect', ref, '--format', '{{.Size}}|{{len .RootFS.Layers}}|{{.Config.User}}|{{index .Config.Labels "org.opencontainers.image.version"}}');

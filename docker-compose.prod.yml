@@ -29,6 +29,7 @@ secrets:
   rabbitmq_password: { file: ./secrets/rabbitmq_password }
   redis_password: { file: ./secrets/redis_password }
   grafana_admin_password: { file: ./secrets/grafana_admin_password }
+  gemini_api_key: { file: ./secrets/gemini_api_key }   # from Google AI Studio, put there by the owner (scripts/make-secrets.mjs creates an empty file)
 
 services:
   # --- data -------------------------------------------------------------------------------------------------------
@@ -123,6 +124,13 @@ services:
       RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
       AMQP_URL: amqp://exo:$${RABBITMQ_PASSWORD}@rabbitmq:5672
     secrets: [rabbitmq_password]
+
+  assistant:
+    image: exo/assistant:${EXO_VERSION:?set EXO_VERSION to the version to deploy}
+    environment:
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      GEMINI_API_KEY_FILE: /run/secrets/gemini_api_key
+    secrets: [jwt_secret, gemini_api_key]
 
   gateway:
     image: exo/gateway:${EXO_VERSION:?set EXO_VERSION to the version to deploy}

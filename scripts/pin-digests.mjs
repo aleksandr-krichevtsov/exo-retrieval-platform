@@ -14,7 +14,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const check = process.argv.includes('--check');
 const strict = process.argv.includes('--strict');
 const update = process.argv.includes('--update');
-const DOCKERFILES = ['services/base', 'services/inference', 'web', 'db'].map((d) => `${d}/Dockerfile`);
+const DOCKERFILES = ['services/base', 'services/inference', 'services/assistant', 'web', 'db'].map((d) => `${d}/Dockerfile`);
 // Third-party images are pinned in the base Compose file; the images built by this repository (exo/...) are not.
 const COMPOSE = 'docker-compose.yml';
 const ARG_RE = /^(ARG \w+_IMAGE=)(\S+?)(@sha256:[0-9a-f]{64})?(\s*)$/gm;

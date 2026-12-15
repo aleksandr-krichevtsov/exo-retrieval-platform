@@ -30,7 +30,7 @@ docker images --filter 'reference=exo/*' --format '  {{.Repository}}:{{.Tag}}  {
 
 if [ -n "$PUSH" ]; then
   sha="sha-$(git rev-parse --short=12 HEAD)"
-  for name in node-base identity catalog retrieval registry inference gateway web migrate; do
+  for name in node-base identity catalog retrieval registry inference assistant gateway web migrate; do
     for tag in "$EXO_VERSION" "$sha"; do
       docker tag "exo/${name}:${EXO_VERSION}" "${PUSH}/exo-${name}:${tag}"
       docker push "${PUSH}/exo-${name}:${tag}"

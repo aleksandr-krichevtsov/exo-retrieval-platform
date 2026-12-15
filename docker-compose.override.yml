@@ -90,6 +90,11 @@ services:
     environment:
       AMQP_URL: amqp://exo:${RABBITMQ_PASSWORD:?set in .env}@rabbitmq:5672
 
+  assistant:
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}   # optional: without it the assistant answers from the knowledge base only (labelled)
+
   gateway:
     environment:
       JWT_SECRET: ${JWT_SECRET:?set in .env}
