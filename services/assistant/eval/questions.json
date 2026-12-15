@@ -97,10 +97,7 @@
       "lang": "en",
       "question": "How fast is the surrogate on one CPU core?",
       "source": "docs/ml/model-card.md",
-      "phrase": [
-        "180.9 ms",
-        "180.87 ms"
-      ]
+      "phrase": ["180.9 ms", "180.87 ms"]
     },
     {
       "id": "q15",

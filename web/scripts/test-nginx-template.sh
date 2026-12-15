@@ -23,7 +23,7 @@ render "$WEB/nginx.conf" "$T/default.conf"
 expect "gateway upstream default" "1" "$(grep -c 'set \$gateway http://gateway:8080;' "$T/default.conf")"
 expect "resolver is the first nameserver of resolv.conf (or 127.0.0.11)" "1" "$(grep -cE '^\s*resolver (\[?[0-9a-fA-F:.]+\]?) valid=10s ipv6=off;' "$T/default.conf")"
 expect "no placeholder is left" "0" "$(grep -c '\${' "$T/default.conf")"
-expect "nginx's own variables survive envsubst" "1" "$(grep -c 'proxy_set_header Host \$proxy_host;' "$T/default.conf")"
+expect "nginx's own variables survive envsubst" "2" "$(grep -c 'proxy_set_header Host \$proxy_host;' "$T/default.conf")"
 printf 'nameserver 127.0.0.11\noptions ndots:0\n' > "$T/resolv.conf"
 expect "the Compose resolver is found" "127.0.0.11" "$(awk '$1 == "nameserver" { print $2; exit }' "$T/resolv.conf")"
 
