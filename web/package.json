@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
+    "coverage": "node scripts/coverage.mjs --min-lines 70",
     "test:e2e": "playwright test",
     "analyze": "tsc -b && vite build --mode analyze",
     "lighthouse": "node scripts/lighthouse.mjs"
@@ -46,6 +47,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "@vitest/coverage-v8": "2.1.8",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.16.0",
     "eslint-plugin-react-hooks": "^5.1.0",

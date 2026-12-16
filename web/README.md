@@ -26,16 +26,17 @@ npm ci
 npm run dev          # http://localhost:5173
 ```
 
-| Command                                                   | What it does                                                                                                            |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`                                           | type check (`tsc -b`) and production build into `dist/`                                                                 |
-| `npm run lint`                                            | ESLint                                                                                                                  |
-| `npx prettier --check .`                                  | formatting check (`npm run format` fixes it)                                                                            |
-| `npm test`                                                | unit and component tests (Vitest)                                                                                       |
-| `npm run test:e2e`                                        | Playwright end-to-end tests with a mocked API; first time: `npx playwright install chromium`                            |
-| `npm run analyze`                                         | production build plus a treemap of the bundle in `docs/frontend/bundle-report.html`                                     |
-| `npm run lighthouse`                                      | Lighthouse audit of the main pages against the running stack, e.g. `npm run lighthouse -- http://localhost:8081`        |
-| `node scripts/adaptive-audit.mjs http://localhost:8081`   | Adaptive UI audit of every page on 11 viewports (add `--text=larger` for 125 % text); prints `NO ISSUES` when it passes |
-| `node scripts/adaptive-screens.mjs http://localhost:8081` | Screenshots for the Adaptive UI specification into `docs/adaptive/screens`                                              |
+| Command                                                   | What it does                                                                                                                                      |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`                                           | type check (`tsc -b`) and production build into `dist/`                                                                                           |
+| `npm run lint`                                            | ESLint                                                                                                                                            |
+| `npx prettier --check .`                                  | formatting check (`npm run format` fixes it)                                                                                                      |
+| `npm test`                                                | unit and component tests (Vitest)                                                                                                                 |
+| `npm run coverage`                                        | Vitest unit/component tests + V8 coverage gate (`>= 70 %` across all `web/src/`; writes `coverage/{summary.txt,coverage-summary.json,lcov.info}`) |
+| `npm run test:e2e`                                        | Playwright end-to-end tests with a mocked API; first time: `npx playwright install chromium`                                                      |
+| `npm run analyze`                                         | production build plus a treemap of the bundle in `docs/frontend/bundle-report.html`                                                               |
+| `npm run lighthouse`                                      | Lighthouse audit of the main pages against the running stack, e.g. `npm run lighthouse -- http://localhost:8081`                                  |
+| `node scripts/adaptive-audit.mjs http://localhost:8081`   | Adaptive UI audit of every page on 11 viewports (add `--text=larger` for 125 % text); prints `NO ISSUES` when it passes                           |
+| `node scripts/adaptive-screens.mjs http://localhost:8081` | Screenshots for the Adaptive UI specification into `docs/adaptive/screens`                                                                        |
 
 No secrets are needed: the interface gets its token from the sign-in call at run time.
