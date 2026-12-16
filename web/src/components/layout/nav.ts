@@ -1,4 +1,5 @@
 import {
+  Activity,
   ChartColumn,
   Database,
   FilePlus2,
@@ -26,6 +27,7 @@ export const NAV: NavItem[] = [
   { to: '/batches', label: 'Batches', icon: Layers, roles: ['researcher'] },
   { to: '/registry', label: 'Registry', icon: Database, roles: ['curator', 'admin'] },
   { to: '/reports', label: 'Reports', icon: ChartColumn, roles: ['researcher', 'curator', 'admin'] },
+  { to: '/analytics', label: 'Live analytics', icon: Activity, roles: ['researcher', 'curator', 'admin'] },
   { to: '/assistant', label: 'Assistant', icon: MessagesSquare, roles: ['researcher', 'curator', 'admin'] },
   { to: '/admin/models', label: 'Models and data', icon: Settings, roles: ['admin'], admin: true },
 ];

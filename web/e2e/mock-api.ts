@@ -94,6 +94,8 @@ export interface MockOptions {
   registry?: ReturnType<typeof result>[];
   /** Answer POST /assistant/v1/chat/stream with HTTP 429 and Retry-After: 9. */
   assistantRateLimit?: boolean;
+  /** Answer the first GET /analytics/v1/stream with HTTP 503 so reconnect recovery is tested. */
+  analyticsFailFirst?: boolean;
 }
 export interface MockState {
   jobPolls: number;
@@ -108,6 +110,7 @@ export interface MockState {
 export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockState> {
   const state: MockState = { jobPolls: 0, jobPosts: 0, exportBodies: [], calls: [] };
   let authed = 0;
+  let analyticsStreamCalls = 0;
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   const registry = opts.registry ?? [result(R1, 'shared'), result(R2, 'public', false, MV_NC, 'u-lea')];
@@ -363,6 +366,162 @@ export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockS
         status: 200,
         headers: { 'content-type': 'text/event-stream' },
         body: events.map((e) => `event: e\ndata: ${JSON.stringify(e)}\n\n`).join(''),
+      });
+    }
+    if (m === 'GET' && (path === '/analytics/v1/snapshot' || path === '/analytics/v1/stream')) {
+      const win = (url.searchParams.get('window') ?? '5m') as '1m' | '5m' | '15m';
+      const isStaff = Boolean(user?.roles.includes('curator') || user?.roles.includes('admin'));
+      const nowMs = Date.parse('2026-12-16T15:00:00.000Z');
+      const bucketMs = win === '15m' ? 30_000 : 10_000;
+      const windowMs = win === '1m' ? 60_000 : win === '15m' ? 900_000 : 300_000;
+      const count = Math.round(windowMs / bucketMs);
+      const buckets = Array.from({ length: count }, (_, i) => {
+        const ms = nowMs - (count - 1 - i) * bucketMs;
+        const last = i === count - 1;
+        return {
+          bucketStart: new Date(ms).toISOString(),
+          bucketStartMs: ms,
+          events: last ? 3 : 0,
+          jobsQueued: last ? 1 : 0,
+          jobsCompleted: last ? 1 : 0,
+          jobsFailed: 0,
+          oodFlagged: 0,
+          avgInferenceMs: last ? 240 : null,
+          p95InferenceMs: last ? 240 : null,
+        };
+      });
+      const sampleEvent = {
+        eventId: 'ev-e2e-1',
+        type: 'InferenceCompleted',
+        occurredAt: '2026-12-16T15:00:00.000Z',
+        occurredAtMs: nowMs,
+        receivedAt: '2026-12-16T15:00:00.012Z',
+        receivedAtMs: nowMs + 12,
+        processingLagMs: 12,
+        jobId: 'aaaaaaaa-0000-4000-8000-000000000099',
+        modelVersionId: MV,
+        actorAnonId: 'anon_a1b2c3d4e5f6',
+        inferenceDurationMs: 240,
+        isInDistribution: true,
+        oodScore: 4.1,
+        oodThreshold: 11.65,
+        softwareVersion: 'surrogate-maf5-0.1.0',
+      };
+      const snap = {
+        generatedAt: '2026-12-16T15:00:00.015Z',
+        window: win,
+        windowMs,
+        bucketMs,
+        filters: {
+          modelVersionId: url.searchParams.get('modelVersionId'),
+          eventType: url.searchParams.get('eventType'),
+          reliability: url.searchParams.get('reliability') ?? 'all',
+        },
+        live: { queueDepth: 1, inFlightJobs: 1 },
+        summary: {
+          eventsTotal: 3,
+          eventsPerMin: win === '1m' ? 3 : 0.6,
+          jobsQueued: 2,
+          jobsStarted: 2,
+          jobsCompleted: 1,
+          jobsFailed: 0,
+          resultsStored: 1,
+          resultsRejected: 0,
+          throughputJobsPerMin: win === '1m' ? 1 : 0.2,
+          inferenceLatencyMs: { avg: 240, p50: 240, p95: 240, max: 240, samples: 1 },
+          queueWaitMs: { avg: 18, p50: 18, p95: 18, max: 18, samples: 1 },
+          endToEndLatencyMs: { avg: 295, p50: 295, p95: 295, max: 295, samples: 1 },
+          oodRatePct: 0,
+          oodFlaggedCount: 0,
+          oodEvaluatedCount: 1,
+          meanOodScore: 4.1,
+          failureRatePct: 0,
+        },
+        buckets,
+        byModelVersion: [
+          {
+            modelVersionId: MV,
+            jobsQueued: 2,
+            jobsCompleted: 1,
+            jobsFailed: 0,
+            oodFlagged: 0,
+            oodEvaluated: 1,
+            avgInferenceMs: 240,
+            p95InferenceMs: 240,
+          },
+        ],
+        trainingRuns: [
+          {
+            runId: 'run-abc-e2e',
+            modelId: 'M4-flow0',
+            latestEpoch: 2,
+            totalEpochs: 10,
+            progressPct: 20,
+            latestTrainNll: -1.62,
+            latestValNll: -1.48,
+            bestValNll: -1.48,
+            lastEpochDurationMs: 310,
+            updatedAt: '2026-12-16T15:00:00.000Z',
+            history: [
+              {
+                epoch: 1,
+                trainNll: -1.1,
+                valNll: -1.05,
+                bestValNll: -1.05,
+                epochDurationMs: 320,
+                reportedAt: '2026-12-16T14:59:58.000Z',
+              },
+              {
+                epoch: 2,
+                trainNll: -1.62,
+                valNll: -1.48,
+                bestValNll: -1.48,
+                epochDurationMs: 310,
+                reportedAt: '2026-12-16T15:00:00.000Z',
+              },
+            ],
+          },
+        ],
+        recentEvents: [sampleEvent],
+        ...(isStaff
+          ? {
+              staffDiagnostics: {
+                brokerConnected: true,
+                redisState: 'connected',
+                activeSseClients: 2,
+                maxSseClients: 200,
+                deadLetteredInvalid: 0,
+                deadLetteredExhausted: 0,
+                deduplicatedEvents: 1,
+                droppedSlowClients: 0,
+                pubsubPublished: 3,
+                pubsubReceived: 0,
+                recentErrors: [],
+              },
+            }
+          : {}),
+      };
+      if (path === '/analytics/v1/snapshot') return json(route, snap);
+      analyticsStreamCalls += 1;
+      if (opts.analyticsFailFirst && analyticsStreamCalls === 1) {
+        return json(
+          route,
+          {
+            statusCode: 503,
+            error: 'SERVICE_UNAVAILABLE',
+            message: 'The analytics service is temporarily unavailable.',
+          },
+          503,
+        );
+      }
+      const frames = [
+        `event: snapshot\ndata: ${JSON.stringify({ type: 'snapshot', snapshot: snap })}\n\n`,
+        `event: update\ndata: ${JSON.stringify({ type: 'update', event: sampleEvent, snapshot: snap })}\n\n`,
+      ];
+      return route.fulfill({
+        status: 200,
+        headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+        body: frames.join(''),
       });
     }
     return json(route, { statusCode: 501, message: `Not mocked: ${m} ${path}` }, 501);

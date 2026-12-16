@@ -9,7 +9,7 @@
  *   - web/coverage/summary.txt
  *
  * Enforces --min-lines (default 70 %) on BOTH:
- *   1. Full web/src/ (all 16 route pages, layout/UI primitives, router, API, features, lib, stores).
+ *   1. Full web/src/ (all 17 route pages, layout/UI primitives, router, API, features, lib, stores).
  *   2. Core frontend business logic (src/api/, src/features/, src/lib/, src/stores/).
  *
  * Usage:
@@ -113,7 +113,7 @@ try {
   const allFuncsPct = pct(allTotals.functions);
 
   console.log(
-    `\nWeb coverage — all web/src/ (incl. all 16 route pages & UI primitives): lines ${allLinesPct.toFixed(1)} %, branches ${allBranchesPct.toFixed(1)} %, functions ${allFuncsPct.toFixed(1)} % (gate >= ${MIN_LINES} %)`,
+    `\nWeb coverage — all web/src/ (incl. all 17 route pages & UI primitives): lines ${allLinesPct.toFixed(1)} %, branches ${allBranchesPct.toFixed(1)} %, functions ${allFuncsPct.toFixed(1)} % (gate >= ${MIN_LINES} %)`,
   );
   console.log(
     `Web coverage — core business logic (api+features+lib+stores): lines ${coreLinesPct.toFixed(1)} %, branches ${coreBranchesPct.toFixed(1)} %, functions ${coreFuncsPct.toFixed(1)} % (gate >= ${MIN_LINES} %)`,

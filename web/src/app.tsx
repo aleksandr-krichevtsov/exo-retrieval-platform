@@ -32,6 +32,7 @@ const BatchesPage = page(() => import('@/pages/batches'), 'BatchesPage');
 const NewBatchPage = page(() => import('@/pages/batch-new'), 'NewBatchPage');
 const BatchDetailPage = page(() => import('@/pages/batch-detail'), 'BatchDetailPage');
 const AssistantPage = page(() => import('@/pages/assistant'), 'AssistantPage');
+const AnalyticsPage = page(() => import('@/pages/analytics'), 'AnalyticsPage');
 const RegistryPage = page(() => import('@/pages/registry'), 'RegistryPage');
 const ReportsPage = page(() => import('@/pages/reports'), 'ReportsPage');
 const ModelsAndDataPage = page(() => import('@/pages/models-and-data'), 'ModelsAndDataPage');
@@ -96,6 +97,7 @@ export function AppRoutes() {
               <Route path="/registry" element={<RegistryPage />} />
             </Route>
             <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/assistant" element={<AssistantPage />} />
             <Route element={<RequireAuth roles={['admin']} />}>
               <Route path="/admin/models" element={<ModelsAndDataPage />} />

@@ -20,6 +20,7 @@ const PAGES: { name: string; user?: string; path: string; ready: string }[] = [
     ready: 'Survey',
   },
   { name: 'Reports', user: 'tom.novak@example.org', path: '/reports', ready: 'Reports' },
+  { name: 'Live analytics', user: 'tom.novak@example.org', path: '/analytics', ready: 'Live analytics' },
   { name: 'Registry', user: 'anna.weber@example.org', path: '/registry', ready: 'Registry' },
   { name: 'Models and data', user: 'admin@example.org', path: '/admin/models', ready: 'Models and data' },
   { name: 'Assistant', user: 'tom.novak@example.org', path: '/assistant', ready: 'Assistant' },

@@ -121,9 +121,10 @@ describe('DisplaySettings, RegistryRow, ErrorBoundary and role navigation', () =
       '/results',
       '/batches',
       '/reports',
+      '/analytics',
       '/assistant',
     ]);
-    expect(navFor(['curator']).map((n) => n.to)).toEqual(['/registry', '/reports', '/assistant']);
+    expect(navFor(['curator']).map((n) => n.to)).toEqual(['/registry', '/reports', '/analytics', '/assistant']);
     expect(navFor(['admin']).map((n) => n.to)).toContain('/admin/models');
   });
 });
