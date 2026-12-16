@@ -402,6 +402,27 @@
       "question": "Сколько апостериорных распределений в базе данных ABC?",
       "source": "changeat-yip-2023-abc",
       "phrase": "26 109 complementary posterior distributions"
+    },
+    {
+      "id": "q58",
+      "lang": "en",
+      "question": "What target end-to-end latency and sliding windows does real-time analytics use?",
+      "source": "docs/realtime-analytics/README.md",
+      "phrase": "≤ 2 seconds"
+    },
+    {
+      "id": "q59",
+      "lang": "en",
+      "question": "How does the real-time analytics service anonymize personal identifiers at ingestion?",
+      "source": "docs/realtime-analytics/README.md",
+      "phrase": "anon_<12hex>"
+    },
+    {
+      "id": "q60",
+      "lang": "ru",
+      "question": "Через какую очередь RabbitMQ и канал Redis Pub/Sub работает сервис аналитики в реальном времени?",
+      "source": "docs/realtime-analytics/README.md",
+      "phrase": "analytics.pipeline-events"
     }
   ]
 }

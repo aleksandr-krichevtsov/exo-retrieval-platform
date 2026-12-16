@@ -1,0 +1,100 @@
+{
+  "generatedAt": "2026-12-16T15:46:56.956Z",
+  "mode": "in-process-gateway-and-analytics-service",
+  "environment": {
+    "node": "v24.20.0",
+    "os": "win32 10.0.26300",
+    "cpuCount": 16,
+    "totalRamGiB": 15.3
+  },
+  "targetLatencyMs": 2000,
+  "securityChecks": {
+    "unauthenticatedSnapshotStatus": 401,
+    "researcherDiagnosticsStatus": 403,
+    "curatorDiagnosticsStatus": 200,
+    "gatewayInternalBlockedStatus": 404,
+    "allPassed": true
+  },
+  "piiAudit": {
+    "bytesInspected": 139259527,
+    "rawPiiLeaksFound": 0,
+    "passed": true
+  },
+  "fanOutTiers": [
+    {
+      "concurrentClients": 1,
+      "eventsPublished": 20,
+      "totalFrameDeliveries": 20,
+      "durationMs": 50.9,
+      "deliveredFramesPerSec": 392.9,
+      "latency": {
+        "samples": 20,
+        "minMs": 1.1,
+        "meanMs": 1.82,
+        "p50Ms": 1.62,
+        "p95Ms": 3.88,
+        "p99Ms": 4.01,
+        "maxMs": 4.01
+      },
+      "within2000msTarget": true
+    },
+    {
+      "concurrentClients": 10,
+      "eventsPublished": 20,
+      "totalFrameDeliveries": 200,
+      "durationMs": 256.8,
+      "deliveredFramesPerSec": 778.8,
+      "latency": {
+        "samples": 200,
+        "minMs": 3,
+        "meanMs": 8.63,
+        "p50Ms": 8.25,
+        "p95Ms": 13.9,
+        "p99Ms": 18.84,
+        "maxMs": 20.82
+      },
+      "within2000msTarget": true
+    },
+    {
+      "concurrentClients": 25,
+      "eventsPublished": 20,
+      "totalFrameDeliveries": 500,
+      "durationMs": 490.4,
+      "deliveredFramesPerSec": 1019.7,
+      "latency": {
+        "samples": 500,
+        "minMs": 4.25,
+        "meanMs": 15.75,
+        "p50Ms": 15.34,
+        "p95Ms": 25.5,
+        "p99Ms": 30.02,
+        "maxMs": 31.72
+      },
+      "within2000msTarget": true
+    },
+    {
+      "concurrentClients": 50,
+      "eventsPublished": 20,
+      "totalFrameDeliveries": 1000,
+      "durationMs": 1062.8,
+      "deliveredFramesPerSec": 940.9,
+      "latency": {
+        "samples": 1000,
+        "minMs": 12.71,
+        "meanMs": 35,
+        "p50Ms": 34.99,
+        "p95Ms": 55.13,
+        "p99Ms": 59.46,
+        "maxMs": 61.74
+      },
+      "within2000msTarget": true
+    }
+  ],
+  "reconnectCheck": {
+    "missedEventsIngestedWhileOffline": 2,
+    "allMissedEventsPresentInResyncedSnapshot": true,
+    "reconnectAndResyncMs": 4.95,
+    "within2000msTarget": true
+  },
+  "allPassed": true
+}
