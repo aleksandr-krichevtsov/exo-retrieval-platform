@@ -19,7 +19,7 @@ function check(name, ok, detail = '') {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Dockerfiles
-const NODE_SERVICES = ['identity', 'catalog', 'retrieval', 'registry', 'gateway'];
+const NODE_SERVICES = ['identity', 'catalog', 'retrieval', 'registry', 'analytics', 'gateway'];
 const DOCKERFILES = {
   'services/base/Dockerfile': { context: 'services', base: true },
   ...Object.fromEntries(NODE_SERVICES.map((s) => [`services/${s}/Dockerfile`, { context: 'services', inherits: true, port: true }])),
@@ -109,7 +109,7 @@ const test = merged.test;
 if (base) {
   const version = read('VERSION').trim();
   check('VERSION equals EXO_VERSION in .env.example and the default image tag', read('.env.example').includes(`EXO_VERSION=${version}`) && base.services.identity.image === `exo/identity:${version}`);
-  const OWN = ['identity', 'catalog', 'retrieval', 'registry', 'gateway', 'inference', 'assistant', 'web'];
+  const OWN = ['identity', 'catalog', 'retrieval', 'registry', 'analytics', 'gateway', 'inference', 'assistant', 'web'];
   const svc = Object.entries(base.services);
   const running = svc.filter(([, s]) => !(s.profiles ?? []).length && s.deploy?.replicas !== 0);
   check('every image has an explicit tag, none is :latest', svc.every(([, s]) => /:[\w.\-]+(@sha256:[0-9a-f]{64})?$/.test(s.image) && !/:latest(@|$)/.test(s.image)), svc.filter(([, s]) => !/:[\w.\-]/.test(s.image)).map(([n]) => n).join(','));
@@ -129,8 +129,8 @@ if (base) {
   check('the database is reachable only from the data network', Object.keys(base.services.db.networks).join() === 'data');
   check('the inference service has no HTTP route from the app network', !('app' in base.services.inference.networks));
   check('only the assistant is on the network "llm" (the one with a route to the Internet for a service container; published-port containers use "public"), and it is not on the data network', Object.entries(base.services).every(([n, s]) => ('llm' in (s.networks ?? {})) === (n === 'assistant')) && !('data' in base.services.assistant.networks) && !base.networks.llm?.internal);
-  const nodeBaseUsers = ['identity', 'catalog', 'retrieval', 'registry', 'gateway'].every((n) => base.services[n].build?.additional_contexts?.base === 'service:node-base');
-  check('the five Node services are built on the shared base image (named context "base")', nodeBaseUsers);
+  const nodeBaseUsers = ['identity', 'catalog', 'retrieval', 'registry', 'analytics', 'gateway'].every((n) => base.services[n].build?.additional_contexts?.base === 'service:node-base');
+  check('the six Node services are built on the shared base image (named context "base")', nodeBaseUsers);
 }
 const rawFiles = ['docker-compose.yml', 'docker-compose.override.yml', 'docker-compose.prod.yml', 'docker-compose.debug.yml', 'docker-compose.test.yml'].map((f) => [f, read(f)]);
 check('no compose file contains a literal password, secret or token value', rawFiles.every(([, t]) => !/^\s+\w*(PASSWORD|SECRET|TOKEN)\w*:\s+(?![$"'\/{])\S+/m.test(t.replace(/#.*$/gm, ''))));
@@ -162,7 +162,7 @@ if (test) {
 }
 const debug = merged.debug;
 if (debug) {
-  check('debug: the five Node services start with the inspector on a localhost-only port', ['identity', 'catalog', 'retrieval', 'registry', 'gateway'].every((n) => debug.services[n].command?.some((c) => c.startsWith('--inspect')) && debug.services[n].ports.some((p) => p.host_ip === '127.0.0.1' && p.target === 9229)));
+  check('debug: the six Node services start with the inspector on a localhost-only port', ['identity', 'catalog', 'retrieval', 'registry', 'analytics', 'gateway'].every((n) => debug.services[n].command?.some((c) => c.startsWith('--inspect')) && debug.services[n].ports.some((p) => p.host_ip === '127.0.0.1' && p.target === 9229)));
 }
 
 console.log(`\nPassed: ${passed}  Failed: ${failed}`);

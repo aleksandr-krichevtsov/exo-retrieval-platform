@@ -128,6 +128,8 @@ test('internal endpoints of the services are not reachable, even with a token', 
     '/api/catalog/internal/x',
     '/api/catalog/INTERNAL',
     '/api/registry/internal/results',
+    '/api/analytics/internal/events/training-epoch',
+    '/api/analytics/metrics',
     '/api/assistant/metrics',
     '/api/assistant/metrics?x=1',
   ]) {

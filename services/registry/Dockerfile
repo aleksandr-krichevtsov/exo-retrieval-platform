@@ -14,6 +14,7 @@ COPY identity/package.json identity/
 COPY catalog/package.json catalog/
 COPY retrieval/package.json retrieval/
 COPY registry/package.json registry/
+COPY analytics/package.json analytics/
 COPY gateway/package.json gateway/
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY common common

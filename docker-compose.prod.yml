@@ -29,6 +29,7 @@ secrets:
   rabbitmq_password: { file: ./secrets/rabbitmq_password }
   redis_password: { file: ./secrets/redis_password }
   grafana_admin_password: { file: ./secrets/grafana_admin_password }
+  analytics_anon_salt: { file: ./secrets/analytics_anon_salt }
   gemini_api_key: { file: ./secrets/gemini_api_key }   # from Google AI Studio, put there by the owner (scripts/make-secrets.mjs creates an empty file)
 
 services:
@@ -117,6 +118,18 @@ services:
       REDIS_URL: redis://:$${REDIS_PASSWORD}@redis:6379
       AMQP_URL: amqp://exo:$${RABBITMQ_PASSWORD}@rabbitmq:5672
     secrets: [jwt_secret, internal_token, redis_password, registry_app_password, rabbitmq_password]
+
+  analytics:
+    image: exo/analytics:${EXO_VERSION:?set EXO_VERSION to the version to deploy}
+    environment:
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
+      INTERNAL_TOKEN_FILE: /run/secrets/internal_token
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      RABBITMQ_PASSWORD_FILE: /run/secrets/rabbitmq_password
+      ANALYTICS_ANON_SALT_FILE: /run/secrets/analytics_anon_salt
+      REDIS_URL: redis://:$${REDIS_PASSWORD}@redis:6379
+      AMQP_URL: amqp://exo:$${RABBITMQ_PASSWORD}@rabbitmq:5672
+    secrets: [jwt_secret, internal_token, redis_password, rabbitmq_password, analytics_anon_salt]
 
   inference:
     image: exo/inference:${EXO_VERSION:?set EXO_VERSION to the version to deploy}

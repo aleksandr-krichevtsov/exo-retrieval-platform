@@ -86,6 +86,12 @@ services:
       DATABASE_URL: postgres://registry_app:${REGISTRY_APP_PASSWORD:?set in .env}@db:5432/exo
       AMQP_URL: amqp://exo:${RABBITMQ_PASSWORD:?set in .env}@rabbitmq:5672
 
+  analytics:
+    environment:
+      <<: *database-env
+      AMQP_URL: amqp://exo:${RABBITMQ_PASSWORD:?set in .env}@rabbitmq:5672
+      ANALYTICS_ANON_SALT: ${ANALYTICS_ANON_SALT:-}   # optional: ephemeral per-process salt if empty in development
+
   inference:
     environment:
       AMQP_URL: amqp://exo:${RABBITMQ_PASSWORD:?set in .env}@rabbitmq:5672

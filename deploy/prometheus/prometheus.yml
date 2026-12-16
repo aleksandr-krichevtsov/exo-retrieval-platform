@@ -20,6 +20,7 @@ scrape_configs:
       - { targets: ["catalog:9464"], labels: { service: catalog } }
       - { targets: ["retrieval:9464"], labels: { service: retrieval } }
       - { targets: ["registry:9464"], labels: { service: registry } }
+      - { targets: ["analytics:9464"], labels: { service: analytics } }
   - job_name: inference
     static_configs:
       - { targets: ["inference:8000"], labels: { service: inference } }

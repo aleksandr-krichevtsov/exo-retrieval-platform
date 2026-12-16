@@ -229,6 +229,19 @@ services:
       db: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
 
+  analytics:
+    # Real-time Analytics service: subscribes to exo.events on RabbitMQ (queue analytics.pipeline-events), strips PII
+    # at ingestion, aggregates sliding windows (1m/5m/15m) with Redis ZSET + Pub/Sub fan-out, and serves SSE streams.
+    <<: *node-service
+    image: exo/analytics:${EXO_VERSION:-0.1.0}
+    build:
+      context: ./services
+      dockerfile: analytics/Dockerfile
+      additional_contexts: { base: "service:node-base" }
+      args: { EXO_VERSION: *version }
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+
   inference:
     # Inference service (FastAPI): takes InferenceRequested from RabbitMQ and runs the model backend
     # (MODEL_BACKEND: "stub" for the 8-bin test fixture, "surrogate" for the trained ABC model in models/ together with
@@ -301,6 +314,8 @@ services:
       RETRIEVAL_URL: http://retrieval:3000
       ASSISTANT_URL: http://assistant:8000   # optional route /api/assistant: without it the platform runs without the assistant
       ASSISTANT_TIMEOUT_MS: "60000"          # the assistant waits for a language model; the other routes keep the 10 s default
+      ANALYTICS_URL: http://analytics:3000   # optional route /api/analytics: real-time SSE event stream and windowed snapshots
+      ANALYTICS_TIMEOUT_MS: "3600000"        # keep SSE analytics streams open for up to 1 h (matches nginx proxy_read_timeout)
       RATE_LIMIT_PER_MINUTE: "120"
       RATE_LIMIT_BURST: "30"
       TRUST_PROXY: uniquelocal        # the web container (nginx) is a trusted proxy on the internal network

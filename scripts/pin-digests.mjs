@@ -60,8 +60,8 @@ function process_(file, re) {
 for (const f of DOCKERFILES) process_(f, ARG_RE);
 process_(COMPOSE, IMAGE_RE);
 process_('docker-compose.override.yml', IMAGE_RE);   // dbtools uses the PostgreSQL image
-// The five Node service Dockerfiles and the web/db build stages take their image from the same ARG default; the
+// The six Node service Dockerfiles and the web/db build stages take their image from the same ARG default; the
 // services/* Dockerfiles only name a build stage image, which must equal services/base, so they are pinned too.
-for (const s of ['identity', 'catalog', 'retrieval', 'registry', 'gateway']) process_(`services/${s}/Dockerfile`, ARG_RE);
+for (const s of ['identity', 'catalog', 'retrieval', 'registry', 'analytics', 'gateway']) process_(`services/${s}/Dockerfile`, ARG_RE);
 console.log(problems ? `\n${problems} problem(s)` : `\nAll base images are pinned by digest.${warnings ? ` (${warnings} upstream notice(s) above)` : ''}`);
 process.exit(problems ? 1 : 0);

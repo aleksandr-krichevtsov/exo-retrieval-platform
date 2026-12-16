@@ -19,6 +19,7 @@ COPY identity/package.json identity/
 COPY catalog/package.json catalog/
 COPY retrieval/package.json retrieval/
 COPY registry/package.json registry/
+COPY analytics/package.json analytics/
 COPY gateway/package.json gateway/
 # The npm download cache is a BuildKit cache mount: it speeds up rebuilds and is not part of any layer.
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev

@@ -40,6 +40,9 @@ services:
   registry:
     restart: "no"
     environment: *no-telemetry
+  analytics:
+    restart: "no"
+    environment: *no-telemetry
   inference:
     restart: "no"
     environment: *no-telemetry

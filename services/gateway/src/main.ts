@@ -5,9 +5,15 @@ import { createGateway } from './app';
 
 /** Entry point: configuration from the environment (nothing hard-coded), then listen. The app itself is in app.ts. */
 const logger = new JsonLogger('gateway');
-// The AI assistant is optional: without ASSISTANT_URL there is no /api/assistant route and the platform runs as before. With it, the
-// route waits longer (the assistant waits for a language model) and an assistant that is down does not make the gateway unready.
+// The AI assistant and real-time analytics are optional: without ASSISTANT_URL / ANALYTICS_URL there is no route and
+// the platform runs as before. With them, streaming routes get longer timeouts and their absence does not make the gateway unready.
 const assistantUrl = process.env.ASSISTANT_URL || undefined;
+const analyticsUrl = process.env.ANALYTICS_URL || undefined;
+const routeTimeoutsMs: Record<string, number> = {
+  ...(assistantUrl ? { assistant: Number(process.env.ASSISTANT_TIMEOUT_MS ?? 60_000) } : {}),
+  ...(analyticsUrl ? { analytics: Number(process.env.ANALYTICS_TIMEOUT_MS ?? 3_600_000) } : {}),
+};
+const optionalRoutes = [...(assistantUrl ? ['assistant'] : []), ...(analyticsUrl ? ['analytics'] : [])];
 const { app, limiter } = createGateway({
   routes: {
     identity: required('IDENTITY_URL'),
@@ -15,9 +21,10 @@ const { app, limiter } = createGateway({
     retrieval: required('RETRIEVAL_URL'),
     registry: required('REGISTRY_URL'),
     ...(assistantUrl ? { assistant: assistantUrl } : {}),
+    ...(analyticsUrl ? { analytics: analyticsUrl } : {}),
   },
-  routeTimeoutsMs: assistantUrl ? { assistant: Number(process.env.ASSISTANT_TIMEOUT_MS ?? 60_000) } : undefined,
-  optionalRoutes: assistantUrl ? ['assistant'] : undefined,
+  routeTimeoutsMs: Object.keys(routeTimeoutsMs).length ? routeTimeoutsMs : undefined,
+  optionalRoutes: optionalRoutes.length ? optionalRoutes : undefined,
   jwtSecret: required('JWT_SECRET'),
   ratePerMinute: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 120),
   burst: Number(process.env.RATE_LIMIT_BURST ?? 30),

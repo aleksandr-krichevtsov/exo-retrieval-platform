@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 export const SECRET_NAMES = [
   'postgres_superuser_password', 'exo_admin_password', 'identity_app_password', 'catalog_app_password',
   'retrieval_app_password', 'registry_app_password', 'readonly_password', 'jwt_secret', 'internal_token',
-  'rabbitmq_password', 'redis_password', 'grafana_admin_password',
+  'rabbitmq_password', 'redis_password', 'grafana_admin_password', 'analytics_anon_salt',
 ];
 
 /**
