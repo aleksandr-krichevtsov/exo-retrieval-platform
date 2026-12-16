@@ -26,3 +26,9 @@ test('sweep removes buckets that are full again', () => {
   rl.sweep();
   assert.equal(rl.size, 0);
 });
+
+test('fractional wait times round up to at least 1 second (Retry-After ceiling)', () => {
+  const rl = new RateLimiter(120, 1, () => 0); // 120 rpm = 0.5 s per token
+  assert.equal(rl.take('a'), 0);
+  assert.equal(rl.take('a'), 1); // ceil(0.5) === 1, never 0
+});

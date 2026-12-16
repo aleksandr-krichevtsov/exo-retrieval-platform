@@ -156,7 +156,10 @@ def test_symlink_leaving_the_root_is_not_followed(tmp_path):
     root.mkdir()
     outside = tmp_path / "secret.txt"
     outside.write_text("secret")
-    (root / "link.txt").symlink_to(outside)
+    try:
+        (root / "link.txt").symlink_to(outside)
+    except OSError as exc:
+        pytest.skip(f"symlinks require elevated privilege on this OS: {exc}")
     m = {"files": [{"path": "link.txt", "bytes": 6, "sha256": H.sha256_bytes(b"secret")}]}
     report = M.verify(m, root)
     assert report.findings[0].status == "unsafe" and not report.ok

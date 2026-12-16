@@ -46,6 +46,8 @@ test('JSON keeps the provenance as entity, activity and agent', () => {
   const [doc] = JSON.parse(toJson([r], meta));
   assert.equal(doc.method, 'model-derived (neural surrogate)');
   assert.deepEqual(Object.keys(doc.provenance), ['entity', 'activity', 'agent']);
+  assert.equal(doc.provenance.entity.spectrumSha256, 'a'.repeat(64));
+  assert.equal(doc.provenance.entity.modelSha256, 'b'.repeat(64));
   assert.deepEqual(doc.parameters[0].ci95, [1080, 1430]);
 });
 
