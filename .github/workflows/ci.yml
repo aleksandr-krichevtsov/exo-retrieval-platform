@@ -4,7 +4,8 @@
 #               tests with the coverage gate (lines >= 70 %), npm audit of services and db
 #   python      lint (pyflakes), unit tests with the coverage gate (>= 80 %), pip-audit of the inference service
 #   assistant   the same for the AI assistant service, plus snapshot / prompt-documentation checks, retrieval quality gates, example dialogs
-#   web         web interface: ESLint, format check (Prettier), type check + production build, unit and component tests
+#   web         web interface: ESLint, format check (Prettier), type check + production build, Vitest unit/component tests
+#               with V8 coverage gate (all web/src/ >= 70 %), and Playwright Chromium E2E + axe-core WCAG 2.1 AA accessibility checks
 #   ml          lint (pyflakes), unit & integration tests of exo_ml (>= 80 % coverage), tests of the K1/K4 benchmark exporter,
 #               model-bundle/service sync check
 #   integration PostgreSQL + RabbitMQ + Redis as service containers: migrations, database checks (verify.sh),
@@ -70,8 +71,9 @@ jobs:
         with: { name: coverage-node-unit, path: services/coverage/, if-no-files-found: ignore }
 
   web:
-    # The web interface (React, Vite): the same four checks a developer runs by hand (`npm run lint`, `npx prettier --check .`,
-    # `npm run build`, `npm test`). No dependency audit here yet: `npm audit` reports findings in the front-end tool chain (see docs/cicd).
+    # The web interface (React, Vite): ESLint, Prettier, tsc+vite build, Vitest unit/component tests with V8 coverage
+    # gate (all web/src/ and core >= 70 %), and Playwright E2E + axe-core WCAG 2.1 AA checks. No dependency audit here
+    # yet: `npm audit` reports findings in the front-end tool chain (see docs/cicd).
     runs-on: ubuntu-24.04
     defaults: { run: { working-directory: web } }
     steps:
@@ -85,8 +87,18 @@ jobs:
         run: npx prettier --check .
       - name: Type check and production build
         run: npm run build
-      - name: Unit and component tests
-        run: npm test
+      - name: Unit and component tests with V8 coverage gate (all web/src/ >= 70 %)
+        run: npm run coverage
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: coverage-web, path: web/coverage/, if-no-files-found: ignore }
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end and WCAG 2.1 AA accessibility tests (Playwright + axe-core)
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: playwright-traces, path: web/test-results/, if-no-files-found: ignore }
 
   python:
     runs-on: ubuntu-24.04

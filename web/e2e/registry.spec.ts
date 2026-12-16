@@ -1,17 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi, signIn } from './mock-api';
+import { RegistryPage } from './pages/registry.page';
+import { SignInPage } from './pages/sign-in.page';
 
 test('UC-2 / S2: a curator sees what may leave the platform and exports the allowed results', async ({ page }) => {
   const api = await mockApi(page);
-  await signIn(page, 'anna.weber@example.org');
+  const signInPage = new SignInPage(page);
+  const registry = new RegistryPage(page);
+  await signInPage.signInAs('anna.weber@example.org');
   await expect(page).toHaveURL(/\/registry$/);
   await expect(page.getByText('2 shared results · showing 1 to 2')).toBeVisible();
 
-  await page.getByLabel('Select all results on this page').filter({ visible: true }).check();
-  await expect(page.getByText('2 selected')).toBeVisible();
-  await page.getByRole('button', { name: /Export selected/ }).click();
-
-  const dialog = page.getByRole('dialog', { name: 'Export 2 results' });
+  const dialog = await registry.selectAllAndOpenExport();
+  await expect(dialog).toHaveAccessibleName('Export 2 results');
   await expect(dialog.getByRole('alert')).toContainText('1 of 2 results cannot be exported');
   await expect(dialog.getByRole('row', { name: /bbbbbbbb|exo/ })).toContainText('Not allowed');
   const download = page.waitForEvent('download');
@@ -23,8 +24,10 @@ test('UC-2 / S2: a curator sees what may leave the platform and exports the allo
 
 test('S2-A1: nothing found repeats the filters and offers Clear filters', async ({ page }) => {
   await mockApi(page);
-  await signIn(page, 'anna.weber@example.org');
-  await page.getByLabel('Search', { exact: true }).fill('zzzz');
+  const signInPage = new SignInPage(page);
+  const registry = new RegistryPage(page);
+  await signInPage.signInAs('anna.weber@example.org');
+  await registry.searchInput.fill('zzzz');
   await expect(page.getByRole('heading', { name: 'No shared results match these filters' })).toBeVisible();
   await expect(page.getByText('Nothing in the registry has an ID or checksum starting with zzzz.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).last().click();

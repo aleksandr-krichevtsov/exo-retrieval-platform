@@ -22,6 +22,7 @@ const PAGES: { name: string; user?: string; path: string; ready: string }[] = [
   { name: 'Reports', user: 'tom.novak@example.org', path: '/reports', ready: 'Reports' },
   { name: 'Registry', user: 'anna.weber@example.org', path: '/registry', ready: 'Registry' },
   { name: 'Models and data', user: 'admin@example.org', path: '/admin/models', ready: 'Models and data' },
+  { name: 'Assistant', user: 'tom.novak@example.org', path: '/assistant', ready: 'Assistant' },
   { name: 'Public result', path: '/public/exo.test.result-0001', ready: 'Result exo.test.result-0001' },
   { name: 'Design system', path: '/design-system', ready: 'Design system' },
 ];

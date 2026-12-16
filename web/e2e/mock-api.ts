@@ -92,6 +92,8 @@ export interface MockOptions {
   failFirstRun?: boolean;
   /** Shared results in the registry. */
   registry?: ReturnType<typeof result>[];
+  /** Answer POST /assistant/v1/chat/stream with HTTP 429 and Retry-After: 9. */
+  assistantRateLimit?: boolean;
 }
 export interface MockState {
   jobPolls: number;
@@ -109,6 +111,38 @@ export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockS
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   const registry = opts.registry ?? [result(R1, 'shared'), result(R2, 'public', false, MV_NC, 'u-lea')];
+  const sessions: { id: string; title: string; created_at: string }[] = [];
+  const profile = {
+    settings: { formality: 'neutral', length: 'medium', level: 'intermediate' },
+    facts: ['Hot Jupiters'],
+  };
+  const assistantAnswer = {
+    sessionId: 'sess-e2e-1',
+    messageId: 42,
+    answer:
+      'The ABC neural surrogate uses a 5-flow Conditional MAF ensemble with Mahalanobis OOD threshold 11.65 [S1].',
+    language: 'en',
+    intent: 'methods',
+    outcome: 'ok',
+    sources: [
+      {
+        label: 'S1',
+        title: 'Model card (docs/ml/model-card.md)',
+        section: 'OOD reliability flag',
+        page: null,
+        kind: 'platform-doc',
+        licence: 'MIT (own work of the repository)',
+        source: 'docs/ml/model-card.md',
+      },
+    ],
+    tools: [],
+    model: 'gemini-3-flash-preview',
+    fallbackFrom: null,
+    degraded: null,
+    warnings: [],
+    cached: false,
+    latencyMs: 620,
+  };
   await page.route('**/api/**', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -270,6 +304,66 @@ export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockS
         },
         201,
       );
+    }
+    if (m === 'GET' && path === '/assistant/v1/sessions') return json(route, { sessions });
+    if (m === 'GET' && path === '/assistant/v1/sessions/sess-e2e-1')
+      return json(route, {
+        id: 'sess-e2e-1',
+        title: 'OOD threshold question',
+        messages: [
+          { id: 41, role: 'user', content: 'What is the OOD threshold?', meta: {}, createdAt: '2026-12-15T12:00:00Z' },
+          {
+            id: 42,
+            role: 'assistant',
+            content: assistantAnswer.answer,
+            meta: assistantAnswer,
+            createdAt: '2026-12-15T12:00:01Z',
+          },
+        ],
+      });
+    if (m === 'DELETE' && path.startsWith('/assistant/v1/sessions/')) {
+      const sid = path.split('/').pop();
+      const idx = sessions.findIndex((s) => s.id === sid);
+      if (idx >= 0) sessions.splice(idx, 1);
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (m === 'GET' && path === '/assistant/v1/profile') return json(route, profile);
+    if (m === 'PUT' && path === '/assistant/v1/profile') {
+      const body = req.postDataJSON();
+      if (body.settings) Object.assign(profile.settings, body.settings);
+      return json(route, profile);
+    }
+    if (m === 'DELETE' && path === '/assistant/v1/profile') {
+      sessions.length = 0;
+      profile.facts = [];
+      return json(route, { sessionsDeleted: 1 });
+    }
+    if (m === 'POST' && path === '/assistant/v1/feedback') return json(route, { status: 'ok' });
+    if (m === 'POST' && path === '/assistant/v1/chat/stream') {
+      if (opts.assistantRateLimit) {
+        return route.fulfill({
+          status: 429,
+          headers: { 'content-type': 'application/json', 'retry-after': '9' },
+          body: JSON.stringify({
+            statusCode: 429,
+            error: 'TOO_MANY_REQUESTS',
+            message: 'Too many questions. Please wait before asking again.',
+          }),
+        });
+      }
+      if (!sessions.some((s) => s.id === 'sess-e2e-1')) {
+        sessions.unshift({ id: 'sess-e2e-1', title: 'OOD threshold question', created_at: '2026-12-15T12:00:00Z' });
+      }
+      const events = [
+        { type: 'status', stage: 'searching', sessionId: 'sess-e2e-1' },
+        { type: 'token', text: 'The ABC neural surrogate ' },
+        { type: 'done', response: assistantAnswer },
+      ];
+      return route.fulfill({
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+        body: events.map((e) => `event: e\ndata: ${JSON.stringify(e)}\n\n`).join(''),
+      });
     }
     return json(route, { statusCode: 501, message: `Not mocked: ${m} ${path}` }, 501);
   });

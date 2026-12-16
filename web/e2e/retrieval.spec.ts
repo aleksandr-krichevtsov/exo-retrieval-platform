@@ -1,34 +1,38 @@
 import { expect, test } from '@playwright/test';
 import { csv, GRID, mockApi, R1, signIn } from './mock-api';
+import { RetrievePage } from './pages/retrieve.page';
+import { SignInPage } from './pages/sign-in.page';
 
 test('UC-1 / S1: an invalid file is caught at once, a valid one is retrieved and the result page opens', async ({
   page,
 }) => {
   const api = await mockApi(page);
-  await signIn(page);
+  const signInPage = new SignInPage(page);
+  const retrieve = new RetrievePage(page);
+  await signInPage.signInAs('tom.novak@example.org');
   await expect(page).toHaveURL(/\/results$/); // S3 step 1: researchers start on My results
   await page.getByRole('link', { name: 'New retrieval' }).first().click();
   await expect(page.getByRole('heading', { name: 'New retrieval' })).toBeVisible();
 
   // A1: checked when chosen, before any upload; nothing is sent and Run retrieval stays disabled.
-  await page.getByLabel('Spectrum file').setInputFiles(
+  await retrieve.chooseSpectrum(
     csv(
       'short.csv',
       GRID.slice(0, 6).map((w) => `${w},0.0145,0.00004`),
     ),
   );
-  await expect(page.getByTestId('dropzone').getByRole('alert')).toHaveText(
+  await expect(retrieve.dropzone.getByRole('alert')).toHaveText(
     'This file has 6 wavelength bins. The model needs 8 bins on the demo-8 grid, from 1 to 7.3 µm.',
   );
-  await expect(page.getByRole('list', { name: 'Progress' })).toContainText('Validate (failed)');
-  await expect(page.getByRole('button', { name: 'Run retrieval' })).toBeDisabled();
+  await expect(retrieve.stepper).toContainText('Validate (failed)');
+  await expect(retrieve.runButton).toBeDisabled();
   await expect(page.getByText('Nothing was stored. Fix the file to continue.')).toBeVisible();
   expect(api.calls.filter((c) => c.startsWith('POST /retrieval/spectra'))).toHaveLength(0);
 
   // A valid file: Run retrieval → running → result page with values, spectrum plot and reliability.
-  await page.getByLabel('Spectrum file').setInputFiles(csv('planet.csv'));
+  await retrieve.chooseSpectrum(csv('planet.csv'));
   await expect(page.getByText('8 wavelength bins on the demo-8 grid. The file is ready.')).toBeVisible();
-  await page.getByRole('button', { name: 'Run retrieval' }).click();
+  await retrieve.submit();
   await expect(page).toHaveURL(new RegExp(`/results/${R1}$`));
   await expect(page.getByRole('heading', { name: 'planet.csv', level: 1 })).toBeVisible();
   await expect(page.getByText('Retrieval finished')).toBeVisible();
@@ -50,13 +54,14 @@ test('UC-1 / S1: an invalid file is caught at once, a valid one is retrieved and
 test('S1-E2: an expired session opens a sign-in dialog over the page; the chosen file stays', async ({ page }) => {
   await mockApi(page, { expireAfter: 5 });
   await signIn(page);
-  await page.goto('/retrieve');
-  await page.getByLabel('Spectrum file').setInputFiles(csv('planet.csv'));
-  await page.getByRole('button', { name: 'Run retrieval' }).click();
+  const retrieve = new RetrievePage(page);
+  await retrieve.goto();
+  await retrieve.chooseSpectrum(csv('planet.csv'));
+  await retrieve.submit();
   const dialog = page.getByRole('dialog', { name: 'Your session has expired' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel('E-mail')).toHaveValue('tom.novak@example.org');
-  await expect(page.getByTestId('dropzone')).toContainText('planet.csv');
+  await expect(retrieve.dropzone).toContainText('planet.csv');
   await expect(page).toHaveURL(/\/retrieve$/);
 });
 
