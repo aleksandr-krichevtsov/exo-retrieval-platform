@@ -1,0 +1,20 @@
+flowchart TB
+  subgraph CI["GitHub Actions CI (11 jobs in ci.yml + 3 jobs in integrity.yml)"]
+    direction LR
+    S1["Static & Lint\nESLint · Prettier · pyflakes\nhadolint · shellcheck · Bicep\nnpm/pip audit · check-containers"]
+    S2["Unit & Property\nnode:test (112 CI / 111+1 Win) · unittest (94 + 140)\nexo_ml (17) · pytest (205 CI / 199+6 Win)\nVitest (103) · Mutation (24)"]
+    S3["Integration & Contract\nReal PG + MQ + Redis (16 int)\nDB verify (39) · OpenAPI (103)\nAsyncAPI · Export Schema · Golden Vectors"]
+    S4["E2E, A11y & Resilience\nscripts/e2e.sh (28) · Playwright (106+2)\naxe-core WCAG 2.1 AA (64)\nresilience.mjs (11) · Load Curves"]
+  end
+
+  subgraph Artifacts["Automated Reports & Evidence"]
+    A1["Coverage XML & LCOV\n74.1–97.0 % across 7 gated suites"]
+    A2["JSON Evidence & Charts\nmetrics-summary · load · mutation\ndefects-and-cycles · fig1–fig6"]
+    A3["Qualitative Audits\n6 Exploratory Charters (incl. live ET-06)\nNielsen 10 · Walkthroughs · Lighthouse"]
+  end
+
+  S1 --> S2 --> S3 --> S4
+  S2 --> A1
+  S3 --> A2
+  S4 --> A2
+  S4 --> A3

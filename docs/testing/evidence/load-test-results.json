@@ -1,0 +1,227 @@
+{
+  "generatedAtUtc": "2026-12-15T19:19:37.122Z",
+  "environment": {
+    "os": "win32 10.0.26300",
+    "cpuModel": "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics",
+    "cpuCores": 16,
+    "memoryGiB": 15.3,
+    "nodeVersion": "v24.20.0"
+  },
+  "gatewayConcurrency": [
+    {
+      "vus": 1,
+      "requests": 100,
+      "wallMs": 400.3,
+      "rps": 249.8,
+      "meanMs": 4,
+      "p50Ms": 3.65,
+      "p95Ms": 7.2,
+      "p99Ms": 8.73,
+      "maxMs": 11.52,
+      "statuses": {
+        "200": 100
+      },
+      "errorRatePct": 0
+    },
+    {
+      "vus": 5,
+      "requests": 100,
+      "wallMs": 298.5,
+      "rps": 335,
+      "meanMs": 14.82,
+      "p50Ms": 14,
+      "p95Ms": 20.02,
+      "p99Ms": 22.04,
+      "maxMs": 22.1,
+      "statuses": {
+        "200": 100
+      },
+      "errorRatePct": 0
+    },
+    {
+      "vus": 10,
+      "requests": 100,
+      "wallMs": 243.9,
+      "rps": 410.1,
+      "meanMs": 24.16,
+      "p50Ms": 23.24,
+      "p95Ms": 30.44,
+      "p99Ms": 30.96,
+      "maxMs": 31.04,
+      "statuses": {
+        "200": 100
+      },
+      "errorRatePct": 0
+    },
+    {
+      "vus": 20,
+      "requests": 100,
+      "wallMs": 225.5,
+      "rps": 443.5,
+      "meanMs": 44.37,
+      "p50Ms": 44.11,
+      "p95Ms": 56.46,
+      "p99Ms": 57.2,
+      "maxMs": 57.45,
+      "statuses": {
+        "200": 100
+      },
+      "errorRatePct": 0
+    },
+    {
+      "vus": 40,
+      "requests": 200,
+      "wallMs": 392.5,
+      "rps": 509.5,
+      "meanMs": 77.03,
+      "p50Ms": 76.98,
+      "p95Ms": 91.27,
+      "p99Ms": 91.73,
+      "maxMs": 91.82,
+      "statuses": {
+        "200": 200
+      },
+      "errorRatePct": 0
+    }
+  ],
+  "rateLimitStress": {
+    "configuredRpm": 120,
+    "configuredBurst": 30,
+    "floodClientTotal": 60,
+    "floodStatuses": {
+      "200": 30,
+      "429": 30
+    },
+    "retryAfterMinSec": 1,
+    "retryAfterMaxSec": 1,
+    "isolatedClientTotal": 10,
+    "isolatedStatuses": {
+      "200": 10
+    },
+    "passed": true
+  },
+  "inferenceStub": {
+    "modelInfo": {
+      "name": "stub",
+      "softwareVersion": "stub-0.1.0",
+      "stub": true,
+      "parameters": [
+        "temperature",
+        "log_h2o",
+        "log_co2",
+        "log_ch4",
+        "log_co",
+        "log_nh3"
+      ]
+    },
+    "stages": [
+      {
+        "vus": 1,
+        "requests": 30,
+        "wallMs": 462.6,
+        "rps": 64.8,
+        "meanMs": 15.42,
+        "p50Ms": 15.45,
+        "p95Ms": 16.32,
+        "p99Ms": 17.04,
+        "maxMs": 17.04,
+        "statuses": {
+          "200": 30
+        },
+        "errorRatePct": 0
+      },
+      {
+        "vus": 5,
+        "requests": 30,
+        "wallMs": 49.1,
+        "rps": 610.8,
+        "meanMs": 7.78,
+        "p50Ms": 7.71,
+        "p95Ms": 10.93,
+        "p99Ms": 10.98,
+        "maxMs": 10.98,
+        "statuses": {
+          "200": 30
+        },
+        "errorRatePct": 0
+      },
+      {
+        "vus": 10,
+        "requests": 40,
+        "wallMs": 61.7,
+        "rps": 648.4,
+        "meanMs": 14.49,
+        "p50Ms": 14.49,
+        "p95Ms": 17.05,
+        "p99Ms": 17.86,
+        "maxMs": 17.86,
+        "statuses": {
+          "200": 40
+        },
+        "errorRatePct": 0
+      }
+    ]
+  },
+  "inferenceSurrogate": {
+    "modelInfo": {
+      "name": "surrogate",
+      "softwareVersion": "surrogate-maf5-0.1.0",
+      "stub": false,
+      "parameters": [
+        "temperature",
+        "log_h2o",
+        "log_co2",
+        "log_ch4",
+        "log_co",
+        "log_nh3"
+      ]
+    },
+    "stages": [
+      {
+        "vus": 1,
+        "requests": 20,
+        "wallMs": 6565.6,
+        "rps": 3,
+        "meanMs": 328.28,
+        "p50Ms": 322.05,
+        "p95Ms": 343.5,
+        "p99Ms": 355.87,
+        "maxMs": 355.87,
+        "statuses": {
+          "200": 20
+        },
+        "errorRatePct": 0
+      },
+      {
+        "vus": 2,
+        "requests": 20,
+        "wallMs": 6528.1,
+        "rps": 3.1,
+        "meanMs": 635.53,
+        "p50Ms": 648.01,
+        "p95Ms": 672.6,
+        "p99Ms": 685.76,
+        "maxMs": 685.76,
+        "statuses": {
+          "200": 20
+        },
+        "errorRatePct": 0
+      },
+      {
+        "vus": 4,
+        "requests": 20,
+        "wallMs": 6559.8,
+        "rps": 3,
+        "meanMs": 1212.43,
+        "p50Ms": 1306.45,
+        "p95Ms": 1341.8,
+        "p99Ms": 1357.41,
+        "maxMs": 1357.41,
+        "statuses": {
+          "200": 20
+        },
+        "errorRatePct": 0
+      }
+    ]
+  }
+}

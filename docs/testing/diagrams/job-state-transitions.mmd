@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> queued : POST /retrieval/jobs\n(transactional outbox: InferenceRequested)
+  queued --> running : InferenceStarted\n(worker consumes queue)
+  queued --> failed : InferenceFailed / invalid command DLQ\n(onInvalid handler)
+  running --> running : InferenceCompleted -> ResultProduced\n(awaits registry persistence)
+  running --> succeeded : ResultStored\n(registry committed + inbox idempotent)
+  running --> failed : InferenceFailed / ResultRejected\n/ 15-min stale timeout / DLQ exhausted
+  failed --> queued : POST /retrieval/jobs (Retry)\n(idempotent re-queue on same spectrum+model)
+  failed --> succeeded : Late ResultStored\n(registry already persisted result; DEF-014)
+  succeeded --> succeeded : Duplicate event ignored\n(inbox deduplication; terminal state)

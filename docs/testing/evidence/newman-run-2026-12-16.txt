@@ -1,0 +1,80 @@
+newman
+
+Exo Retrieval Platform API — Test Suite
+
+□ 1. Health & Security Boundaries
+└ Gateway liveness
+  GET http://localhost:8080/health/live [200 OK, 282B, 31ms]
+  √  HTTP 200 OK
+  √  status is ok
+  √  x-correlation-id returned
+
+└ Gateway readiness
+  GET http://localhost:8080/health/ready [200 OK, 378B, 10ms]
+  √  HTTP 200 OK
+  √  all core services ready
+
+└ Protected endpoint without token -> 401
+  GET http://localhost:8080/api/catalog/datasets [401 Unauthorized, 407B, 10ms]
+  √  HTTP 401 Unauthorized
+  √  common error body
+
+└ Internal endpoint blocked at gateway -> 404
+  POST http://localhost:8080/api/registry/internal/results [404 Not Found, 391B, 5ms]
+  √  HTTP 404 Not Found
+  √  common error format
+
+□ 2. Authentication & RBAC
+└ Sign in as researcher (Tom Novak)
+  POST http://localhost:8080/api/identity/auth/login [200 OK, 547B, 375ms]
+  √  HTTP 200 OK
+  √  JWT token returned
+
+└ Sign in as curator (Anna Weber)
+  POST http://localhost:8080/api/identity/auth/login [200 OK, 543B, 309ms]
+  √  HTTP 200 OK
+
+└ Researcher denied curator registry search -> 403
+  GET http://localhost:8080/api/registry/registry/results?limit=5 [403 Forbidden, 421B, 26ms]
+  √  HTTP 403 Forbidden
+  √  error code is FORBIDDEN
+
+└ Curator denied researcher grid/upload -> 403
+  GET http://localhost:8080/api/retrieval/grid [403 Forbidden, 415B, 14ms]
+  √  HTTP 403 Forbidden
+
+□ 3. Catalog, Registry & Public Access
+└ List usable model versions (researcher)
+  GET http://localhost:8080/api/catalog/model-versions?usable=true [200 OK, 1.25kB, 40ms]
+  √  HTTP 200 OK
+  √  all usable models are active, calibrated stage-2
+
+└ Curator searches shared results
+  GET http://localhost:8080/api/registry/registry/results?inDistribution=true&limit=5 [200 OK, 5.76kB, 31ms]
+  √  HTTP 200 OK
+  √  paged items returned with provenance
+
+└ Public result page without auth (no agentUserId leaked)
+  GET http://localhost:8080/api/registry/public/results/exo.test.result-0001 [200 OK, 1.38kB, 21ms]
+  √  HTTP 200 OK
+  √  personal agentUserId stripped from public provenance
+
+┌─────────────────────────┬───────────────────┬───────────────────┐
+│                         │          executed │            failed │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│              iterations │                 1 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│                requests │                11 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│            test-scripts │                11 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│      prerequest-scripts │                 0 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│              assertions │                21 │                 0 │
+├─────────────────────────┴───────────────────┴───────────────────┤
+│ total run duration: 1785ms                                      │
+├─────────────────────────────────────────────────────────────────┤
+│ total data received: 8.81kB (approx)                            │
+├─────────────────────────────────────────────────────────────────┤
+│ average response time: 79ms [min: 5ms, max: 375ms, s.d.: 125ms] │
+└─────────────────────────────────────────────────────────────────┘

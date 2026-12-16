@@ -1,0 +1,388 @@
+{
+  "generatedAtUtc": "2026-12-16T12:36:58.808Z",
+  "environment": {
+    "os": "win32 10.0.26300",
+    "cpuModel": "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics",
+    "cpuCores": 16,
+    "memoryGiB": 15.3,
+    "nodeVersion": "v24.20.0"
+  },
+  "totals": {
+    "localExecuted": {
+      "suites": 12,
+      "passed": 920,
+      "failed": 0,
+      "skipped": 9,
+      "passRatePct": 100,
+      "durationSec": 263.1
+    },
+    "ciAndStackReference": {
+      "suites": 12,
+      "passed": 403,
+      "failed": 3
+    },
+    "combinedAllAutomatedChecks": 1323,
+    "combinedExecutedChecks": 1326,
+    "combinedPassRatePct": 99.77
+  },
+  "suites": [
+    {
+      "id": "services-node-unit",
+      "name": "Node services (unit + property)",
+      "level": "Unit & Property",
+      "tool": "node:test + V8 LCOV",
+      "passed": 111,
+      "failed": 0,
+      "skipped": 1,
+      "durationMs": 47888,
+      "exitCode": 0,
+      "coverage": {
+        "linesPct": 74.1,
+        "branchesPct": 88.9,
+        "functionsPct": 76.4,
+        "gatePct": 70
+      },
+      "notes": "1 test skipped on Windows (python3 contract helper runs on Linux CI); CI also runs 16 real DB/MQ/Redis integration tests reaching 86.9 % lines."
+    },
+    {
+      "id": "services-inference",
+      "name": "Inference service (unit + property)",
+      "level": "Unit & Property",
+      "tool": "unittest + coverage.py",
+      "passed": 94,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 18096,
+      "exitCode": 0,
+      "coverage": {
+        "totalPct": 93,
+        "gatePct": 80
+      },
+      "notes": "Statement + branch coverage across FastAPI API, ModelBackend, SurrogateBackend, RabbitMQ worker, artifact_store and observability."
+    },
+    {
+      "id": "services-assistant",
+      "name": "AI assistant (unit + API + prompt-injection)",
+      "level": "Unit & API",
+      "tool": "unittest + coverage.py",
+      "passed": 140,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 61165,
+      "exitCode": 0,
+      "coverage": {
+        "totalPct": 91,
+        "gatePct": 80
+      },
+      "notes": "Covers RAG retrieval, 6 read-only tools, Gemini routing/fallback/circuit breaker, prompt-injection defense, limits, sessions and streaming."
+    },
+    {
+      "id": "ml-pipeline",
+      "name": "ML pipeline (exo_ml + exporter + model sync)",
+      "level": "Unit & Integration",
+      "tool": "unittest + coverage.py",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 40460,
+      "exitCode": 0,
+      "coverage": {
+        "totalPct": 92,
+        "gatePct": 80
+      },
+      "notes": "11 exo_ml tests (92 % stmt+branch), 5 K1/K4 exporter tests, 1 cross-artifact SHA-256 sync check."
+    },
+    {
+      "id": "integrity-python",
+      "name": "Cryptography component (Python)",
+      "level": "Unit & Security",
+      "tool": "pytest + coverage.py",
+      "passed": 199,
+      "failed": 0,
+      "skipped": 6,
+      "durationMs": 19980,
+      "exitCode": 0,
+      "coverage": {
+        "totalPct": 96,
+        "gatePct": 90
+      },
+      "notes": "6 POSIX-only/symlink tests skipped on Windows (all 205 pass with 97 % branch coverage on Linux CI)."
+    },
+    {
+      "id": "integrity-node",
+      "name": "Cryptography verifier (Node.js golden vectors)",
+      "level": "Contract & Security",
+      "tool": "node:test",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 389,
+      "exitCode": 0,
+      "coverage": null,
+      "notes": "Cross-language parity with Python RFC 8032 / DSSE PAE / canonical JSON vectors."
+    },
+    {
+      "id": "web-vitest",
+      "name": "Web frontend (unit & component + V8 coverage)",
+      "level": "Component",
+      "tool": "Vitest + Testing Library + @vitest/coverage-v8",
+      "passed": 103,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 11664,
+      "exitCode": 0,
+      "coverage": {
+        "linesPct": 93.8,
+        "branchesPct": 85.9,
+        "functionsPct": 83.7,
+        "coreLinesPct": 90.6,
+        "gatePct": 70
+      },
+      "notes": "20 test files covering all 16 route pages, AppShell/UI primitives, API client/endpoints, auth guards/schemas, CSV/batch/retrieval state machine, results/provenance/CSV export, display settings, stores and hooks. All web/src/: 93.8% lines (gate >= 70%); core (api+features+lib+stores): 90.6% lines (gate >= 70%)."
+    },
+    {
+      "id": "web-playwright",
+      "name": "Web E2E, Adaptive UI & WCAG 2.1 AA (axe-core)",
+      "level": "E2E & Accessibility",
+      "tool": "Playwright + @axe-core/playwright",
+      "passed": 106,
+      "failed": 0,
+      "skipped": 2,
+      "durationMs": 58385,
+      "exitCode": 0,
+      "coverage": null,
+      "notes": "Desktop Chrome + Pixel 7 mobile: Page Object flows (UC-1, UC-2, Assistant, Adaptive UI) + 64 axe-core WCAG 2.1 A/AA checks (16 pages x 2 themes x 2 viewports); 2 touch-only checks skipped on desktop."
+    },
+    {
+      "id": "db-cloud-unit",
+      "name": "Managed PostgreSQL setup (unit)",
+      "level": "Unit",
+      "tool": "node:test",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 269,
+      "exitCode": 0,
+      "coverage": null,
+      "notes": "CI job db-cloud additionally runs 15 live checks against a non-superuser PostgreSQL 16 container."
+    },
+    {
+      "id": "kpi-benchmark-unit",
+      "name": "KPI K1/K4 benchmark harness (unit)",
+      "level": "Unit",
+      "tool": "node:test",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 941,
+      "exitCode": 0,
+      "coverage": null,
+      "notes": "Verifies 1,000-spectrum batch timing and schema-valid export accounting against a fake platform API."
+    },
+    {
+      "id": "container-static",
+      "name": "Container & Compose static security checks",
+      "level": "Static & Config",
+      "tool": "scripts/check-containers.mjs + pin-digests.mjs",
+      "passed": 132,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 3800,
+      "exitCode": 0,
+      "coverage": null,
+      "notes": "131 Dockerfile/.dockerignore/Compose security rules + 21/21 @sha256 digest pin verification."
+    },
+    {
+      "id": "export-schema-contract",
+      "name": "Registry JSON export schema contract",
+      "level": "Contract",
+      "tool": "scripts/check-export-schema.mjs",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 92,
+      "exitCode": 0,
+      "coverage": null,
+      "notes": "Validates compiled registry toJson() output against docs/api/export/export-record.schema.json."
+    }
+  ],
+  "ciAndStackSuites": [
+    {
+      "id": "services-node-integration",
+      "name": "Node services integration (real PG/MQ/Redis)",
+      "level": "Integration",
+      "tool": "node:test + V8 LCOV",
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0,
+      "coverageLinesPct": 86.9,
+      "evidence": "docs/backend/evidence/coverage-node-unit-and-integration.txt + CI job integration"
+    },
+    {
+      "id": "db-verify",
+      "name": "PostgreSQL roles, constraints & triggers",
+      "level": "Integration",
+      "tool": "db/scripts/verify.sh",
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "docs/backend/evidence/check-all-summary.txt + CI job integration"
+    },
+    {
+      "id": "stack-e2e",
+      "name": "Full-stack gateway end-to-end flow",
+      "level": "E2E",
+      "tool": "scripts/e2e.sh",
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "docs/backend/evidence/check-all-summary.txt + CI job integration"
+    },
+    {
+      "id": "openapi-contract",
+      "name": "HTTP OpenAPI 3.0 contract verification",
+      "level": "Contract",
+      "tool": "docs/api/tools/contract-test.mjs (Ajv)",
+      "passed": 103,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "docs/backend/evidence/check-all-summary.txt + CI job integration"
+    },
+    {
+      "id": "asyncapi-contract",
+      "name": "AsyncAPI 3.0 & JSON Schema message validation",
+      "level": "Contract",
+      "tool": "docs/api/tools/asyncapi-validate.mjs",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "docs/backend/evidence/check-all-summary.txt + CI job integration"
+    },
+    {
+      "id": "resilience",
+      "name": "Fault-injection & DLQ resilience suite",
+      "level": "Resilience",
+      "tool": "scripts/resilience.mjs",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "docs/backend/evidence/resilience.txt"
+    },
+    {
+      "id": "infra-scripts",
+      "name": "Azure deployment scripts (fake az CLI)",
+      "level": "Integration",
+      "tool": "infra/scripts/test-scripts.sh",
+      "passed": 79,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "CI job infra (75 + 4 skipped on Git Bash; 79/79 on Linux CI)"
+    },
+    {
+      "id": "db-cloud-live",
+      "name": "Managed-like non-superuser PostgreSQL setup",
+      "level": "Integration",
+      "tool": "db/cloud/test-cloud-setup.sh",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "CI job db-cloud"
+    },
+    {
+      "id": "nginx-template",
+      "name": "Web nginx config template (real nginx)",
+      "level": "Config",
+      "tool": "web/scripts/test-nginx-template.sh",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "CI job containers (green on 73b0276)"
+    },
+    {
+      "id": "container-runtime",
+      "name": "Docker build, size, start, memory & stop metrics",
+      "level": "Runtime / Container",
+      "tool": "scripts/container-metrics.mjs",
+      "passed": 69,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "docs/containerization/evidence/container-metrics-2026-12-05.md"
+    },
+    {
+      "id": "assistant-dialogs-fake",
+      "name": "AI assistant scripted dialog verification",
+      "level": "E2E / AI",
+      "tool": "services/assistant/scripts/dialogs.py (fake)",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "docs/ai-assistant/evidence/dialogs-fake.md + CI job assistant"
+    },
+    {
+      "id": "assistant-dialogs-live",
+      "name": "AI assistant live Gemini API dialogs",
+      "level": "E2E / AI (Live)",
+      "tool": "services/assistant/scripts/dialogs.py (gemini)",
+      "passed": 12,
+      "failed": 3,
+      "skipped": 0,
+      "evidence": "docs/ai-assistant/evidence/dialogs-gemini.md (plus D05 factual error disclosed)"
+    }
+  ],
+  "locBySubsystem": {
+    "db": {
+      "prodFiles": 18,
+      "prodLoc": 1751,
+      "testFiles": 3,
+      "testLoc": 208
+    },
+    "tooling-and-load": {
+      "prodFiles": 20,
+      "prodLoc": 2982,
+      "testFiles": 7,
+      "testLoc": 1361
+    },
+    "infra": {
+      "prodFiles": 16,
+      "prodLoc": 1582,
+      "testFiles": 1,
+      "testLoc": 201
+    },
+    "integrity": {
+      "prodFiles": 22,
+      "prodLoc": 1820,
+      "testFiles": 11,
+      "testLoc": 1551
+    },
+    "ml": {
+      "prodFiles": 25,
+      "prodLoc": 5347,
+      "testFiles": 6,
+      "testLoc": 543
+    },
+    "assistant": {
+      "prodFiles": 22,
+      "prodLoc": 3898,
+      "testFiles": 11,
+      "testLoc": 1748
+    },
+    "services-node": {
+      "prodFiles": 60,
+      "prodLoc": 4884,
+      "testFiles": 28,
+      "testLoc": 3187
+    },
+    "inference": {
+      "prodFiles": 10,
+      "prodLoc": 1287,
+      "testFiles": 8,
+      "testLoc": 1060
+    },
+    "web": {
+      "prodFiles": 102,
+      "prodLoc": 8168,
+      "testFiles": 31,
+      "testLoc": 3417
+    }
+  }
+}

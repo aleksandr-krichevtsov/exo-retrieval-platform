@@ -1,0 +1,254 @@
+{
+  "generatedAtUtc": "2026-12-16T13:46:38.782Z",
+  "nodeVersion": "v24.20.0",
+  "platform": "win32",
+  "totalMutants": 24,
+  "equivalentMutants": 1,
+  "baselineKilledBeforeS7": 21,
+  "baselineBeforeS7Pct": 87.5,
+  "killed": 23,
+  "survived": 1,
+  "mutationScorePct": 95.8,
+  "totalDurationMs": 3036,
+  "byModule": {
+    "spectrum-csv": {
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "total": 11,
+      "killed": 10,
+      "survived": 1,
+      "scorePct": 90.9
+    },
+    "rate-limiter": {
+      "sourceFile": "services/gateway/src/rate-limiter.ts",
+      "total": 7,
+      "killed": 7,
+      "survived": 0,
+      "scorePct": 100
+    },
+    "export-format": {
+      "sourceFile": "services/registry/src/export-format.ts",
+      "total": 6,
+      "killed": 6,
+      "survived": 0,
+      "scorePct": 100
+    }
+  },
+  "mutants": [
+    {
+      "id": "M01",
+      "module": "spectrum-csv",
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "category": "guard-removal",
+      "description": "Disable empty-file check (lines.length === 0 -> < 0)",
+      "outcome": "KILLED",
+      "durationMs": 125
+    },
+    {
+      "id": "M02",
+      "module": "spectrum-csv",
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "category": "input-normalisation",
+      "description": "Disable UTF-8 BOM stripping at start of CSV",
+      "outcome": "SURVIVED",
+      "durationMs": 123
+    },
+    {
+      "id": "M03",
+      "module": "spectrum-csv",
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "category": "guard-removal",
+      "description": "Disable missing-column validation check",
+      "outcome": "KILLED",
+      "durationMs": 123
+    },
+    {
+      "id": "M04",
+      "module": "spectrum-csv",
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "category": "boundary",
+      "description": "Relax exact bin count check (!== -> >)",
+      "outcome": "KILLED",
+      "durationMs": 122
+    },
+    {
+      "id": "M05",
+      "module": "spectrum-csv",
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "category": "guard-removal",
+      "description": "Disable Number.isFinite check on numeric cells",
+      "outcome": "KILLED",
+      "durationMs": 119
+    },
+    {
+      "id": "M06",
+      "module": "spectrum-csv",
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "category": "boundary",
+      "description": "Allow transit depth === 0 (d > 0 -> d >= 0)",
+      "outcome": "KILLED",
+      "durationMs": 125
+    },
+    {
+      "id": "M07",
+      "module": "spectrum-csv",
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "category": "boundary",
+      "description": "Allow transit depth === 1 (d < 1 -> d <= 1)",
+      "outcome": "KILLED",
+      "durationMs": 128
+    },
+    {
+      "id": "M08",
+      "module": "spectrum-csv",
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "category": "boundary",
+      "description": "Allow zero uncertainty (e > 0 -> e >= 0)",
+      "outcome": "KILLED",
+      "durationMs": 128
+    },
+    {
+      "id": "M09",
+      "module": "spectrum-csv",
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "category": "operator-flip",
+      "description": "Reverse parsed spectrum wavelength sort order",
+      "outcome": "KILLED",
+      "durationMs": 121
+    },
+    {
+      "id": "M10",
+      "module": "spectrum-csv",
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "category": "constant-shift",
+      "description": "Loosen wavelength grid tolerance 10x (1e-3 -> 1e-2)",
+      "outcome": "KILLED",
+      "durationMs": 120
+    },
+    {
+      "id": "M11",
+      "module": "spectrum-csv",
+      "sourceFile": "services/retrieval/src/spectrum-csv.ts",
+      "category": "value-corruption",
+      "description": "Corrupt mapped binIndex (+1 offset)",
+      "outcome": "KILLED",
+      "durationMs": 124
+    },
+    {
+      "id": "M12",
+      "module": "rate-limiter",
+      "sourceFile": "services/gateway/src/rate-limiter.ts",
+      "category": "operator-flip",
+      "description": "Replace Math.min cap with Math.max in token refill",
+      "outcome": "KILLED",
+      "durationMs": 126
+    },
+    {
+      "id": "M13",
+      "module": "rate-limiter",
+      "sourceFile": "services/gateway/src/rate-limiter.ts",
+      "category": "boundary",
+      "description": "Change token pass threshold (>= 1 -> > 1)",
+      "outcome": "KILLED",
+      "durationMs": 125
+    },
+    {
+      "id": "M14",
+      "module": "rate-limiter",
+      "sourceFile": "services/gateway/src/rate-limiter.ts",
+      "category": "state-update",
+      "description": "Skip decrementing token count on allowed request",
+      "outcome": "KILLED",
+      "durationMs": 119
+    },
+    {
+      "id": "M15",
+      "module": "rate-limiter",
+      "sourceFile": "services/gateway/src/rate-limiter.ts",
+      "category": "rounding",
+      "description": "Round Retry-After down instead of up (Math.ceil -> Math.floor)",
+      "outcome": "KILLED",
+      "durationMs": 116
+    },
+    {
+      "id": "M16",
+      "module": "rate-limiter",
+      "sourceFile": "services/gateway/src/rate-limiter.ts",
+      "category": "constant-shift",
+      "description": "Slow token refill rate 10x (60_000 -> 600_000)",
+      "outcome": "KILLED",
+      "durationMs": 138
+    },
+    {
+      "id": "M17",
+      "module": "rate-limiter",
+      "sourceFile": "services/gateway/src/rate-limiter.ts",
+      "category": "operator-flip",
+      "description": "Invert sweep eviction condition (>= capacity -> < capacity)",
+      "outcome": "KILLED",
+      "durationMs": 117
+    },
+    {
+      "id": "M18",
+      "module": "rate-limiter",
+      "sourceFile": "services/gateway/src/rate-limiter.ts",
+      "category": "guard-removal",
+      "description": "Disable sweep bucket deletion",
+      "outcome": "KILLED",
+      "durationMs": 122
+    },
+    {
+      "id": "M19",
+      "module": "export-format",
+      "sourceFile": "services/registry/src/export-format.ts",
+      "category": "guard-removal",
+      "description": "Disable CSV quoting of commas, quotes and newlines",
+      "outcome": "KILLED",
+      "durationMs": 120
+    },
+    {
+      "id": "M20",
+      "module": "export-format",
+      "sourceFile": "services/registry/src/export-format.ts",
+      "category": "escaping",
+      "description": "Do not double embedded quotes inside quoted CSV cell",
+      "outcome": "KILLED",
+      "durationMs": 138
+    },
+    {
+      "id": "M21",
+      "module": "export-format",
+      "sourceFile": "services/registry/src/export-format.ts",
+      "category": "format",
+      "description": "Use locale String(v) instead of UTC toISOString() for Date cells",
+      "outcome": "KILLED",
+      "durationMs": 147
+    },
+    {
+      "id": "M22",
+      "module": "export-format",
+      "sourceFile": "services/registry/src/export-format.ts",
+      "category": "operator-flip",
+      "description": "Invert calibration_report label in CSV export",
+      "outcome": "KILLED",
+      "durationMs": 140
+    },
+    {
+      "id": "M23",
+      "module": "export-format",
+      "sourceFile": "services/registry/src/export-format.ts",
+      "category": "provenance",
+      "description": "Blank out modelSha256 in W3C PROV JSON export",
+      "outcome": "KILLED",
+      "durationMs": 123
+    },
+    {
+      "id": "M24",
+      "module": "export-format",
+      "sourceFile": "services/registry/src/export-format.ts",
+      "category": "disclosure",
+      "description": "Alter mandatory model-derived method label in CSV",
+      "outcome": "KILLED",
+      "durationMs": 120
+    }
+  ]
+}
