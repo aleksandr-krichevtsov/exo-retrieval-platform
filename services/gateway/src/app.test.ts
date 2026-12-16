@@ -235,3 +235,53 @@ test('a route can have its own longer timeout', async () => {
   assert.notEqual(await request(), 200); // the general timeout (100 ms) is shorter than the service's answer (400 ms)
   assert.equal(await request({ assistant: 2000 }), 200);
 });
+
+test('abrupt upstream SSE crash tears down the downstream client stream immediately', async () => {
+  let upstreamSocket: import('node:net').Socket | null = null;
+  const sseUpstream = await listen(
+    createServer((_req, res) => {
+      upstreamSocket = res.socket;
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+      res.write('event: snapshot\ndata: {"ok":true}\n\n');
+    }),
+  );
+  const { app } = createGateway({
+    routes: { analytics: sseUpstream },
+    routeTimeoutsMs: { analytics: 60_000 },
+    jwtSecret: SECRET,
+    ratePerMinute: 60,
+    burst: 5,
+  });
+  const url = await listen(createServer(app));
+
+  const res = await fetch(`${url}/api/analytics/v1/stream`, {
+    headers: { authorization: `Bearer ${token()}`, accept: 'text/event-stream' },
+  });
+  assert.equal(res.status, 200);
+  const reader = res.body!.getReader();
+  const first = await reader.read();
+  assert.equal(first.done, false);
+
+  const startedAt = Date.now();
+  upstreamSocket!.destroy();
+
+  // Downstream reader must terminate (done or error) promptly instead of hanging until the 60 s proxy timeout.
+  let ended: boolean;
+  try {
+    for (;;) {
+      const next = await Promise.race([
+        reader.read(),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('gateway hung after upstream crash')), 1500)),
+      ]);
+      if (next.done) {
+        ended = true;
+        break;
+      }
+    }
+  } catch (err) {
+    assert.notEqual((err as Error).message, 'gateway hung after upstream crash');
+    ended = true;
+  }
+  assert.equal(ended, true);
+  assert.ok(Date.now() - startedAt < 1000, 'downstream SSE closed promptly after upstream crash');
+});

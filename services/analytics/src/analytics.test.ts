@@ -844,3 +844,36 @@ test('AnalyticsService syncRedisConnection hydrates once per connect cycle witho
   assert.equal(zRangeCalls, 2);
   assert.equal(service.diagnostics().deduplicatedEvents, 0);
 });
+
+test('app.close() closes active SSE clients immediately via beforeApplicationShutdown without deadlocking', async () => {
+  process.env.JWT_SECRET = JWT_SECRET;
+  process.env.INTERNAL_TOKEN = INTERNAL_TOKEN;
+  delete process.env.AMQP_URL;
+  delete process.env.REDIS_URL;
+  const { AppModule } = await import('./app.module');
+  const app = await createService(AppModule, 'analytics', 'Analytics', 'Test');
+  await app.listen(0, '127.0.0.1');
+  const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
+
+  const res = await fetch(`${base}/v1/stream?window=5m`, {
+    headers: { authorization: `Bearer ${signToken(USER_TOM, ['researcher'])}`, accept: 'text/event-stream' },
+  });
+  assert.equal(res.status, 200);
+  const reader = res.body!.getReader();
+  const first = await reader.read();
+  assert.equal(first.done, false);
+
+  const t0 = Date.now();
+  await Promise.race([
+    app.close(),
+    new Promise<never>((_, rej) => setTimeout(() => rej(new Error('app.close deadlocked on open SSE')), 2000)),
+  ]);
+  const eof = await Promise.race([
+    reader.read(),
+    new Promise<never>((_, rej) =>
+      setTimeout(() => rej(new Error('SSE client did not receive EOF on shutdown')), 1000),
+    ),
+  ]);
+  assert.equal(eof.done, true);
+  assert.ok(Date.now() - t0 < 1500, 'graceful shutdown closed SSE and exited promptly');
+});

@@ -133,6 +133,7 @@ export class AnalyticsController {
       throw new ServiceUnavailableException('Analytics stream capacity reached. Try again shortly.');
     }
     const filter = toFilter(query);
+    res.socket?.setNoDelay?.(true);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');

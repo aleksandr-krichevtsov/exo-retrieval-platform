@@ -21,7 +21,7 @@ export interface AnalyticsStreamState {
   reconnectNow: () => void;
 }
 
-export function backoffDelayMs(attempt: number, baseMs = 1000, maxMs = 30_000, jitter = 0.2): number {
+export function backoffDelayMs(attempt: number, baseMs = 1000, maxMs = 3_000, jitter = 0.2): number {
   const exp = Math.min(maxMs, baseMs * 2 ** Math.max(0, attempt - 1));
   const spread = exp * jitter;
   return Math.round(exp + (Math.random() * 2 - 1) * spread);
@@ -29,15 +29,18 @@ export function backoffDelayMs(attempt: number, baseMs = 1000, maxMs = 30_000, j
 
 /**
  * Maintains a continuous authenticated SSE connection to `/api/analytics/v1/stream` with
- * exponential backoff reconnection, browser online recovery, and snapshot resync on reconnect.
+ * exponential backoff reconnection, heartbeat liveness watchdog, browser online recovery,
+ * and snapshot resync on reconnect.
  * Zero polling timers are used: all updates arrive directly over the SSE push stream.
  */
 export function useAnalyticsStream(
   params: AnalyticsQueryParams,
-  opts: { baseRetryMs?: number; maxRetryMs?: number } = {},
+  opts: { baseRetryMs?: number; maxRetryMs?: number; connectTimeoutMs?: number; stallTimeoutMs?: number } = {},
 ): AnalyticsStreamState {
   const baseRetryMs = opts.baseRetryMs ?? 1000;
-  const maxRetryMs = opts.maxRetryMs ?? 30_000;
+  const maxRetryMs = opts.maxRetryMs ?? 3_000;
+  const connectTimeoutMs = opts.connectTimeoutMs ?? 5_000;
+  const stallTimeoutMs = opts.stallTimeoutMs ?? 10_000;
 
   const [connectionState, setConnectionState] = useState<StreamConnectionState>('connecting');
   const [snapshot, setSnapshot] = useState<AnalyticsSnapshot | null>(null);
@@ -100,6 +103,7 @@ export function useAnalyticsStream(
           { window: win, modelVersionId, eventType, reliability },
           onFrame,
           currentController.signal,
+          { connectTimeoutMs, stallTimeoutMs },
         );
         if (!active || currentController.signal.aborted) return;
         // Stream ended cleanly from server side (e.g. proxy timeout or service restart) -> reconnect & resync.
@@ -159,7 +163,7 @@ export function useAnalyticsStream(
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, [win, modelVersionId, eventType, reliability, baseRetryMs, maxRetryMs, trigger]);
+  }, [win, modelVersionId, eventType, reliability, baseRetryMs, maxRetryMs, connectTimeoutMs, stallTimeoutMs, trigger]);
 
   return {
     connectionState,

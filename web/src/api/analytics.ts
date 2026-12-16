@@ -205,61 +205,147 @@ export function parseAnalyticsSse(buffer: string): { frames: AnalyticsStreamFram
   return { frames, rest };
 }
 
+export interface StreamAnalyticsOptions {
+  /** Abort if HTTP response headers do not arrive within this duration (ms). Default 5,000 ms. */
+  connectTimeoutMs?: number;
+  /** Abort if no bytes (events or server heartbeats) arrive for this duration (ms). Default 10,000 ms. */
+  stallTimeoutMs?: number;
+}
+
 /**
  * Opens an authenticated Server-Sent Events stream against `/api/analytics/v1/stream`
  * using `Authorization: Bearer <token>` (tokens are never placed in query parameters).
+ * Enforces both a connect timeout and a heartbeat liveness watchdog so silent upstream/proxy
+ * stalls surface immediately and trigger automatic reconnection.
  */
 export async function streamAnalytics(
   params: AnalyticsQueryParams,
   onFrame: (frame: AnalyticsStreamFrame) => void,
   signal: AbortSignal,
+  opts: StreamAnalyticsOptions = {},
 ): Promise<void> {
-  const headers = new Headers({ accept: 'text/event-stream' });
-  const token = currentToken();
-  if (token) headers.set('authorization', `Bearer ${token}`);
+  const connectTimeoutMs = opts.connectTimeoutMs ?? 5_000;
+  const stallTimeoutMs = opts.stallTimeoutMs ?? 10_000;
 
-  let res: Response;
-  try {
-    res = await fetch(`/api/analytics/v1/stream?${buildAnalyticsQuery(params)}`, {
-      method: 'GET',
-      headers,
-      signal,
-    });
-  } catch (err) {
-    if (signal.aborted) return;
-    throw new ApiError(0, err instanceof Error ? err.message : 'Unable to reach the live analytics stream.');
+  const attemptController = new AbortController();
+  const onOuterAbort = () => attemptController.abort();
+  if (signal.aborted) {
+    attemptController.abort();
+    return;
   }
+  signal.addEventListener('abort', onOuterAbort, { once: true });
 
-  if (!res.ok) {
-    let body: unknown = null;
-    try {
-      body = await res.json();
-    } catch {
-      body = null;
+  let connectTimedOut = false;
+  let stallTimedOut = false;
+  let connectTimer: ReturnType<typeof setTimeout> | undefined;
+  let stallTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const clearTimers = () => {
+    if (connectTimer) {
+      clearTimeout(connectTimer);
+      connectTimer = undefined;
     }
-    if (res.status === 401) handleUnauthorized();
-    throw new ApiError(
-      res.status,
-      messageOf(res.status, body),
-      res.headers.get('x-correlation-id') ?? undefined,
-      Number(res.headers.get('retry-after')) || undefined,
-    );
-  }
-  if (!res.body) throw new ApiError(0, 'The live analytics stream returned an empty response body.');
+    if (stallTimer) {
+      clearTimeout(stallTimer);
+      stallTimer = undefined;
+    }
+  };
 
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
   try {
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (value) buffer += decoder.decode(value, { stream: true });
-      const parsed = parseAnalyticsSse(done ? `${buffer}\n\n` : buffer);
-      buffer = parsed.rest;
-      for (const frame of parsed.frames) onFrame(frame);
-      if (done) break;
+    const headers = new Headers({ accept: 'text/event-stream' });
+    const token = currentToken();
+    if (token) headers.set('authorization', `Bearer ${token}`);
+
+    if (connectTimeoutMs > 0) {
+      connectTimer = setTimeout(() => {
+        connectTimedOut = true;
+        attemptController.abort();
+      }, connectTimeoutMs);
+    }
+
+    let res: Response;
+    try {
+      res = await fetch(`/api/analytics/v1/stream?${buildAnalyticsQuery(params)}`, {
+        method: 'GET',
+        headers,
+        cache: 'no-store',
+        signal: attemptController.signal,
+      });
+    } catch (err) {
+      if (signal.aborted) return;
+      if (connectTimedOut) {
+        throw new ApiError(0, 'Timed out connecting to the live analytics stream.');
+      }
+      throw new ApiError(0, err instanceof Error ? err.message : 'Unable to reach the live analytics stream.');
+    } finally {
+      if (connectTimer) {
+        clearTimeout(connectTimer);
+        connectTimer = undefined;
+      }
+    }
+
+    if (!res.ok) {
+      let body: unknown = null;
+      try {
+        body = await res.json();
+      } catch {
+        body = null;
+      }
+      if (res.status === 401) handleUnauthorized();
+      throw new ApiError(
+        res.status,
+        messageOf(res.status, body),
+        res.headers.get('x-correlation-id') ?? undefined,
+        Number(res.headers.get('retry-after')) || undefined,
+      );
+    }
+    if (!res.body) throw new ApiError(0, 'The live analytics stream returned an empty response body.');
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    const armStallWatchdog = () => {
+      if (stallTimer) clearTimeout(stallTimer);
+      if (stallTimeoutMs > 0) {
+        stallTimer = setTimeout(() => {
+          stallTimedOut = true;
+          attemptController.abort();
+          void reader.cancel().catch(() => undefined);
+        }, stallTimeoutMs);
+      }
+    };
+
+    try {
+      armStallWatchdog();
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (stallTimedOut) {
+          throw new ApiError(0, 'Live analytics stream heartbeat timed out.');
+        }
+        if (value && value.byteLength > 0) {
+          armStallWatchdog();
+          buffer += decoder.decode(value, { stream: true });
+        }
+        const parsed = parseAnalyticsSse(done ? `${buffer}\n\n` : buffer);
+        buffer = parsed.rest;
+        for (const frame of parsed.frames) onFrame(frame);
+        if (done) break;
+      }
+    } catch (err) {
+      if (signal.aborted) return;
+      if (stallTimedOut) {
+        throw new ApiError(0, 'Live analytics stream heartbeat timed out.');
+      }
+      throw err instanceof ApiError
+        ? err
+        : new ApiError(0, err instanceof Error ? err.message : 'The live analytics stream was interrupted.');
+    } finally {
+      clearTimers();
+      await reader.cancel().catch(() => undefined);
     }
   } finally {
-    await reader.cancel().catch(() => undefined);
+    clearTimers();
+    signal.removeEventListener('abort', onOuterAbort);
   }
 }

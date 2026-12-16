@@ -38,7 +38,7 @@ export class AnalyticsStreamHub {
 
   constructor(opts: StreamHubOptions = {}) {
     this.maxClients = opts.maxClients ?? 200;
-    this.heartbeatMs = opts.heartbeatMs ?? 15_000;
+    this.heartbeatMs = opts.heartbeatMs ?? 3_000;
     this.maxBackpressureStrikes = opts.maxBackpressureStrikes ?? 25;
   }
 

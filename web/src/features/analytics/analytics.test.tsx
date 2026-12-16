@@ -390,4 +390,66 @@ describe('Real-time analytics API, SSE parser, stream hook and page', () => {
       recovered.close();
     });
   });
+
+  it('automatically detects stream drop and auto-reconnects to Live without any user click, plus heartbeat stall watchdog', async () => {
+    const firstStream = makeControlledStream();
+    const secondStream = makeControlledStream();
+    let streamCalls = 0;
+
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/catalog/model-versions')) {
+        return new Response(JSON.stringify([]), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      if (url.includes('/analytics/v1/stream')) {
+        streamCalls += 1;
+        if (streamCalls === 1) {
+          return new Response(firstStream.stream, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+        }
+        if (streamCalls === 2) {
+          return new Response(JSON.stringify({ message: 'The analytics service is temporarily unavailable.' }), {
+            status: 503,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        return new Response(secondStream.stream, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+      }
+      return new Response(JSON.stringify({}), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as typeof fetch;
+
+    renderWithProviders(<AnalyticsPage />);
+
+    act(() => {
+      firstStream.push(`event: snapshot\ndata: ${JSON.stringify({ type: 'snapshot', snapshot: makeSnapshot() })}\n\n`);
+    });
+    await waitFor(() => expect(screen.getByText('Live')).toBeInTheDocument());
+
+    // Simulate backend stop: server closes SSE stream -> unavailable banner appears with ZERO clicks.
+    act(() => {
+      firstStream.close();
+    });
+    await waitFor(() => expect(screen.getByText('Live data is currently unavailable')).toBeInTheDocument());
+
+    // Wait for automatic retry to hit 503 (call 2) and then reconnect automatically on call 3 with ZERO clicks.
+    await waitFor(() => expect(streamCalls).toBeGreaterThanOrEqual(3), { timeout: 6000 });
+    act(() => {
+      secondStream.push(`event: snapshot\ndata: ${JSON.stringify({ type: 'snapshot', snapshot: makeSnapshot() })}\n\n`);
+    });
+    await waitFor(() => expect(screen.getByText('Live')).toBeInTheDocument());
+    expect(screen.queryByText('Live data is currently unavailable')).not.toBeInTheDocument();
+
+    act(() => {
+      secondStream.close();
+    });
+
+    // Heartbeat stall watchdog: silent hung stream rejects automatically without waiting forever.
+    const silent = makeControlledStream();
+    globalThis.fetch = vi.fn(async () => {
+      return new Response(silent.stream, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    }) as typeof fetch;
+    const ac = new AbortController();
+    await expect(
+      streamAnalytics({ window: '5m' }, () => undefined, ac.signal, { connectTimeoutMs: 500, stallTimeoutMs: 60 }),
+    ).rejects.toThrow(/heartbeat timed out/i);
+  });
 });

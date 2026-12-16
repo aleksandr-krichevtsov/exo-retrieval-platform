@@ -1,5 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Inject, Injectable, OnApplicationShutdown, OnModuleInit, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  BeforeApplicationShutdown,
+  Inject,
+  Injectable,
+  OnApplicationShutdown,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
 import { Response } from 'express';
 import {
   AuthUser,
@@ -71,7 +79,7 @@ export function isStaffUser(user: AuthUser): boolean {
  *  Layer 3 (Storage & Serving): Redis ZSET/PubSub horizontal fan-out + SSE StreamHub + REST snapshot/diagnostics
  */
 @Injectable()
-export class AnalyticsService implements OnModuleInit, OnApplicationShutdown {
+export class AnalyticsService implements OnModuleInit, BeforeApplicationShutdown, OnApplicationShutdown {
   private readonly logger = new JsonLogger('analytics');
   private deadLetteredInvalid = 0;
   private deadLetteredExhausted = 0;
@@ -122,13 +130,22 @@ export class AnalyticsService implements OnModuleInit, OnApplicationShutdown {
     }
   }
 
-  async onApplicationShutdown(): Promise<void> {
+  /**
+   * Runs BEFORE NestJS calls httpServer.close() on SIGTERM: actively ends every open SSE stream so
+   * `docker compose stop analytics` terminates immediately (< 100 ms) and browsers receive EOF at once
+   * instead of deadlocking httpServer.close() until SIGKILL.
+   */
+  beforeApplicationShutdown(): void {
     if (this.redisWatchTimer) {
       clearInterval(this.redisWatchTimer);
       this.redisWatchTimer = undefined;
     }
     this.hub.closeAll();
     activeSseClientsGauge.set(0);
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    this.beforeApplicationShutdown();
     await this.broker?.close();
     await this.redis.close();
   }

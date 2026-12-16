@@ -42,7 +42,7 @@ function positiveIntEnv(name: string, fallback: number): number {
       useFactory: () =>
         new AnalyticsStreamHub({
           maxClients: positiveIntEnv('ANALYTICS_MAX_CLIENTS', 200),
-          heartbeatMs: positiveIntEnv('ANALYTICS_HEARTBEAT_MS', 15_000),
+          heartbeatMs: positiveIntEnv('ANALYTICS_HEARTBEAT_MS', 3_000),
         }),
     },
     {

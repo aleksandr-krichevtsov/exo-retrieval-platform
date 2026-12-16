@@ -166,10 +166,24 @@ export function createGateway(config: GatewayConfig): { app: Express; limiter: R
         proxyTimeout: config.routeTimeoutsMs?.[name] ?? config.proxyTimeoutMs ?? 10_000,
         timeout: config.routeTimeoutsMs?.[name] ?? config.proxyTimeoutMs ?? 10_000,
         on: {
+          proxyRes: (proxyRes, _req, res) => {
+            const r = res as Response;
+            const closeDownstream = () => {
+              if (!r.writableEnded && !r.destroyed) r.destroy();
+            };
+            // If an upstream SSE/streaming service crashes or is killed mid-stream after sending headers,
+            // immediately tear down the downstream socket so nginx and browsers detect disconnect at once.
+            proxyRes.on('aborted', closeDownstream);
+            proxyRes.on('error', closeDownstream);
+            proxyRes.on('close', () => {
+              if (!proxyRes.complete) closeDownstream();
+            });
+          },
           error: (err, _req, res) => {
             logger.write('error', `${name} unavailable`, { reason: err.message });
             const r = res as Response;
             if (!r.headersSent) error(r, 503, `The ${name} service is temporarily unavailable. Try again in a minute.`);
+            else if (!r.writableEnded && !r.destroyed) r.destroy();
           },
         },
       }),
