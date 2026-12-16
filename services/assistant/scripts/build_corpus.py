@@ -40,7 +40,7 @@ INCLUDE = [
 # The retrieval evaluation reports describe this corpus (document and passage counts); including them would make the snapshot depend on itself.
 # Transcripts of dialogs (a scripted stand-in model answers in mode fake), load-test reports, the model check and the paper-ingest report
 # would only add noise to the answers, and the reports written on the student's machine must not change the snapshot.
-EXCLUDE = re.compile(r"(^|/)(node_modules|dist|\.venv)/|(^|/)docs/ai-assistant/evidence/")
+EXCLUDE = re.compile(r"(^|/)(node_modules|dist|\.venv)/|(^|/)docs/(ai-assistant|testing)/evidence/")
 MAX_JSON_LINES = 400
 
 
