@@ -303,7 +303,7 @@ export function NewBatchPage() {
               <li>
                 <span className="font-mono">depth_err</span>: 1σ uncertainty, greater than 0
               </li>
-              <li>each file up to 1 MB; the same file is stored only once</li>
+              <li>each file up to 100 MB; the same file is stored only once</li>
             </ul>
             {grid.data && (
               <Button

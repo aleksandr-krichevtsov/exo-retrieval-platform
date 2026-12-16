@@ -25,9 +25,9 @@ export class RetrievalController {
   constructor(private readonly service: RetrievalService) {}
 
   @Post('spectra')
-  // Files up to 2 MB are received, so that a file just over 1 MB gets the clear 422 message of the service; larger
-  // files are cut off while they arrive (413). nginx of the web container has the same 2 MB limit.
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * MAX_FILE_BYTES } }))
+  // Files up to 110 MB are received, so that a file just over 100 MB gets the clear 422 message of the service; larger
+  // files are cut off while they arrive (413). nginx of the web container has the same 110 MB limit.
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_BYTES + 10 * 1024 * 1024 } }))
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } }, required: ['file'] },

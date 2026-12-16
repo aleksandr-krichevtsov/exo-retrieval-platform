@@ -39,7 +39,7 @@ Content-Type: application/json
 
 | Limit | Value | Answer when exceeded |
 |---|---|---|
-| Spectrum file size | 1 MB (`maxFileBytes` in `GET /api/retrieval/grid`) | `422`; files over 2 MB `413` |
+| Spectrum file size | 100 MB (`maxFileBytes` in `GET /api/retrieval/grid`) | `422`; files over 110 MB `413` |
 | Spectra per batch, results per export | 1,000 | `400` |
 | Password reset e-mails | one per minute per account | `202` as usual, but no new e-mail |
 | Time the gateway waits for a service | 10 s | `503` |

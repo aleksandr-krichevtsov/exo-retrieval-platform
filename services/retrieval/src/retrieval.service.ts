@@ -88,8 +88,9 @@ export class RetrievalService {
   /** UC-1 steps 1–2: validate the file against the grid, then store the spectrum and its points in one transaction. */
   async upload(user: AuthUser, file: Express.Multer.File | undefined): Promise<SpectrumDto> {
     if (!file) throw new BadRequestException('Choose a CSV file to upload.');
-    if (file.size > MAX_FILE_BYTES) throw new UnprocessableEntityException('Choose a CSV file of up to 1 MB.');
-    if (!/\.csv$/i.test(file.originalname)) throw new UnprocessableEntityException('Choose a CSV file of up to 1 MB.');
+    if (file.size > MAX_FILE_BYTES) throw new UnprocessableEntityException('Choose a CSV file of up to 100 MB.');
+    if (!/\.csv$/i.test(file.originalname))
+      throw new UnprocessableEntityException('Choose a CSV file of up to 100 MB.');
     const grid = await this.repo.activeGrid();
     if (!grid) throw new UnprocessableEntityException(NO_GRID);
     const bins = await this.repo.gridBins(grid.gridId, 'bin');
@@ -132,7 +133,7 @@ export class RetrievalService {
       );
     });
     if (!grid) throw new UnprocessableEntityException(NO_GRID);
-    return grid;
+    return { ...grid, maxFileBytes: MAX_FILE_BYTES };
   }
 
   /**

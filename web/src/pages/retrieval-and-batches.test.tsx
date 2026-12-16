@@ -13,7 +13,7 @@ import { RetrievePage } from './retrieve';
 
 const GRID: Grid = {
   code: 'test-2',
-  maxFileBytes: 1024 * 1024,
+  maxFileBytes: 100 * 1024 * 1024,
   bins: [
     { binIndex: 0, wavelengthUm: 1.1 },
     { binIndex: 1, wavelengthUm: 2.2 },

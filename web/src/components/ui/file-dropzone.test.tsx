@@ -43,6 +43,9 @@ describe('validateSpectrumFile', () => {
   it('accepts a CSV file', () => expect(validateSpectrumFile(csv())).toBeUndefined());
   it('rejects other file types', () => expect(validateSpectrumFile(csv('spectrum.xlsx'))).toMatch(/CSV file/));
   it('rejects an empty file', () => expect(validateSpectrumFile(csv('a.csv', ''))).toMatch(/empty/));
-  it('rejects a file over 1 MB', () =>
-    expect(validateSpectrumFile(csv('a.csv', 'x'.repeat(1024 * 1024 + 1)))).toBe('Choose a CSV file of up to 1 MB.'));
+  it('rejects a file over 100 MB', () => {
+    const oversized = csv('a.csv', 'x');
+    Object.defineProperty(oversized, 'size', { value: 100 * 1024 * 1024 + 1 });
+    expect(validateSpectrumFile(oversized)).toBe('Choose a CSV file of up to 100 MB.');
+  });
 });

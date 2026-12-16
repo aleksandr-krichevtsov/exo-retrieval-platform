@@ -81,7 +81,7 @@ export class GridDto {
   @ApiProperty({ example: 'demo-8', description: 'Code of the active wavelength grid.' }) code!: string;
   @ApiProperty({ type: [GridBinDto], description: 'Bin centres the uploaded file must match, within 0.001 µm' })
   bins!: GridBinDto[];
-  @ApiProperty({ example: 1048576, description: 'Largest accepted file, bytes' }) maxFileBytes!: number;
+  @ApiProperty({ example: 104857600, description: 'Largest accepted file, bytes' }) maxFileBytes!: number;
 }
 
 export class SpectrumPointDto {

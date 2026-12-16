@@ -222,7 +222,7 @@ export function RetrievePage() {
               </tbody>
             </Table>
             <p className="px-4 text-[0.8125rem] text-muted sm:px-5">
-              CSV with a header row, up to 1 MB. Your upload stays private until you share the result.
+              CSV with a header row, up to 100 MB. Your upload stays private until you share the result.
             </p>
           </div>
         </Panel>

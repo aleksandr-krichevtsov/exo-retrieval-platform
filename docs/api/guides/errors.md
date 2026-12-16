@@ -32,8 +32,8 @@ Server errors (500) answer only `"Internal server error"`; the details go to the
 | 403 | `FORBIDDEN` | service | Your roles do not allow this endpoint (`This action needs the role: …`) | Do not retry; use an account with the role |
 | 404 | `NOT_FOUND` | gateway or service | The object does not exist **or you may not see it**; `/internal/` paths; unknown paths (under `/api` only with a valid token: without one the gateway answers 401 first) | Check the ID; do not retry |
 | 409 | `CONFLICT` | service | The object exists already: same e-mail at registration, same file uploaded again; or two identical requests at the same moment (`"The object already exists"`) | Use the existing object (the message says which); for the general message, send the request again |
-| 413 | `PAYLOAD_TOO_LARGE` | service | The uploaded file is larger than 2 MB (through the web container, nginx answers this with an HTML page, not this body) | Send a file of up to 1 MB |
-| 422 | `UNPROCESSABLE_ENTITY` | service | The request is well-formed but breaks a business rule: the file is larger than 1 MB or does not match the grid; no grid is configured; the model version is not active, not calibrated, or not an atmospheric retrieval model | Fix the input as the message says |
+| 413 | `PAYLOAD_TOO_LARGE` | service | The uploaded file is larger than 110 MB (through the web container, nginx answers this with an HTML page, not this body) | Send a file of up to 100 MB |
+| 422 | `UNPROCESSABLE_ENTITY` | service | The request is well-formed but breaks a business rule: the file is larger than 100 MB or does not match the grid; no grid is configured; the model version is not active, not calibrated, or not an atmospheric retrieval model | Fix the input as the message says |
 | 429 | `TOO_MANY_REQUESTS` | gateway | Rate limit reached | Wait the seconds in `Retry-After`, then repeat |
 | 500 | `INTERNAL_SERVER_ERROR` | service | A bug | Report it with the correlation ID |
 | 503 | `SERVICE_UNAVAILABLE` | gateway or service | A service or one it depends on is down or too slow. When a service refuses because a dependency is down, nothing was changed; when the gateway gave up after 10 s, the service may still have finished the request | Repeat after a short wait (back off: 1 s, 2 s, 4 s…), but only requests that are [safe to repeat](idempotency.md) |
@@ -112,7 +112,7 @@ training data could not be checked:
 | `Row 3: depth must be between 0 and 1.` | Depth given in per cent, or out of range |
 | `Row 3: depth_err must be greater than 0.` | Zero or negative uncertainty |
 | `The wavelength 1.05 µm is not on the grid. The nearest expected value is 1 µm.` | A wavelength more than 0.001 µm from its bin |
-| `Choose a CSV file of up to 1 MB.` | Not a `.csv` file name, or larger than 1 MB (files over 2 MB get 413) |
+| `Choose a CSV file of up to 100 MB.` | Not a `.csv` file name, or larger than 100 MB (files over 110 MB get 413) |
 
 (The row numbers count the header as row 1; the numbers in the messages depend on the file and the grid.)
 

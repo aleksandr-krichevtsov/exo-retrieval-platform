@@ -193,7 +193,7 @@ export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockS
       return json(route, {
         code: 'demo-8',
         bins: GRID.map((w, i) => ({ binIndex: i, wavelengthUm: w })),
-        maxFileBytes: 1048576,
+        maxFileBytes: 104857600,
       });
     if (m === 'POST' && path === '/retrieval/spectra') {
       const body = req.postDataBuffer()?.toString('utf8') ?? '';

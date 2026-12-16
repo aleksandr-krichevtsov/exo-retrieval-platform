@@ -199,7 +199,7 @@ function setup(
 test('upload: missing, too large, not CSV, wrong format, no grid; a valid file is stored once per user', async () => {
   const { controller } = setup();
   await assert.rejects(controller.upload(TOM, undefined), BadRequestException);
-  await assert.rejects(controller.upload(TOM, { ...file(goodCsv()), size: 2 * 1024 * 1024 }), /up to 1 MB/);
+  await assert.rejects(controller.upload(TOM, { ...file(goodCsv()), size: 101 * 1024 * 1024 }), /up to 100 MB/);
   await assert.rejects(controller.upload(TOM, file(goodCsv(), 'spectrum.txt')), UnprocessableEntityException);
   await assert.rejects(
     controller.upload(TOM, file('wavelength_um,depth,depth_err\n1.0,0.01,0.00005\n')),
@@ -226,7 +226,7 @@ test('grid: bins in wavelength order with the file size limit; none configured i
     g.bins.map((b) => b.wavelengthUm),
     GRID,
   );
-  assert.equal(g.maxFileBytes, 1024 * 1024);
+  assert.equal(g.maxFileBytes, 100 * 1024 * 1024);
   await assert.rejects(setup({ grid: false }).service.grid(), UnprocessableEntityException);
 });
 

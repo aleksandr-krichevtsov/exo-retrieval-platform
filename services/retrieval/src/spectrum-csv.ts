@@ -17,7 +17,7 @@ export class SpectrumFormatError extends Error {}
 const COLUMNS = ['wavelength_um', 'depth', 'depth_err'] as const;
 /** Allowed difference between a wavelength in the file and the bin centre of the grid, µm. */
 const WAVELENGTH_TOLERANCE = 1e-3;
-export const MAX_FILE_BYTES = 1024 * 1024;
+export const MAX_FILE_BYTES = 100 * 1024 * 1024;
 
 /**
  * Parses a CSV file with the header wavelength_um,depth,depth_err and checks it against the grid.
