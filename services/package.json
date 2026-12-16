@@ -8,10 +8,11 @@
     "catalog",
     "retrieval",
     "registry",
+    "analytics",
     "gateway"
   ],
   "scripts": {
-    "build": "tsc -b common identity catalog retrieval registry gateway",
+    "build": "tsc -b common identity catalog retrieval registry analytics gateway",
     "test": "npm run build && node --test \"*/dist/**/*.test.js\"",
     "test:integration": "npm run build && node scripts/coverage.mjs --integration --min-lines 0 --min-branches 0 --min-functions 0",
     "coverage": "npm run build && node scripts/coverage.mjs --min-lines 70",

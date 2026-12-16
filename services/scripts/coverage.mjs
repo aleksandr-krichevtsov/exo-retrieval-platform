@@ -29,7 +29,7 @@ const MIN = {
   branches: arg('--min-branches', 70),
   functions: arg('--min-functions', 70),
 };
-const PACKAGES = ['common', 'identity', 'catalog', 'retrieval', 'registry', 'gateway'];
+const PACKAGES = ['common', 'identity', 'catalog', 'retrieval', 'registry', 'analytics', 'gateway'];
 const excluded = (file) =>
   /\.test\.ts$/.test(file) ||
   file.includes('/testing/') ||
