@@ -50,6 +50,7 @@ from exo_ml.models import (  # noqa: E402
     pick_device,
 )
 from exo_ml.ood import OODDetector, build_ood_benchmarks  # noqa: E402
+from exo_ml.telemetry import make_analytics_epoch_callback  # noqa: E402
 from exo_ml.tracking import configure_mlflow, log_history, log_summary_metrics, track_run  # noqa: E402
 
 
@@ -190,7 +191,8 @@ def run_hpo(data: Dict[str, object], cfg: Dict[str, object], work_dir: str, evid
         )
         with track_run(f"HPO-M2-trial-{trial.number}", params={"model": "M2", **params}, tags={"stage": "hpo"}):
             model.fit(scaler, tr["spectrum"], tr["noise"], tr["params"],
-                      va["spectrum_noisy"], va["noise"], va["params"], noise_augment=True, device=dev)
+                      va["spectrum_noisy"], va["noise"], va["params"], noise_augment=True, device=dev,
+                      epoch_callback=make_analytics_epoch_callback(f"HPO-M2-trial-{trial.number}", "M2-GaussianMLP"))
             assert model.history is not None
             log_history(model.history)
             val_nll = float(model.history.best_val_nll)
@@ -224,7 +226,8 @@ def run_hpo(data: Dict[str, object], cfg: Dict[str, object], work_dir: str, evid
         )
         with track_run(f"HPO-M3-trial-{trial.number}", params={"model": "M3", **params}, tags={"stage": "hpo"}):
             model.fit(scaler, tr["spectrum"], tr["noise"], tr["params"],
-                      va["spectrum_noisy"], va["noise"], va["params"], noise_augment=True, device=dev)
+                      va["spectrum_noisy"], va["noise"], va["params"], noise_augment=True, device=dev,
+                      epoch_callback=make_analytics_epoch_callback(f"HPO-M3-trial-{trial.number}", "M3-ConditionalMAF"))
             assert model.history is not None
             log_history(model.history)
             val_nll = float(model.history.best_val_nll)
@@ -342,7 +345,8 @@ def main(argv=None) -> int:
         )
         with track_run(f"M2-GaussianMLP-seed-{s}", params={"model": "M2", "seed": s, **m2_best}, tags={"family": "M2"}):
             m2.fit(scaler, tr["spectrum"], tr["noise"], tr["params"],
-                   va["spectrum_noisy"], va["noise"], va["params"], noise_augment=True, device=dev)
+                   va["spectrum_noisy"], va["noise"], va["params"], noise_augment=True, device=dev,
+                   epoch_callback=make_analytics_epoch_callback(f"M2-GaussianMLP-seed-{s}", "M2-GaussianMLP"))
             assert m2.history is not None
             log_history(m2.history)
             vnll = m2.evaluate_nll(va["spectrum_noisy"], va["noise"], va["params"])
@@ -377,7 +381,8 @@ def main(argv=None) -> int:
         )
         with track_run(f"M3-ConditionalMAF-seed-{s}", params={"model": "M3", "seed": s, **m3_best}, tags={"family": "M3"}):
             m3.fit(scaler, tr["spectrum"], tr["noise"], tr["params"],
-                   va["spectrum_noisy"], va["noise"], va["params"], noise_augment=True, device=dev)
+                   va["spectrum_noisy"], va["noise"], va["params"], noise_augment=True, device=dev,
+                   epoch_callback=make_analytics_epoch_callback(f"M3-ConditionalMAF-seed-{s}", "M3-ConditionalMAF"))
             assert m3.history is not None
             log_history(m3.history)
             vnll = m3.evaluate_nll(va["spectrum_noisy"], va["noise"], va["params"])
@@ -408,7 +413,8 @@ def main(argv=None) -> int:
     )
     with track_run("Ablation-M3-clean", params={"model": "M3_clean", "noise_augment": False, **m3_best}, tags={"family": "ablation"}):
         m3_clean.fit(scaler_clean, tr["spectrum"], tr["noise"], tr["params"],
-                     va["spectrum_clean"], va["noise"], va["params"], noise_augment=False, device=dev)
+                     va["spectrum_clean"], va["noise"], va["params"], noise_augment=False, device=dev,
+                     epoch_callback=make_analytics_epoch_callback("Ablation-M3-clean", "M3-clean"))
         assert m3_clean.history is not None
         log_history(m3_clean.history)
 
@@ -424,7 +430,8 @@ def main(argv=None) -> int:
     with track_run("Ablation-M3-aux", params={"model": "M3_aux", "include_aux": True, **m3_best}, tags={"family": "ablation"}):
         m3_aux.fit(scaler_aux, tr["spectrum"], tr["noise"], tr["params"],
                    va["spectrum_noisy"], va["noise"], va["params"],
-                   train_aux=tr["aux"], val_aux=va["aux"], noise_augment=True, device=dev)
+                   train_aux=tr["aux"], val_aux=va["aux"], noise_augment=True, device=dev,
+                   epoch_callback=make_analytics_epoch_callback("Ablation-M3-aux", "M3-aux"))
         assert m3_aux.history is not None
         log_history(m3_aux.history)
 

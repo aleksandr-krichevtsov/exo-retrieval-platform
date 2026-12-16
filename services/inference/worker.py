@@ -42,6 +42,19 @@ QUEUES = {
     "retrieval.inference-events": (EVENTS, ["inference.started", "inference.completed", "inference.failed"]),
     "registry.result-events": (EVENTS, ["retrieval.result.produced"]),
     "retrieval.registry-events": (EVENTS, ["registry.result.stored", "registry.result.rejected"]),
+    "analytics.pipeline-events": (
+        EVENTS,
+        [
+            "retrieval.job.queued",
+            "inference.started",
+            "inference.completed",
+            "inference.failed",
+            "retrieval.result.produced",
+            "registry.result.stored",
+            "registry.result.rejected",
+            "ml.training.epoch",
+        ],
+    ),
 }
 RETRY_DELAY_MS = 5000
 MAX_ATTEMPTS = 5  # the same as MAX_ATTEMPTS in services/common/src/messaging.ts

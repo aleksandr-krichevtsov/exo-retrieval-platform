@@ -7,11 +7,12 @@ info:
     docs/api/reference/openapi.yaml.
 
     **Flow of one retrieval** (choreography; every step is a separate message):
-    1. retrieval writes the job and an `InferenceRequested` command in one transaction (outbox) and publishes it;
+    1. retrieval writes the job, an `InferenceRequested` command and a `JobQueued` domain event in one transaction (outbox) and publishes them;
     2. the inference worker answers `InferenceStarted`, then `InferenceCompleted` (or `InferenceFailed`);
     3. retrieval turns the run into a result with its provenance and announces `ResultProduced`;
     4. the registry stores the result and announces `ResultStored` (or `ResultRejected`);
-    5. retrieval marks the job `succeeded` (or `failed` with the reason).
+    5. retrieval marks the job `succeeded` (or `failed` with the reason);
+    6. the real-time analytics service (`analytics.pipeline-events`) receives a fan-out copy of every `exo.events` message (plus optional `TrainingEpochReported` events from real `ml/` training runs), strips PII at ingestion, updates sliding-window aggregates in Redis, and pushes live Server-Sent Events to connected clients.
 
     **Delivery**: at least once. Every consumer is idempotent (inbox table, or the same answer for the same input).
     A failed handler gets the message again after 5 s from `<queue>.retry`; after the fifth delivery the message goes
@@ -64,6 +65,26 @@ channels:
     description: Exchange `exo.events` (topic); the registry subscribes with queue `registry.result-events`.
     messages:
       ResultProduced: { $ref: '#/components/messages/ResultProduced' }
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: { name: exo.events, type: topic, durable: true, autoDelete: false, vhost: / }
+        bindingVersion: 0.3.0
+  jobQueued:
+    address: retrieval.job.queued
+    description: Exchange `exo.events` (topic); the real-time analytics service subscribes with queue `analytics.pipeline-events`.
+    messages:
+      JobQueued: { $ref: '#/components/messages/JobQueued' }
+    bindings:
+      amqp:
+        is: routingKey
+        exchange: { name: exo.events, type: topic, durable: true, autoDelete: false, vhost: / }
+        bindingVersion: 0.3.0
+  trainingEpochs:
+    address: ml.training.epoch
+    description: Exchange `exo.events` (topic); optional real ML training runs emit per-epoch validation progress consumed by `analytics.pipeline-events`.
+    messages:
+      TrainingEpochReported: { $ref: '#/components/messages/TrainingEpochReported' }
     bindings:
       amqp:
         is: routingKey
@@ -128,6 +149,26 @@ operations:
     messages:
       - { $ref: '#/channels/registryEvents/messages/ResultStored' }
       - { $ref: '#/channels/registryEvents/messages/ResultRejected' }
+  announceJobQueued:
+    action: send
+    channel: { $ref: '#/channels/jobQueued' }
+    summary: retrieval → real-time analytics (through its outbox, same transaction as InferenceRequested)
+    messages: [{ $ref: '#/channels/jobQueued/messages/JobQueued' }]
+  observeJobQueued:
+    action: receive
+    channel: { $ref: '#/channels/jobQueued' }
+    summary: analytics updates live queue depth and tracks queued→started wait latency (PII anonymized at ingestion)
+    messages: [{ $ref: '#/channels/jobQueued/messages/JobQueued' }]
+  reportTrainingEpoch:
+    action: send
+    channel: { $ref: '#/channels/trainingEpochs' }
+    summary: optional real ML training run (`ml/exo_ml/telemetry.py`) → real-time analytics
+    messages: [{ $ref: '#/channels/trainingEpochs/messages/TrainingEpochReported' }]
+  observeTrainingEpoch:
+    action: receive
+    channel: { $ref: '#/channels/trainingEpochs' }
+    summary: analytics updates live training epoch progress and NLL curves
+    messages: [{ $ref: '#/channels/trainingEpochs/messages/TrainingEpochReported' }]
   finishJob:
     action: receive
     channel: { $ref: '#/channels/registryEvents' }
@@ -150,6 +191,16 @@ components:
       title: Run the model on one spectrum
       traits: [{ $ref: '#/components/messageTraits/common' }]
       payload: { $ref: '../../services/common/contracts/InferenceRequested.schema.json' }
+    JobQueued:
+      name: JobQueued
+      title: A retrieval job entered the inference queue
+      traits: [{ $ref: '#/components/messageTraits/common' }]
+      payload: { $ref: '../../services/common/contracts/JobQueued.schema.json' }
+    TrainingEpochReported:
+      name: TrainingEpochReported
+      title: A real ML training epoch finished with train and validation NLL
+      traits: [{ $ref: '#/components/messageTraits/common' }]
+      payload: { $ref: '../../services/common/contracts/TrainingEpochReported.schema.json' }
     InferenceStarted:
       name: InferenceStarted
       title: The worker started a run

@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/services/common/contracts/JobQueued.schema.json",
+  "title": "JobQueued",
+  "description": "Domain event of retrieval: a retrieval job has been queued for inference. Routing key retrieval.job.queued.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["jobId", "modelVersionId", "ownerUserId", "spectrumBins", "queuedAt"],
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "batchId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "modelVersionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "ownerUserId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "spectrumBins": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "queuedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

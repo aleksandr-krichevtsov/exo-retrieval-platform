@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { contractErrors } from '@exo/common';
-import { InferenceCompleted, inferenceRequested, resultProduced } from './messages';
+import { InferenceCompleted, inferenceRequested, jobQueued, resultProduced } from './messages';
 
 /*
  * Contract test between the services that talk through RabbitMQ: what each producer builds is checked against the
@@ -34,10 +34,22 @@ const RUN: InferenceCompleted = {
   ],
 };
 
-test('retrieval → inference: InferenceRequested matches its schema', () => {
+test('retrieval → inference: InferenceRequested and JobQueued match their schemas', () => {
   const body = inferenceRequested(RUN.jobId, MV, [{ wavelength_um: 1.0, depth: 0.0145, depth_err: 4e-5 }]);
   assert.equal(contractErrors('InferenceRequested', body), null);
   assert.deepEqual(body.parameters, ['temperature', 'log_h2o']);
+  const queued = jobQueued(RUN.jobId, MV.id, JOB.owner_user_id, 52, '2026-12-16T10:00:00.000Z');
+  assert.equal(contractErrors('JobQueued', queued), null);
+  assert.equal('batchId' in queued, false);
+  const queuedBatch = jobQueued(
+    RUN.jobId,
+    MV.id,
+    JOB.owner_user_id,
+    52,
+    '2026-12-16T10:00:00.000Z',
+    '00000000-0000-4000-8000-000000000801',
+  );
+  assert.equal(contractErrors('JobQueued', queuedBatch), null);
 });
 
 test('retrieval → registry: ResultProduced matches its schema, in distribution and flagged', () => {

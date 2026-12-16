@@ -11,7 +11,7 @@ from __future__ import annotations
 import copy
 import time
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -208,6 +208,7 @@ def _train_neural_density(
     patience: int = 12,
     seed: int = 0,
     device: Optional[torch.device] = None,
+    epoch_callback: Optional[Callable[[Dict[str, object]], None]] = None,
 ) -> TrainingHistory:
     """Shared training loop with dynamic per-epoch noise augmentation (D5a) and validation NLL early stopping."""
     set_all_seeds(seed)
@@ -233,6 +234,7 @@ def _train_neural_density(
     bad_epochs = 0
 
     for ep in range(1, epochs + 1):
+        ep_t0 = time.perf_counter()
         if noise_augment:
             noisy_spec = add_noise_realisation(train_spectrum, train_noise, rng)
             x_ep = torch.from_numpy(scaler.transform_x(noisy_spec, train_noise, aux=train_aux).astype(np.float32)).to(dev)
@@ -280,8 +282,21 @@ def _train_neural_density(
             bad_epochs = 0
         else:
             bad_epochs += 1
-            if bad_epochs >= patience:
-                break
+
+        if epoch_callback is not None:
+            epoch_callback(
+                {
+                    "epoch": ep,
+                    "totalEpochs": epochs,
+                    "trainNll": float(tr_nll),
+                    "valNll": float(va_nll),
+                    "bestValNll": float(hist.best_val_nll),
+                    "epochDurationMs": round((time.perf_counter() - ep_t0) * 1000.0, 2),
+                }
+            )
+
+        if bad_epochs >= patience:
+            break
 
     net.load_state_dict(best_state)
     net.eval()
@@ -329,6 +344,7 @@ class GaussianMLPModel:
         val_targets: np.ndarray,
         noise_augment: bool = True,
         device: Optional[torch.device] = None,
+        epoch_callback: Optional[Callable[[Dict[str, object]], None]] = None,
     ) -> "GaussianMLPModel":
         self.scaler = scaler
         self.device = device or pick_device()
@@ -356,6 +372,7 @@ class GaussianMLPModel:
             patience=self.patience,
             seed=self.seed,
             device=self.device,
+            epoch_callback=epoch_callback,
         )
         return self
 
@@ -446,6 +463,7 @@ class ConditionalMAFModel:
         val_aux: Optional[np.ndarray] = None,
         noise_augment: bool = True,
         device: Optional[torch.device] = None,
+        epoch_callback: Optional[Callable[[Dict[str, object]], None]] = None,
     ) -> "ConditionalMAFModel":
         self.scaler = scaler
         self.device = device or pick_device()
@@ -476,6 +494,7 @@ class ConditionalMAFModel:
             patience=self.patience,
             seed=self.seed,
             device=self.device,
+            epoch_callback=epoch_callback,
         )
         return self
 

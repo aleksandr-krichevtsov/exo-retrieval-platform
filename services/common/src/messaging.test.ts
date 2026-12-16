@@ -1,16 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Bulkhead, BulkheadFullError } from './http-client';
-import { Broker, MAX_ATTEMPTS, QUEUES, ROUTES, attemptOf, contractErrors } from './messaging';
+import { Broker, EXCHANGE, MAX_ATTEMPTS, QUEUES, ROUTES, attemptOf, contractErrors } from './messaging';
 import { JsonLogger } from './logger';
 
-test('every message type is routed to exactly one work queue, and every binding belongs to a message type', () => {
+test('commands route to one work queue, events fan out to >= 1 subscriber (incl. analytics), and every binding matches a message type', () => {
   const routed = new Map<string, string[]>();
   for (const q of Object.values(QUEUES))
     for (const key of q.bindings)
       routed.set(`${q.exchange}/${key}`, [...(routed.get(`${q.exchange}/${key}`) ?? []), q.name]);
   for (const [type, r] of Object.entries(ROUTES)) {
-    assert.equal(routed.get(`${r.exchange}/${r.routingKey}`)?.length, 1, `${type} has one consumer queue`);
+    const consumers = routed.get(`${r.exchange}/${r.routingKey}`) ?? [];
+    if (r.exchange === EXCHANGE.commands) {
+      assert.equal(consumers.length, 1, `${type} command has one work queue`);
+    } else {
+      assert.ok(consumers.length >= 1, `${type} event has at least one subscriber queue`);
+      assert.ok(
+        consumers.includes(QUEUES.analyticsPipelineEvents.name),
+        `${type} event is subscribed by analytics.pipeline-events`,
+      );
+    }
   }
   const keys = new Set(Object.values(ROUTES).map((r) => `${r.exchange}/${r.routingKey}`));
   for (const binding of routed.keys()) assert.ok(keys.has(binding), `binding ${binding} has a message type`);
@@ -45,6 +54,30 @@ test('the contracts accept valid bodies and name what is wrong with invalid ones
   assert.match(
     contractErrors('ResultStored', { jobId, resultId: jobId, extra: 1 }) ?? '',
     /must NOT have additional properties/,
+  );
+  assert.equal(
+    contractErrors('JobQueued', {
+      jobId,
+      modelVersionId: jobId,
+      ownerUserId: jobId,
+      spectrumBins: 52,
+      queuedAt: '2026-12-16T10:00:00.000Z',
+    }),
+    null,
+  );
+  assert.equal(
+    contractErrors('TrainingEpochReported', {
+      runId: 'run-01',
+      modelId: 'M3-flow0',
+      epoch: 1,
+      totalEpochs: 60,
+      trainNll: -1.42,
+      valNll: -1.35,
+      bestValNll: -1.35,
+      epochDurationMs: 412.5,
+      reportedAt: '2026-12-16T10:00:01.000Z',
+    }),
+    null,
   );
   assert.match(contractErrors('NoSuchMessage', {}) ?? '', /unknown message type/);
 });

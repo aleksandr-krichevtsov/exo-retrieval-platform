@@ -49,6 +49,10 @@ export function businessCounter(name: string, help: string, labelNames: string[]
   return new Counter({ name, help, labelNames, registers: [metrics] });
 }
 
+export function businessGauge(name: string, help: string, labelNames: string[] = []): Gauge<string> {
+  return new Gauge({ name, help, labelNames, registers: [metrics] });
+}
+
 export function businessHistogram(
   name: string,
   help: string,

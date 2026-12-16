@@ -35,12 +35,14 @@ export const MAX_ATTEMPTS = 5;
 /** Message types (AsyncAPI message names) with their exchange and routing key. */
 export const ROUTES = {
   InferenceRequested: { exchange: EXCHANGE.commands, routingKey: 'inference.request' },
+  JobQueued: { exchange: EXCHANGE.events, routingKey: 'retrieval.job.queued' },
   InferenceStarted: { exchange: EXCHANGE.events, routingKey: 'inference.started' },
   InferenceCompleted: { exchange: EXCHANGE.events, routingKey: 'inference.completed' },
   InferenceFailed: { exchange: EXCHANGE.events, routingKey: 'inference.failed' },
   ResultProduced: { exchange: EXCHANGE.events, routingKey: 'retrieval.result.produced' },
   ResultStored: { exchange: EXCHANGE.events, routingKey: 'registry.result.stored' },
   ResultRejected: { exchange: EXCHANGE.events, routingKey: 'registry.result.rejected' },
+  TrainingEpochReported: { exchange: EXCHANGE.events, routingKey: 'ml.training.epoch' },
 } as const;
 export type MessageType = keyof typeof ROUTES;
 
@@ -61,6 +63,20 @@ export const QUEUES = {
     name: 'retrieval.registry-events',
     exchange: EXCHANGE.events,
     bindings: ['registry.result.stored', 'registry.result.rejected'],
+  },
+  analyticsPipelineEvents: {
+    name: 'analytics.pipeline-events',
+    exchange: EXCHANGE.events,
+    bindings: [
+      'retrieval.job.queued',
+      'inference.started',
+      'inference.completed',
+      'inference.failed',
+      'retrieval.result.produced',
+      'registry.result.stored',
+      'registry.result.rejected',
+      'ml.training.epoch',
+    ],
   },
 } as const;
 

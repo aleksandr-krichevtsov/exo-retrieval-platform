@@ -240,14 +240,21 @@ test('jobs: only own spectra, only usable stage-2 models; one job per spectrum a
   );
   const job = await controller.createJob(TOM, { spectrumId: sp.id, modelVersionId: 'mv-ok' });
   assert.equal(job.status, 'queued');
-  assert.equal(outbox.length, 1);
-  assert.deepEqual(outbox[0].body.parameters, ['temperature']);
+  assert.equal(outbox.filter((o) => o.type === 'InferenceRequested').length, 1);
+  assert.equal(outbox.filter((o) => o.type === 'JobQueued').length, 1);
+  assert.equal(outbox[0].type, 'JobQueued');
+  assert.deepEqual(outbox.find((o) => o.type === 'InferenceRequested')!.body.parameters, ['temperature']);
   assert.equal(wakes(), 1, 'the outbox relay is woken after the commit');
   assert.equal((await controller.createJob(TOM, { spectrumId: sp.id, modelVersionId: 'mv-ok' })).id, job.id);
-  assert.equal(outbox.length, 1, 'asking again does not send a second command');
+  assert.equal(
+    outbox.filter((o) => o.type === 'InferenceRequested').length,
+    1,
+    'asking again does not send a second command',
+  );
   jobs.get(job.id)!.statusId = JobStatus.failed;
   assert.equal((await controller.createJob(TOM, { spectrumId: sp.id, modelVersionId: 'mv-ok' })).status, 'queued');
-  assert.equal(outbox.length, 2, 'Retry sends the command again');
+  assert.equal(outbox.filter((o) => o.type === 'InferenceRequested').length, 2, 'Retry sends the command again');
+  assert.equal(outbox.filter((o) => o.type === 'JobQueued').length, 2, 'Retry emits JobQueued again');
   assert.equal((await controller.job(TOM, job.id)).id, job.id);
   await assert.rejects(controller.job(LEA, job.id), NotFoundException);
 });
@@ -298,7 +305,16 @@ test('batches: duplicates count once, already-run spectra keep their job; progre
     spectrumIds: [a.id, b.id, b.id],
     modelVersionId: 'mv-ok',
   });
-  assert.equal(outbox.length, 2, 'one command for the job of a, one for the new job of b');
+  assert.equal(
+    outbox.filter((o) => o.type === 'InferenceRequested').length,
+    2,
+    'one command for the job of a, one for the new job of b',
+  );
+  assert.equal(
+    outbox.filter((o) => o.type === 'JobQueued').length,
+    2,
+    'one JobQueued analytics event per newly queued job',
+  );
   assert.equal(batch.jobsTotal, 3);
   assert.equal((await controller.batches(TOM))[0].jobsOpen, 1);
   assert.equal((await controller.batch(TOM, batch.id)).id, batch.id);

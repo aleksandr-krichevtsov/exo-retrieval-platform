@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/services/common/contracts/TrainingEpochReported.schema.json",
+  "title": "TrainingEpochReported",
+  "description": "Domain event of a real ML training run: one completed training epoch with validation NLL. Routing key ml.training.epoch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runId",
+    "modelId",
+    "epoch",
+    "totalEpochs",
+    "trainNll",
+    "valNll",
+    "bestValNll",
+    "epochDurationMs",
+    "reportedAt"
+  ],
+  "properties": {
+    "runId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "modelId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "totalEpochs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "trainNll": {
+      "type": "number"
+    },
+    "valNll": {
+      "type": "number"
+    },
+    "bestValNll": {
+      "type": "number"
+    },
+    "epochDurationMs": {
+      "type": "number",
+      "minimum": 0
+    },
+    "reportedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

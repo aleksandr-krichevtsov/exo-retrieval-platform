@@ -28,6 +28,25 @@ export function inferenceRequested(
   return { jobId, modelVersionId: mv.id, parameters: mv.parameters.map((p) => p.code), spectrum };
 }
 
+/** Domain event for real-time analytics: a job entered the inference queue (queue depth and wait latency). */
+export function jobQueued(
+  jobId: string,
+  modelVersionId: string,
+  ownerUserId: string,
+  spectrumBins: number,
+  queuedAt = new Date().toISOString(),
+  batchId?: string,
+) {
+  return {
+    jobId,
+    ...(batchId ? { batchId } : {}),
+    modelVersionId,
+    ownerUserId,
+    spectrumBins,
+    queuedAt,
+  };
+}
+
 /**
  * Domain event for the registry: the result of a job with its provenance (W3C PROV-style: the spectrum, the model file
  * and its training data, the software, the run times and the user). Values for parameters the model version does not

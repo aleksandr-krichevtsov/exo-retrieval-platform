@@ -25,7 +25,7 @@ import {
 } from '@exo/common';
 import { Dependencies, ModelVersion } from './clients';
 import { RETRIEVAL_RELAY } from './messaging.tokens';
-import { InferenceCompleted, inferenceRequested, resultProduced } from './messages';
+import { InferenceCompleted, inferenceRequested, jobQueued, resultProduced } from './messages';
 import { BatchDto, CreateBatchDto, CreateJobDto, GridDto, JobDto, SpectrumDetailDto, SpectrumDto } from './dto';
 import { JOB_STATUS_NAME, JobEntity, JobStatus } from './entities';
 import { BatchRow, RetrievalRepository, RetrievalTx } from './retrieval.repository';
@@ -216,7 +216,7 @@ export class RetrievalService {
       } else {
         id = await tx.insertJob(dto.spectrumId, dto.modelVersionId, cid);
       }
-      await this.requestInference(tx, [{ jobId: id, spectrumId: dto.spectrumId }], mv);
+      await this.requestInference(tx, [{ jobId: id, spectrumId: dto.spectrumId }], mv, user.userId);
       return id;
     });
     this.relay.wake();
@@ -233,23 +233,32 @@ export class RetrievalService {
         dto.modelVersionId,
         currentCorrelationId() ?? null,
       );
-      await this.requestInference(tx, created, mv);
+      await this.requestInference(tx, created, mv, user.userId, id);
       return id;
     });
     this.relay.wake();
     return this.batch(user, batchId);
   }
 
-  /** Writes one InferenceRequested command per job into the outbox (same transaction as the jobs). */
+  /** Writes InferenceRequested + JobQueued into the outbox (same transaction as the jobs). */
   private async requestInference(
     tx: RetrievalTx,
     jobs: { jobId: string; spectrumId: string }[],
     mv: ModelVersion,
+    ownerUserId: string,
+    batchId?: string,
   ): Promise<void> {
     if (!jobs.length) return;
     const bySpectrum = await tx.pointsBySpectrum(jobs.map((j) => j.spectrumId));
+    const queuedAt = new Date().toISOString();
     for (const j of jobs) {
-      await tx.writeOutbox('InferenceRequested', inferenceRequested(j.jobId, mv, bySpectrum.get(j.spectrumId) ?? []));
+      const points = bySpectrum.get(j.spectrumId) ?? [];
+      // Emit JobQueued before InferenceRequested so analytics sees the queued transition before fast workers start.
+      await tx.writeOutbox(
+        'JobQueued',
+        jobQueued(j.jobId, mv.id, ownerUserId, Math.max(points.length, 1), queuedAt, batchId),
+      );
+      await tx.writeOutbox('InferenceRequested', inferenceRequested(j.jobId, mv, points));
     }
     jobsQueued.inc(jobs.length);
   }
