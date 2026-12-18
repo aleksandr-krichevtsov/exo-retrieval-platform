@@ -29,4 +29,4 @@ Chosen MIN_RELEVANCE = **0.45** — the lowest threshold that rejects at least 9
 | 0.6 | 0.617 | 0.95 |
 | 0.65 | 0.55 | 0.95 |
 
-Best-passage relevance of each off-topic question: 0.903, 0.0, 0.146, 0.204, 0.161, 0.277, 0.444, 0.0, 0.252, 0.176, 0.201, 0.203, 0.0, 0.0, 0.199, 0.0, 0.0, 0.0, 0.0, 0.0.
+Best-passage relevance of each off-topic question: 0.903, 0.0, 0.147, 0.204, 0.161, 0.277, 0.444, 0.0, 0.252, 0.176, 0.201, 0.203, 0.0, 0.0, 0.199, 0.0, 0.0, 0.0, 0.0, 0.0.
