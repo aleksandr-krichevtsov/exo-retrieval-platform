@@ -66,14 +66,15 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
         keyVaultUrl: '${keyVaultUri}secrets/${s.name}'
         identity: identityId
       }]
-      ingress: hasIngress ? {
+      // No property is sent as null: the Container Apps API refused the TCP apps (rabbitmq, redis) with "Invalid request body ...
+      // Does not conform to Container App schema" when allowInsecure was null (first real deployment, 18.12.2026). A TCP app gets
+      // exposedPort, an HTTP app gets allowInsecure, and neither gets the other.
+      ingress: hasIngress ? union({
         external: external
         targetPort: targetPort
-        exposedPort: transport == 'tcp' ? exposedPort : null
         transport: transport
-        allowInsecure: transport == 'http' ? allowInsecure : null
         traffic: [{ latestRevision: true, weight: 100 }]
-      } : null
+      }, transport == 'tcp' ? { exposedPort: exposedPort } : { allowInsecure: allowInsecure }) : null
     }
     template: {
       terminationGracePeriodSeconds: terminationGraceSeconds
