@@ -102,12 +102,22 @@ export async function init(client, env = process.env) {
       await client.query(`GRANT exo_admin TO ${q(me)} WITH SET TRUE`);
       await client.query(`ALTER DATABASE ${q(database)} OWNER TO exo_admin`);
     }
+    // The migrations keep their own table (public.schema_migrations), so exo_admin needs USAGE and CREATE on the schema public.
+    // On plain PostgreSQL >= 15 the schema belongs to pg_database_owner, i.e. to exo_admin once it owns the database. On Azure
+    // Database for PostgreSQL the schema public belongs to azure_pg_admin in every version (Microsoft Learn, "Access management"),
+    // so the owner of the database gets nothing on it; the server administrator is a member of azure_pg_admin and grants it.
+    const pub = (
+      await client.query(
+        `SELECT has_schema_privilege('exo_admin', 'public', 'USAGE') AND has_schema_privilege('exo_admin', 'public', 'CREATE') AS ok`,
+      )
+    ).rows[0].ok;
+    if (!pub) await client.query('GRANT USAGE, CREATE ON SCHEMA public TO exo_admin');
     await client.query(`REVOKE ALL ON DATABASE ${q(database)} FROM PUBLIC`);
     await client.query(
       `GRANT CONNECT ON DATABASE ${q(database)} TO exo_admin, identity_app, catalog_app, retrieval_app, registry_app, exo_readonly`,
     );
     await client.query('COMMIT');
-    return { database, created, rotated, previousOwner: owner };
+    return { database, created, rotated, previousOwner: owner, publicGranted: !pub };
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;
@@ -161,7 +171,7 @@ async function main(argv) {
   try {
     if (command === 'init') {
       const r = await init(client);
-      console.log(`init: database ${r.database}; created roles: ${r.created.join(', ') || 'none'}; passwords set again for: ${r.rotated.join(', ') || 'none'}; owner before: ${r.previousOwner}`);
+      console.log(`init: database ${r.database}; created roles: ${r.created.join(', ') || 'none'}; passwords set again for: ${r.rotated.join(', ') || 'none'}; owner before: ${r.previousOwner}; schema public granted to exo_admin: ${r.publicGranted ? 'yes' : 'not needed'}`);
     } else if (command === 'seed') {
       const r = await seed(client, { force: args.includes('--force') });
       console.log(`seed: ${r.parameters} parameters, ${r.model_versions} model version(s), ${r.grid_bins} grid bins; ${r.users} user account(s) in the database (the seed adds none)`);

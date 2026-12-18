@@ -33,6 +33,12 @@ for r in exo_readonly registry_app retrieval_app catalog_app identity_app exo_ad
 done
 su_psql -c "CREATE ROLE exo_pgadmin LOGIN CREATEROLE CREATEDB NOSUPERUSER PASSWORD '$ADMIN_PW'"
 su_psql -c "CREATE DATABASE exo OWNER exo_pgadmin"
+# Like Azure Database for PostgreSQL: the schema public belongs to azure_pg_admin (not to pg_database_owner), and the
+# server administrator is a member of azure_pg_admin.
+su_psql -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='azure_pg_admin') THEN CREATE ROLE azure_pg_admin NOLOGIN; END IF; END \$\$"
+su_psql -c "GRANT azure_pg_admin TO exo_pgadmin"
+PGPASSWORD="$PGPASSWORD_SU" psql -h "$PGHOST" -p "$PGPORT" -U "$SU" -d exo -v ON_ERROR_STOP=1 -qAt -c "ALTER SCHEMA public OWNER TO azure_pg_admin"
+expect "the schema public belongs to azure_pg_admin, as on Azure" "azure_pg_admin" "$(PGPASSWORD="$PGPASSWORD_SU" psql -h "$PGHOST" -p "$PGPORT" -U "$SU" -d exo -qAt -c "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='public'")"
 expect "the administrator is not a superuser" "f" "$(su_psql -c "SELECT rolsuper FROM pg_roles WHERE rolname='exo_pgadmin'")"
 
 echo "== 1. init as the server administrator (twice: it must be repeatable)"
@@ -42,6 +48,7 @@ PGUSER=exo_pgadmin PGPASSWORD="$ADMIN_PW" node cloud/setup.mjs init
 expect "database owner is exo_admin" "exo_admin" "$(su_psql -c "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname='exo'")"
 expect "six login roles exist and none is a superuser" "6|0" \
   "$(su_psql -c "SELECT count(*), count(*) FILTER (WHERE rolsuper) FROM pg_roles WHERE rolname IN ('exo_admin','identity_app','catalog_app','retrieval_app','registry_app','exo_readonly')")"
+expect "exo_admin may create in the schema public (migration table)" "t" "$(PGPASSWORD="$PGPASSWORD_SU" psql -h "$PGHOST" -p "$PGPORT" -U "$SU" -d exo -qAt -c "SELECT has_schema_privilege('exo_admin','public','CREATE')")"
 expect "PUBLIC cannot connect to the database" "f" "$(su_psql -c "SELECT has_database_privilege('public','exo','CONNECT')" 2>/dev/null || echo f)"
 
 echo "== 2. migrations as exo_admin (the migration job)"

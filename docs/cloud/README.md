@@ -37,7 +37,7 @@ The BA names archives of observatory data as the main stakeholder: they need the
 | IAM with least privilege | ⚠️ partly (see [Security](#security-and-identity)) | two managed identities, role assignments in `infra/foundation.bicep`; the deployment identity cannot assign roles | [Security](#security-and-identity) |
 | Cost and security documentation | ✅ | sections [Cost](#cost) and [Security](#security-and-identity) | read them |
 | Screenshots (redacted) | 🟡 | list and redaction rules in [Evidence still to be added](#evidence-still-to-be-added) | `evidence/` |
-| Scripts for full reproducibility | ✅ | `infra/scripts/{bootstrap,deploy,smoke-test,fault-test,collect-evidence,teardown,pick-region,check-images,upload-datasets,measure-kpi}.sh`; database setup `db/cloud/setup.mjs` | `fake-az`; `bash db/cloud/test-cloud-setup.sh` (15 checks on a PostgreSQL whose administrator is not a superuser) |
+| Scripts for full reproducibility | ✅ | `infra/scripts/{bootstrap,deploy,smoke-test,fault-test,collect-evidence,teardown,pick-region,check-images,upload-datasets,measure-kpi}.sh`; database setup `db/cloud/setup.mjs` | `fake-az`; `bash db/cloud/test-cloud-setup.sh` (17 checks on a PostgreSQL whose administrator is not a superuser and whose schema `public` belongs to `azure_pg_admin`, as on Azure) |
 
 ### Penalties of the rubric
 
