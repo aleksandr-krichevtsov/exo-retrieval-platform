@@ -1,14 +1,14 @@
 # Retrieval evaluation (local-lsa)
 
-Knowledge base: 78 documents, 2118 passages, about 604 pages (PDF pages as counted, text at 2,000 characters per page). 60 labelled questions.
+Knowledge base: 78 documents, 2120 passages, about 604 pages (PDF pages as counted, text at 2,000 characters per page). 60 labelled questions.
 
 | Mode | recall@1 | recall@3 | recall@5 | recall@10 | MRR | precision@5 | recall@5 EN / RU |
 |---|---|---|---|---|---|---|---|
 | bm25 | 0.433 | 0.633 | 0.683 | 0.8 | 0.541 | 0.223 | 0.647 / 0.889 |
-| dense | 0.233 | 0.467 | 0.583 | 0.65 | 0.367 | 0.17 | 0.549 / 0.778 |
-| hybrid | 0.3 | 0.55 | 0.65 | 0.783 | 0.451 | 0.193 | 0.627 / 0.778 |
+| dense | 0.233 | 0.467 | 0.583 | 0.633 | 0.365 | 0.17 | 0.549 / 0.778 |
+| hybrid | 0.317 | 0.533 | 0.633 | 0.8 | 0.455 | 0.193 | 0.608 / 0.778 |
 
-Hybrid misses (no relevant passage in the top 10): q02, q06, q08, q15, q20, q24, q29, q32, q33, q48, q49, q50, q56.
+Hybrid misses (no relevant passage in the top 10): q02, q06, q08, q15, q20, q24, q29, q32, q48, q49, q50, q56.
 
 ## Relevance threshold
 
@@ -29,4 +29,4 @@ Chosen MIN_RELEVANCE = **0.45** — the lowest threshold that rejects at least 9
 | 0.6 | 0.617 | 0.95 |
 | 0.65 | 0.55 | 0.95 |
 
-Best-passage relevance of each off-topic question: 0.903, 0.0, 0.147, 0.204, 0.161, 0.277, 0.444, 0.0, 0.252, 0.176, 0.201, 0.203, 0.0, 0.0, 0.199, 0.0, 0.0, 0.0, 0.0, 0.0.
+Best-passage relevance of each off-topic question: 0.904, 0.0, 0.147, 0.203, 0.16, 0.277, 0.444, 0.0, 0.251, 0.175, 0.201, 0.203, 0.0, 0.0, 0.199, 0.0, 0.0, 0.0, 0.0, 0.0.

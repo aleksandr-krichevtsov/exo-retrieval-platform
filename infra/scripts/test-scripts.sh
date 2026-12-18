@@ -70,6 +70,7 @@ esac
 FAKE
 chmod +x "$T/az"
 export AZ="$T/az" FAKE_LOG="$T/calls.log" FAKE_STATE="$T/state" EXO_RG=rg-test EXO_POLL_SECONDS=0 EXO_VERIFY_TRIES=2 EXO_MODEL_SHA256=abc EXO_ALERT_EMAIL=me@example.org
+export EXO_GITHUB_SUBJECT="owner@11/name@22"   # no call to api.github.com in the tests (checked separately below with a stand-in curl)
 mkdir -p "$FAKE_STATE"; : > "$FAKE_LOG"
 printf '#!/bin/bash\necho "smoke called with $1 full=${SMOKE_FULL:-}" >> "%s/smoke.log"; [ -z "${FAKE_SMOKE_FAIL:-}" ]\n' "$T" > "$T/smoke"; chmod +x "$T/smoke"; export SMOKE_SCRIPT="$T/smoke"
 export IMAGE_REPOSITORY=ghcr.io/owner
@@ -93,6 +94,18 @@ hasnt "no secret value in the bootstrap output" "$(cat "$FAKE_STATE/secrets/jwt-
 has "bootstrap prints the sha-256 of the model" "$(sha256sum "$T/model.npz" | cut -d' ' -f1)" "$T/bootstrap.out"
 has "bootstrap prints the OIDC client id for GitHub" "AZURE_CLIENT_ID +12121212" "$T/bootstrap.out"
 has "providers are registered" "provider register -n Microsoft.App" "$FAKE_LOG"
+has "the foundation also trusts the immutable OIDC subject" "githubSubjectRepository=owner@11/name@22" "$FAKE_LOG"
+mkdir -p "$T/curlbin"
+cat > "$T/curlbin/curl" <<'CURL'
+#!/bin/bash
+echo '{"id": 1456775758, "name": "exo-retrieval-platform", "owner": {"login": "aleksandr-krichevtsov", "id": 30922800}}'
+CURL
+chmod +x "$T/curlbin/curl"
+(unset EXO_GITHUB_SUBJECT; PATH="$T/curlbin:$PATH" FAKE_LOG="$T/calls-ids.log" FAKE_STATE="$T/state-ids" EXO_GEMINI_KEY_FILE="$T/gemini.key" MODEL_FILE="$T/model.npz" bash "$HERE/bootstrap.sh" < /dev/null > "$T/bootstrap-ids.out" 2>&1); expect "bootstrap with the IDs from the GitHub API succeeds" 0 $?
+has "...and passes the immutable subject built from them" "githubSubjectRepository=aleksandr-krichevtsov@30922800/exo-retrieval-platform@1456775758" "$T/calls-ids.log"
+printf '#!/bin/bash\nexit 22\n' > "$T/curlbin/curl"
+(unset EXO_GITHUB_SUBJECT; PATH="$T/curlbin:$PATH" FAKE_LOG="$T/calls-noids.log" FAKE_STATE="$T/state-noids" EXO_GEMINI_KEY_FILE="$T/gemini.key" MODEL_FILE="$T/model.npz" bash "$HERE/bootstrap.sh" < /dev/null > "$T/bootstrap-noids.out" 2>&1); expect "without the GitHub API bootstrap still succeeds" 0 $?
+has "...and warns how to set the subject by hand" "EXO_GITHUB_SUBJECT" "$T/bootstrap-noids.out"
 cp "$FAKE_STATE/secrets/jwt-secret" "$T/jwt-before"
 MODEL_FILE="$T/model.npz" bash "$HERE/bootstrap.sh" < /dev/null > /dev/null 2>&1; expect "second bootstrap keeps the existing secrets (no key asked: the vault has it)" 0 "$(cmp -s "$T/jwt-before" "$FAKE_STATE/secrets/jwt-secret"; echo $?)"
 expect "second bootstrap creates no new secret" 13 "$(wc -l < "$FAKE_STATE/set-order")"

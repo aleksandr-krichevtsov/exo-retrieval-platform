@@ -30,6 +30,9 @@ param githubEnvironment string = 'production'
 @description('Branch whose jobs without an environment (plan / what-if) may use the deployment identity.')
 param githubBranch string = 'main'
 
+@description('Immutable form of the repository for the OIDC subject, "owner@ownerId/repo@repoId" (GitHub uses it by default for repositories created after 15 July 2026, and this one is such a repository). Empty = only the name-based subjects. bootstrap.sh reads the two IDs from the GitHub API.')
+param githubSubjectRepository string = ''
+
 @description('Object id of the person who runs bootstrap.sh: gets the right to write secrets and the model blob.')
 param operatorObjectId string
 
@@ -151,6 +154,31 @@ resource federatedBranch 'Microsoft.ManagedIdentity/userAssignedIdentities/feder
   properties: {
     issuer: 'https://token.actions.githubusercontent.com'
     subject: 'repo:${githubRepository}:ref:refs/heads/${githubBranch}'
+    audiences: ['api://AzureADTokenExchange']
+  }
+}
+
+// The same two trusts for the immutable subject that GitHub actually presents for this repository
+// (repo:<owner>@<owner id>/<repo>@<repo id>:...). The names are those used by the manual fix of the first deployment, so a
+// re-run updates them in place instead of creating a second credential with the same subject.
+resource federatedProductionImmutable 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = if (!empty(githubSubjectRepository)) {
+  parent: deployIdentity
+  name: 'github-production-immutable'
+  dependsOn: [federatedBranch]
+  properties: {
+    issuer: 'https://token.actions.githubusercontent.com'
+    subject: 'repo:${githubSubjectRepository}:environment:${githubEnvironment}'
+    audiences: ['api://AzureADTokenExchange']
+  }
+}
+
+resource federatedBranchImmutable 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = if (!empty(githubSubjectRepository)) {
+  parent: deployIdentity
+  name: 'github-main-immutable'
+  dependsOn: [federatedProductionImmutable]
+  properties: {
+    issuer: 'https://token.actions.githubusercontent.com'
+    subject: 'repo:${githubSubjectRepository}:ref:refs/heads/${githubBranch}'
     audiences: ['api://AzureADTokenExchange']
   }
 }

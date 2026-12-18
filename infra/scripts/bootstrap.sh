@@ -36,8 +36,17 @@ log "3/7 resource group"
 "$AZ" group create -n "$RG" -l "$LOCATION" --tags project=exo-retrieval-platform purpose=diploma-demo -o none
 
 log "4/7 foundation (Key Vault, Storage, Log Analytics, identities, roles, GitHub OIDC trust)"
+# GitHub presents the immutable OIDC subject repo:<owner>@<owner id>/<repo>@<repo id>:... for repositories created after
+# 15 July 2026. EXO_GITHUB_SUBJECT=<owner>@<id>/<repo>@<id> sets it by hand; otherwise the two IDs come from the public GitHub API.
+SUBJECT_REPO=${EXO_GITHUB_SUBJECT:-}
+if [ -z "$SUBJECT_REPO" ]; then
+  SUBJECT_REPO=$(curl -fsS --max-time 15 "https://api.github.com/repos/$REPO" 2>/dev/null \
+    | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s);if(r.id&&r.owner&&r.owner.id)process.stdout.write(`${r.owner.login}@${r.owner.id}/${r.name}@${r.id}`)}catch{}})' || true)
+fi
+if [ -n "$SUBJECT_REPO" ]; then log "    OIDC subject also trusted in its immutable form: repo:$SUBJECT_REPO:..."
+else log "    WARNING: the repository IDs could not be read from api.github.com; only name-based OIDC subjects are trusted (set EXO_GITHUB_SUBJECT=<owner>@<id>/<repo>@<id> and run again if azure/login reports AADSTS700213)"; fi
 "$AZ" deployment group create -g "$RG" -n foundation -f "$(azpath "$INFRA_DIR/foundation.bicep")" \
-  -p location="$LOCATION" githubRepository="$REPO" operatorObjectId="$OPERATOR" -o none
+  -p location="$LOCATION" githubRepository="$REPO" githubSubjectRepository="$SUBJECT_REPO" operatorObjectId="$OPERATOR" -o none
 KV=$(foundation_output keyVaultName); ST=$(foundation_output storageAccountName)
 DEPLOY_CLIENT=$(foundation_output deployIdentityClientId)
 

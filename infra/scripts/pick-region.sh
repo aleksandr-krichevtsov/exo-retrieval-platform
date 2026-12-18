@@ -18,3 +18,4 @@ for r in $CANDIDATES; do
   fi
 done
 [ "$found" -gt 0 ] || die "no candidate region offers both services; check the subscription offer and the allowed-locations policy"
+echo "Note: OK means both services are listed for the region. A region may still refuse NEW subscriptions ('RequestDisallowedByAzure ... not accepting new customers'): then delete the empty group (az group delete -n \${EXO_RG:-rg-exo} --yes) and run bootstrap.sh with the next OK region."
