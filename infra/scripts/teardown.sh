@@ -1,7 +1,7 @@
 #!/bin/bash
 # Deletes EVERYTHING the platform created in Azure (the resource group and so every resource in it), then purges the soft-deleted
-# Key Vault so that the name is free and nothing is left that could cost money. Run it after the review (docs/cloud/README.md,
-# "Cost"). The GitHub variables and the environment are not touched: remove them by hand if the repository stays public.
+# Key Vault so that the name is free and nothing is left that could cost money. Run it after each evaluation window (docs/cloud/README.md,
+# "Operating schedule"). The GitHub variables and the environment are not touched: remove them by hand if the repository stays public.
 #   bash infra/scripts/teardown.sh            asks you to type the name of the group
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"

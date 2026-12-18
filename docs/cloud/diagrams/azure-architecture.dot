@@ -6,6 +6,7 @@ digraph azure {
   user [label="Browser / expert", shape=ellipse, fillcolor="#ffffff"];
   gh   [label="GitHub Actions\n(cd.yml, OIDC, approval)", fillcolor="#ffffff"];
   ghcr [label="GitHub Container Registry\nexo-* images (public)", fillcolor="#ffffff"];
+  gemini [label="Google Gemini API\n(internet, key from Key Vault)", fillcolor="#ffffff"];
 
   subgraph cluster_rg {
     label="Resource group rg-exo (one region)"; style="rounded"; color="#8795a1";
@@ -27,6 +28,8 @@ digraph azure {
         gw  [label="gateway"];
         idn [label="identity"]; cat [label="catalog"]; ret [label="retrieval"]; reg [label="registry"];
         inf [label="inference\n(model from Blob,\nSHA-256 checked)"];
+        ana [label="analytics\n(event stream, SSE)"];
+        ast [label="assistant\n(RAG, one replica)"];
         rmq [label="rabbitmq (TCP)"]; rds [label="redis (TCP)"];
         jobs [label="jobs: dbinit, migrate,\nseed, promote", shape=box, style="rounded,dashed,filled"];
       }
@@ -36,10 +39,11 @@ digraph azure {
 
   user -> web [label="HTTPS"];
   web -> gw [label="/api"];
-  gw -> idn; gw -> cat; gw -> ret; gw -> reg;
+  gw -> idn; gw -> cat; gw -> ret; gw -> reg; gw -> ana; gw -> ast;
   idn -> pg; cat -> pg; ret -> pg; reg -> pg; jobs -> pg [style=dashed];
   idn -> rds [style=dotted]; cat -> rds [style=dotted]; ret -> rds [style=dotted]; reg -> rds [style=dotted];
-  ret -> rmq; reg -> rmq; inf -> rmq;
+  ret -> rmq; reg -> rmq; inf -> rmq; rmq -> ana [label="events"]; ana -> rds [style=dotted];
+  ast -> gw [style=dashed, label="tools, user's token"]; ast -> gemini [label="HTTPS"];
   inf -> blob [label="managed identity\n(model artifact)"];
   kv -> idapp [dir=back, style=dotted, label="secret references"];
   idapp -> web [style=invis];

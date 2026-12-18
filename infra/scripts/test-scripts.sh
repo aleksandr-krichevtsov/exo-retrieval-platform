@@ -76,8 +76,16 @@ export IMAGE_REPOSITORY=ghcr.io/owner
 
 echo "== bootstrap"
 head -c 1000 /dev/urandom > "$T/model.npz"
-MODEL_FILE="$T/model.npz" GITHUB_REPOSITORY=owner/name bash "$HERE/bootstrap.sh" > "$T/bootstrap.out" 2>&1; expect "bootstrap succeeds" 0 $?
-expect "eleven secrets were created" 11 "$(wc -l < "$FAKE_STATE/set-order")"
+printf 'AIzaTestKey-not-real-0123456789\r\n' > "$T/gemini.key"
+FAKE_STATE="$T/state-nokey" MODEL_FILE="$T/model.npz" bash "$HERE/bootstrap.sh" < /dev/null > "$T/bootstrap0.out" 2>&1; expect "bootstrap without a Gemini key and without a terminal stops" 1 $?
+has "...and says how to give the key" "EXO_GEMINI_KEY_FILE" "$T/bootstrap0.out"
+expect "...before any secret is written" 0 "$(cat "$T/state-nokey/set-order" 2>/dev/null | wc -l)"
+EXO_GEMINI_KEY_FILE="$T/gemini.key" MODEL_FILE="$T/model.npz" GITHUB_REPOSITORY=owner/name bash "$HERE/bootstrap.sh" < /dev/null > "$T/bootstrap.out" 2>&1; expect "bootstrap succeeds" 0 $?
+expect "thirteen secrets were written (twelve generated, the Gemini key given)" 13 "$(wc -l < "$FAKE_STATE/set-order")"
+expect "the Gemini key is stored exactly, without the line end" "AIzaTestKey-not-real-0123456789" "$(cat "$FAKE_STATE/secrets/gemini-api-key")"
+hasnt "the Gemini key is not on any command line" "AIzaTestKey" "$FAKE_LOG"
+hasnt "...and not in the output" "AIzaTestKey" "$T/bootstrap.out"
+expect "the analytics salt is generated (48 hex characters)" 1 "$(grep -c '^[0-9a-f]\{48\}$' "$FAKE_STATE/secrets/analytics-anon-salt")"
 expect "pg admin password has three character classes" 1 "$(grep -c '^Aa1-[0-9a-f]\{48\}$' "$FAKE_STATE/secrets/pg-admin-password")"
 expect "other secrets are 48 hex characters" 1 "$(grep -c '^[0-9a-f]\{48\}$' "$FAKE_STATE/secrets/jwt-secret")"
 hasnt "no secret value appears on any command line or in the output" "$(cat "$FAKE_STATE/secrets/jwt-secret")" "$FAKE_LOG"
@@ -86,8 +94,8 @@ has "bootstrap prints the sha-256 of the model" "$(sha256sum "$T/model.npz" | cu
 has "bootstrap prints the OIDC client id for GitHub" "AZURE_CLIENT_ID +12121212" "$T/bootstrap.out"
 has "providers are registered" "provider register -n Microsoft.App" "$FAKE_LOG"
 cp "$FAKE_STATE/secrets/jwt-secret" "$T/jwt-before"
-MODEL_FILE="$T/model.npz" bash "$HERE/bootstrap.sh" > /dev/null 2>&1; expect "second bootstrap keeps the existing secrets" 0 "$(cmp -s "$T/jwt-before" "$FAKE_STATE/secrets/jwt-secret"; echo $?)"
-expect "second bootstrap creates no new secret" 11 "$(wc -l < "$FAKE_STATE/set-order")"
+MODEL_FILE="$T/model.npz" bash "$HERE/bootstrap.sh" < /dev/null > /dev/null 2>&1; expect "second bootstrap keeps the existing secrets (no key asked: the vault has it)" 0 "$(cmp -s "$T/jwt-before" "$FAKE_STATE/secrets/jwt-secret"; echo $?)"
+expect "second bootstrap creates no new secret" 13 "$(wc -l < "$FAKE_STATE/set-order")"
 
 echo "== pick-region"
 bash "$HERE/pick-region.sh" > "$T/region.out" 2>&1; has "westeurope offered" "^OK +westeurope" "$T/region.out"; has "northeurope has no B1ms" "skip +northeurope" "$T/region.out"
@@ -185,6 +193,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/healthz": self.reply(200, b"ok\n")
         elif self.path == "/": self.reply(200, b'<html><div id="root"></div></html>', "text/html")
+        elif self.path in ("/api/assistant/openapi.json", "/api/analytics/openapi.json"): self.reply(200, b'{"openapi":"3.1.0"}', "application/json")
         elif self.path.startswith("/api/"): self.reply(401, b"{}", "application/json")
         else: self.reply(404)
     def do_POST(self):
@@ -203,7 +212,7 @@ python3 "$T/srv.py" & sleep 1
 SMOKE_HTTP_URL="http://127.0.0.1:$RPORT/" bash "$HERE/smoke-test.sh" "https://127.0.0.1:$HPORT" > "$T/sm1.out" 2>&1; expect "an untrusted certificate fails the smoke test" 1 $?
 has "...and the TLS check is the one that fails" "FAIL  the TLS certificate is valid" "$T/sm1.out"
 CURL_CA_BUNDLE="$T/c.pem" SMOKE_HTTP_URL="http://127.0.0.1:$RPORT/" bash "$HERE/smoke-test.sh" "https://127.0.0.1:$HPORT" > "$T/sm2.out" 2>&1; expect "with the certificate trusted every check passes" 0 $?
-has "...six checks" "Passed: 6  Failed: 0" "$T/sm2.out"
+has "...nine checks" "Passed: 9  Failed: 0" "$T/sm2.out"
 [ -n "${SHOW_SMOKE:-}" ] && cat "$T/sm2.out"
 fi
 bash "$HERE/smoke-test.sh" "http://127.0.0.1:$HPORT" > /dev/null 2>&1; expect "an http address is refused" 2 $?

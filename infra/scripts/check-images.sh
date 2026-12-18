@@ -15,7 +15,7 @@ check() { # <repository name> <tag>
   code=$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" -H "Accept: $ACCEPT" "https://ghcr.io/v2/${OWNER}/$1/manifests/$2")
   if [ "$code" = 200 ]; then echo "OK       ghcr.io/${OWNER}/$1:$2"; else echo "MISSING  ghcr.io/${OWNER}/$1:$2  (HTTP $code: private package or no such tag)"; bad=1; fi
 }
-for n in identity catalog retrieval registry inference gateway web migrate; do check "exo-$n" "$TAG"; done
+for n in identity catalog retrieval registry analytics inference assistant gateway web migrate; do check "exo-$n" "$TAG"; done
 check exo-rabbitmq 3.13.7
 check exo-redis 8.2.12
 [ "$bad" = 0 ] && echo "all images can be pulled anonymously" || { echo "make the packages marked MISSING public, or run CI on main first" >&2; exit 1; }

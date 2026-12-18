@@ -7,7 +7,7 @@
 // Two stages, because the database must be prepared before the application starts (docs/cloud/README.md, "Deployment"):
 //   deployApps=false  network, PostgreSQL, Container Apps environment, the four jobs, alerts
 //   (jobs dbinit -> migrate -> seed run)
-//   deployApps=true   the same, plus the nine container apps
+//   deployApps=true   the same, plus the eleven container apps
 // With deployApps=true every later deployment (a new image tag, a rollback) is one idempotent run of this file.
 targetScope = 'resourceGroup'
 
@@ -43,6 +43,14 @@ param modelBlobName string = 'surrogate-abc-v1.npz'
 @description('vCPU of the inference app. KPI K1 (BA Table 2.2) is defined for at most one CPU core; the default is a quarter of it. Memory follows the Consumption pairs (0.25/0.5Gi … 1.0/2.0Gi).')
 @allowed(['0.25', '0.5', '0.75', '1.0'])
 param inferenceCpu string = '0.25'
+
+@description('Gemini model IDs of the assistant (the same defaults as docker-compose.yml, chosen from the live checks in docs/ai-assistant/evidence/models-check.md). Check them again with services/assistant/scripts/check_models.py before a deployment: preview models can change.')
+param assistantModels object = {
+  fast: 'gemini-3.5-flash-lite'
+  main: 'gemini-3-flash-preview'
+  strong: 'gemini-3-flash-preview'
+  fallbacks: 'gemini-3.1-flash-lite'
+}
 
 @allowed(['require', 'no-verify'])
 @description('TLS to PostgreSQL. require = encrypted AND the server certificate and its host name are checked (the default). no-verify = encrypted only; a documented fallback if the certificate of the managed server does not match its private host name (docs/cloud/README.md, Known limitations).')
@@ -311,7 +319,7 @@ module jobPromote 'modules/job.bicep' = {
   }
 }
 
-// --- the nine apps --------------------------------------------------------------------------------------------------------------
+// --- the eleven apps ------------------------------------------------------------------------------------------------------------
 var nodeProbes = [
   { type: 'Startup', httpGet: { path: '/health/live', port: 3000 }, periodSeconds: 3, failureThreshold: 40, timeoutSeconds: 2 }
   { type: 'Liveness', httpGet: { path: '/health/live', port: 3000 }, periodSeconds: 10, failureThreshold: 3, timeoutSeconds: 3 }
@@ -499,11 +507,87 @@ module gateway 'modules/containerapp.bicep' = if (deployApps) {
       { name: 'CATALOG_URL', value: 'http://catalog' }
       { name: 'RETRIEVAL_URL', value: 'http://retrieval' }
       { name: 'REGISTRY_URL', value: 'http://registry' }
+      // the two optional routes (services/gateway/src/main.ts): the assistant's answers can take up to a minute; the analytics stream stays open
+      { name: 'ASSISTANT_URL', value: 'http://assistant' }
+      { name: 'ASSISTANT_TIMEOUT_MS', value: '60000' }
+      { name: 'ANALYTICS_URL', value: 'http://analytics' }
+      { name: 'ANALYTICS_TIMEOUT_MS', value: '3600000' }
       { name: 'RATE_LIMIT_PER_MINUTE', value: '120' }
       { name: 'RATE_LIMIT_BURST', value: '30' }
       { name: 'TRUST_PROXY', value: 'uniquelocal' } // the hops in front (nginx, the Container Apps ingress) have private addresses
     ]
     secrets: [{ name: 'jwt-secret', envVar: 'JWT_SECRET' }]
+  }
+}
+
+// Real-time analytics (criterion 9): consumes the domain events of RabbitMQ (its own queue on the exo.events exchange), keeps the
+// sliding windows in memory and in Redis (shared between replicas), and streams them to signed-in users as server-sent events.
+module analytics 'modules/containerapp.bicep' = if (deployApps) {
+  name: 'app-analytics'
+  params: {
+    name: 'analytics'
+    location: location
+    tags: tags
+    environmentId: acaEnv.id
+    identityId: identityId
+    identityClientId: identityClientId
+    keyVaultUri: keyVaultUri
+    image: '${imageRepository}/exo-analytics:${imageTag}'
+    targetPort: 3000
+    maxReplicas: 2
+    httpConcurrency: 40
+    probes: nodeProbes
+    env: concat(nodeEnv, [
+      { name: 'REDIS_URL', value: redisUrl }
+      { name: 'AMQP_URL', value: amqpUrl }
+    ])
+    secrets: concat(sharedSecrets, [
+      { name: 'rabbitmq-password', envVar: 'RABBITMQ_PASSWORD' }
+      { name: 'analytics-anon-salt', envVar: 'ANALYTICS_ANON_SALT' }
+    ])
+  }
+}
+
+// AI assistant (criterion 6, FastAPI): answers from its built-in knowledge snapshot, calls the Gemini API over the internet with the
+// key from Key Vault, and calls the platform's own API through the gateway with the user's token. Its conversations are kept in
+// SQLite inside the container (DATA_DIR): one replica, and a restart starts with no stored conversations (docs/cloud, limitations).
+module assistant 'modules/containerapp.bicep' = if (deployApps) {
+  name: 'app-assistant'
+  params: {
+    name: 'assistant'
+    location: location
+    tags: tags
+    environmentId: acaEnv.id
+    identityId: identityId
+    identityClientId: identityClientId
+    keyVaultUri: keyVaultUri
+    image: '${imageRepository}/exo-assistant:${imageTag}'
+    targetPort: 8000
+    maxReplicas: 1
+    terminationGraceSeconds: 20
+    probes: [
+      // the knowledge snapshot is loaded and indexed at start: up to 5 minutes before the first answer
+      { type: 'Startup', httpGet: { path: '/health/live', port: 8000 }, periodSeconds: 5, failureThreshold: 60, timeoutSeconds: 2 }
+      { type: 'Liveness', httpGet: { path: '/health/live', port: 8000 }, periodSeconds: 10, failureThreshold: 3, timeoutSeconds: 3 }
+      { type: 'Readiness', httpGet: { path: '/health/ready', port: 8000 }, periodSeconds: 10, failureThreshold: 2, timeoutSeconds: 3 }
+    ]
+    env: [
+      { name: 'PORT', value: '8000' }
+      { name: 'OTEL_SERVICE_NAME', value: 'assistant' }
+      { name: 'LOG_LEVEL', value: 'info' }
+      { name: 'PLATFORM_API_URL', value: 'http://gateway' }
+      { name: 'LLM_MODEL_FAST', value: assistantModels.fast }
+      { name: 'LLM_MODEL_MAIN', value: assistantModels.main }
+      { name: 'LLM_MODEL_STRONG', value: assistantModels.strong }
+      { name: 'LLM_MODEL_FALLBACKS', value: assistantModels.fallbacks }
+      { name: 'EMBEDDING_BACKEND', value: 'local' }
+      { name: 'RATE_PER_MINUTE', value: '20' }
+      { name: 'DAILY_TOKEN_BUDGET', value: '200000' }
+    ]
+    secrets: [
+      { name: 'jwt-secret', envVar: 'JWT_SECRET' }
+      { name: 'gemini-api-key', envVar: 'GEMINI_API_KEY' }
+    ]
   }
 }
 

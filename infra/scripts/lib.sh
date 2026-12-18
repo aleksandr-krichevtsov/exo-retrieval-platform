@@ -14,7 +14,7 @@ INFRA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_ROOT="$(cd "$INFRA_DIR/.." && pwd)"
 POLL=${EXO_POLL_SECONDS:-10}          # seconds between two checks of a job or an app (tests set 0)
 VERIFY_TRIES=${EXO_VERIFY_TRIES:-40}  # checks per app before it is declared unhealthy (40 x 10 s = 400 s)
-APPS="rabbitmq redis identity catalog retrieval registry inference gateway web"   # start order is irrelevant: probes gate traffic
+APPS="rabbitmq redis identity catalog retrieval registry analytics inference assistant gateway web"   # start order is irrelevant: probes gate traffic
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }

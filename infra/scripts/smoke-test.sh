@@ -24,6 +24,11 @@ grep -q '<div id="root"' <(curl -s --max-time 20 "$URL/") && ok "the single-page
 loc=$(curl -s --max-time 20 -o /dev/null -w '%{http_code} %{redirect_url}' "${SMOKE_HTTP_URL:-http://$HOST/}")
 case "$loc" in 30[12378]\ https://*) ok "plain HTTP is redirected to HTTPS ($loc)" ;; *) no "HTTP redirects to HTTPS" "$loc" ;; esac
 expect "the API refuses a request without a token (web -> gateway -> JWT check)" "$(code "$URL/api/catalog/datasets")" 401
+# The two optional routes of the gateway exist only when the gateway was configured with them: their API description is public,
+# so a 200 with an OpenAPI document proves web -> gateway -> assistant / analytics without an account (a missing route gives 404).
+c=$(code "$URL/api/assistant/openapi.json"); grep -q '"openapi"' "$BODY" 2>/dev/null && [ "$c" = 200 ] && ok "the AI assistant answers through the gateway (its API description)" || no "AI assistant route" "got $c, expected 200 with an OpenAPI document"
+c=$(code "$URL/api/analytics/openapi.json"); grep -q '"openapi"' "$BODY" 2>/dev/null && [ "$c" = 200 ] && ok "the analytics service answers through the gateway (its API description)" || no "analytics route" "got $c, expected 200 with an OpenAPI document"
+expect "the analytics stream refuses a request without a token" "$(code "$URL/api/analytics/v1/stream")" 401
 c=$(code -X POST "$URL/api/registry/internal/results" -H 'content-type: application/json' -d '{}')
 case "$c" in 401|404) ok "an internal endpoint is not reachable from outside (HTTP $c)" ;; *) no "internal endpoint is blocked" "got $c, expected 401 or 404" ;; esac
 if [ "${SMOKE_FULL:-0}" = 1 ]; then
