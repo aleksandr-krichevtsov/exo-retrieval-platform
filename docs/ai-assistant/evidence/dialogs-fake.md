@@ -2,7 +2,7 @@
 
 **Mode: fake.** The model is a scripted stand-in (a fixed sentence with the citations of the evidence). These transcripts prove the pipeline of the service (retrieval, tool calls, citations, refusals, injection handling); they say nothing about the quality of generated answers. Transcripts with the live model are in `dialogs-gemini.md` once the student has run `python scripts/dialogs.py --mode gemini --write`.
 
-Knowledge base: 77 documents, 2097 passages, about 596 pages; embedder `local-lsa`. Platform behind the tools: the scripted test double (one known job and one known result).
+Knowledge base: 78 documents, 2118 passages, about 604 pages; embedder `local-lsa`. Platform behind the tools: the scripted test double (one known job and one known result).
 
 Result: **15 of 15 questions met their expectations** in 14 dialogs.
 
@@ -38,7 +38,7 @@ Expectation: met
 
 > Answer from the evidence [S1] [S2] [S3] [S4] [S5] [S6]
 
-_outcome `ok` · intent `general` · language `en` · model `gemini-3-flash-preview` · sources [S1] docs/api/guides/versioning.md, [S2] docs/api/guides/rate-limits.md, [S3] docs/frontend/README.md, [S4] docs/api/guides/errors.md_
+_outcome `ok` · intent `general` · language `en` · model `gemini-3-flash-preview` · sources [S1] docs/api/guides/versioning.md, [S2] docs/api/guides/rate-limits.md, [S3] docs/api/guides/errors.md, [S4] docs/frontend/README.md_
 
 Expectation: met
 
