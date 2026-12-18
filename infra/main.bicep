@@ -221,8 +221,11 @@ resource acaEnv 'Microsoft.App/managedEnvironments@2024-03-01' = {
 // --- names the apps use to find each other -----------------------------------------------------------------------------------
 var domain = acaEnv.properties.defaultDomain
 var pgHost = postgres.properties.fullyQualifiedDomainName
-var rabbitHost = 'rabbitmq.internal.${domain}' // TCP apps are addressed by their internal FQDN and exposed port
-var redisHost = 'redis.internal.${domain}'
+// TCP apps are reached by their app NAME and exposed port (Microsoft Learn, "Ingress in Azure Container Apps": a TCP app "is accessible
+// to other container apps in the same environment via its name ... and exposed port number"). The internal FQDN
+// (<name>.internal.<domain>) points at the environment's HTTP proxy and timed out for TCP on the first real deployment (18.12.2026).
+var rabbitHost = 'rabbitmq'
+var redisHost = 'redis'
 var webUrl = 'https://web.${domain}'
 var keyVaultUri = vault.properties.vaultUri
 var identityId = appIdentity.id
