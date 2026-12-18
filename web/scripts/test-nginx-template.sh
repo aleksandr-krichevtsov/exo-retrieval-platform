@@ -35,7 +35,8 @@ import http.server, json, sys
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         body = json.dumps({"path": self.path, "host": self.headers.get("Host"), "xfh": self.headers.get("X-Forwarded-Host"),
-                           "xff": self.headers.get("X-Forwarded-For"), "xfp": self.headers.get("X-Forwarded-Proto")}).encode()
+                           "xff": self.headers.get("X-Forwarded-For"), "xfp": self.headers.get("X-Forwarded-Proto"),
+                           "ver": self.request_version}).encode()
         self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(body)))
         self.end_headers(); self.wfile.write(body)
     def log_message(self, *a): pass
@@ -68,6 +69,7 @@ expect "upstream Host header is the gateway's own (Container Apps routes by it)"
 expect "the public host travels in X-Forwarded-Host" "demo.example.org" "$(field xfh)"
 expect "client address is appended to X-Forwarded-For" "203.0.113.9, 127.0.0.1" "$(field xff)"
 expect "X-Forwarded-Proto" "http" "$(field xfp)"
+expect "/api reaches the gateway over HTTP/1.1 (the Container Apps ingress answers HTTP/1.0 with 426)" "HTTP/1.1" "$(field ver)"
 expect "single-page fallback" "<html>spa</html>" "$(curl -s "$base/some/route")"
 expect "assets are cached for a year" "1" "$(curl -sI "$base/assets/a.js" | grep -ci 'cache-control: public, max-age=31536000, immutable')"
 expect "security headers are sent" "1" "$(curl -sI "$base/" | grep -ci '^content-security-policy:')"
