@@ -1,11 +1,12 @@
 #!/bin/bash
 # Collects READ-ONLY facts about the deployment into one text file for the criterion documentation: what exists, how it is
 # configured, who has which role, which alerts exist, whether logs arrive. Subscription and tenant ids and the object ids of
-# identities are replaced by <guid>, e-mail addresses (role assignments show the user name) by <email>; no secret value is ever read.
+# identities are replaced by <guid>, e-mail addresses (role assignments show the user name; a guest account's name
+# contains '#', as in name_mail.com#EXT#@tenant.onmicrosoft.com) by <email>; no secret value is ever read.
 #   bash infra/scripts/collect-evidence.sh > docs/cloud/evidence/azure-resources-$(date -u +%F).txt
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
-redact() { sed -E 's/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/<guid>/g; s/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g'; }
+redact() { sed -E 's/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/<guid>/g; s/[A-Za-z0-9._%+#-]+@[A-Za-z0-9.-]+/<email>/g'; }
 section() { echo; echo "=== $1"; shift; "$@" 2>&1 || echo "(command failed: $*)"; }
 {
 echo "Evidence collected $(date -u +%FT%TZ) for resource group $RG"

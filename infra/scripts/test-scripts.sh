@@ -63,7 +63,7 @@ case "$a" in
   "containerapp revision restart"*) ;;
   "containerapp replica list"*) echo 1 ;;
   "containerapp list"*|"resource list"*|"containerapp job list"*|"postgres flexible-server list"*|"keyvault list"*|"storage account list"*|"role assignment list"*|"identity list"*|"monitor metrics alert list"*)
-    echo "name  subscription 11111111-2222-3333-4444-555555555555 tenant aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee user me@example.org" ;;
+    echo "name  subscription 11111111-2222-3333-4444-555555555555 tenant aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee user me@example.org guest me_mail.example#EXT#@metenant.onmicrosoft.com" ;;
   "monitor log-analytics"*) echo "lines" ;;
   *) echo "fake az: unhandled: $a" >&2; exit 9 ;;
 esac
@@ -189,6 +189,7 @@ echo "== collect-evidence"
 bash "$HERE/collect-evidence.sh" > "$T/ev.out" 2>&1; expect "evidence collected" 0 $?
 hasnt "subscription id is redacted" "11111111-2222" "$T/ev.out"; has "guids are replaced" "<guid>" "$T/ev.out"
 hasnt "e-mail addresses are redacted" "me@example.org" "$T/ev.out"; has "...and replaced by a marker" "<email>" "$T/ev.out"
+hasnt "a guest account name (with #EXT#) is redacted" "metenant" "$T/ev.out"; hasnt "...including the part before #EXT#" "me_mail" "$T/ev.out"
 
 echo "== smoke-test against a local HTTPS server with a self-signed certificate"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) on_windows=1 ;; *) on_windows= ;; esac

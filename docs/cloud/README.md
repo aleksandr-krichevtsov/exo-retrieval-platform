@@ -10,7 +10,7 @@ The BA names archives of observatory data as the main stakeholder: they need the
 
 ## Claimed → where → how to check
 
-"Check" commands run from the repository root. `bicep` = `bicep build infra/main.bicep` and `bicep build infra/foundation.bicep` (checked here with Bicep CLI 0.49.2: 0 errors, 0 warnings; the CI job `infra` runs the same commands with the Bicep version that `az bicep install` provides on the runner: green on GitHub in runs #9–#15, [docs/cicd evidence](../cicd/evidence/ci-runs-2026-12-18.md)). `fake-az` = `bash infra/scripts/test-scripts.sh` (91 checks, no Azure needed; `Passed: 91  Failed: 0`; in Git Bash on Windows the four checks against a local HTTPS server are skipped: `Passed: 87  Failed: 0  Skipped: 4`).
+"Check" commands run from the repository root. `bicep` = `bicep build infra/main.bicep` and `bicep build infra/foundation.bicep` (checked here with Bicep CLI 0.49.2: 0 errors, 0 warnings; the CI job `infra` runs the same commands with the Bicep version that `az bicep install` provides on the runner: green on GitHub in runs #9–#15, [docs/cicd evidence](../cicd/evidence/ci-runs-2026-12-18.md)). `fake-az` = `bash infra/scripts/test-scripts.sh` (93 checks, no Azure needed; `Passed: 93  Failed: 0`; in Git Bash on Windows the four checks against a local HTTPS server are skipped: `Passed: 89  Failed: 0  Skipped: 4`).
 
 ### Minimum requirements
 

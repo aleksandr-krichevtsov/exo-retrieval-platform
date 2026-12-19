@@ -10,6 +10,6 @@ Azure infrastructure as code and the scripts that deploy it. Description, archit
 | `scripts/deploy.sh` | `plan`, `release` (migrate, apps, verify, rollback), `first`, `verify` |
 | `scripts/smoke-test.sh`, `fault-test.sh`, `collect-evidence.sh`, `check-images.sh`, `pick-region.sh`, `teardown.sh` | checks, evidence, region choice, clean-up |
 | `scripts/upload-datasets.sh`, `measure-kpi.sh` | benchmark data of KPI K1 / K4 into Blob Storage (container `datasets`), and the measurement on the deployed instance (`docs/cloud`, section KPI measurement) |
-| `scripts/test-scripts.sh` | the scripts against a fake `az` (no Azure needed, 91 checks): `bash infra/scripts/test-scripts.sh` |
+| `scripts/test-scripts.sh` | the scripts against a fake `az` (no Azure needed, 93 checks): `bash infra/scripts/test-scripts.sh` |
 
 Check the templates: `bicep build main.bicep && bicep build foundation.bicep` (or `az bicep build -f …`).
