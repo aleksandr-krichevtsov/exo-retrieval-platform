@@ -77,7 +77,7 @@ All jobs run in parallel on every push and pull request; a second push to the sa
 | `sonarcloud` | static analysis and quality gate (needs `SONAR_TOKEN`, see above) |
 | `containers` | hadolint on every Dockerfile; container rules (131 checks over Dockerfiles, `.dockerignore`, the five Compose files); base images pinned by digest; the web image's nginx template rendered and tested with a real nginx (15 checks) |
 | `db-cloud` | the database set-up script for a *managed* server (no superuser): unit tests and 15 end-to-end checks on PostgreSQL 16 |
-| `infra` | Bicep: compile and lint both templates; shellcheck; the deployment scripts run against a fake `az` (93 checks); the K1/K4 measurement script against a fake platform API (`node --test scripts/measure-kpi.test.mjs`, 6 tests) |
+| `infra` | Bicep: compile and lint both templates; shellcheck; the deployment scripts run against a fake `az` (93 checks); the K1/K4 measurement script against a fake platform API (`node --test scripts/measure-kpi.test.mjs`, 10 tests) |
 | `images` | after all of the above: builds the eleven images (shared base first); **only on `main`** pushes `ghcr.io/<owner>/exo-<name>:<version>` and `:sha-<12 characters of the commit>`, and mirrors the two third-party images (RabbitMQ, Redis; by digest) to the same registry |
 
 The images are built **once** and the same bytes are deployed: CD never rebuilds, it uses the `sha-` tag of the commit that passed.

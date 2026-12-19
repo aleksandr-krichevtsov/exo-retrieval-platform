@@ -41,8 +41,8 @@ function record(id, opts = {}) {
 }
 
 /** A fake gateway: register, login, grid, model versions, upload, batch, results, share, export. */
-function fakeApi({ failJobs = 0, badRecords = 0, throttleFirstUploads = 0, pollsToFinish = 2, bins = 2 } = {}) {
-  const st = { spectra: [], results: [], shared: new Set(), polls: 0, uploads: 0, throttled: 0, batch: null };
+function fakeApi({ failJobs = 0, badRecords = 0, throttleFirstUploads = 0, pollsToFinish = 2, bins = 2, dropResults = 0, dropUploads = 0, exportStatus = 0 } = {}) {
+  const st = { spectra: [], results: [], shared: new Set(), polls: 0, uploads: 0, throttled: 0, batch: null, dropped: 0 };
   const server = createServer(async (req, res) => {
     let body = '';
     for await (const c of req) body += c;
@@ -55,6 +55,7 @@ function fakeApi({ failJobs = 0, badRecords = 0, throttleFirstUploads = 0, polls
     if (p === '/api/retrieval/grid') return send(200, { code: 'abc-52', bins: Array.from({ length: bins }, (_, i) => ({ binIndex: i, wavelengthUm: i + 1 })), maxFileBytes: 1 << 20 });
     if (p === '/api/catalog/model-versions') return send(200, [{ id: 'mv-1' }]);
     if (p === '/api/retrieval/spectra' && req.method === 'POST') {
+      if (st.dropped < dropUploads) { st.dropped++; return req.socket.destroy(); }
       if (st.throttled < throttleFirstUploads) { st.throttled++; return send(429, { message: 'slow down' }, { 'retry-after': '0' }); }
       st.uploads++;
       const id = randomUUID(); st.spectra.push(id); return send(201, { id });
@@ -74,11 +75,13 @@ function fakeApi({ failJobs = 0, badRecords = 0, throttleFirstUploads = 0, polls
       return send(200, st.batch);
     }
     if (p === '/api/registry/results') {
+      if (st.dropped < dropResults) { st.dropped++; return req.socket.destroy(); }
       const limit = Number(url.searchParams.get('limit')), offset = Number(url.searchParams.get('offset'));
       return send(200, { total: st.results.length, items: st.results.slice(offset, offset + limit).map((id) => ({ id })) });
     }
     if (p.endsWith('/share')) { st.shared.add(p.split('/')[4]); return send(200, { visibility: 'shared' }); }
     if (p === '/api/registry/exports') {
+      if (exportStatus) return send(exportStatus, { message: 'export failed' });
       if (!req.headers.authorization.includes('curator')) return send(403, { message: 'curators only' });
       const ids = JSON.parse(body).resultIds.filter((id) => st.shared.has(id));
       const content = JSON.stringify(ids.map((id, i) => record(id, { noProvenance: i < badRecords })));
@@ -155,4 +158,43 @@ test('a grid mismatch and a changed file stop the run before the batch', async (
   writeFileSync(join(dir, 'spectra', 'abc_heldout_0.csv'), 'changed');
   await assert.rejects(run({ ...parseArgs(['--base', 'http://127.0.0.1:1', '--spectra', dir, '--n', '2']) }, {}, quiet), /SHA-256 differs/);
   assert.throws(() => parseArgs(['--base', 'http://x', '--spectra', dir, '--n', '1001']), /1\.\.1000/);
+});
+
+test('a dropped connection on a request that is safe to repeat (GET) is retried', async () => {
+  const { server, st, base } = await fakeApi({ dropResults: 2 });
+  try {
+    const r = await run({ ...parseArgs(['--base', base, '--spectra', spectraFolder(3), '--n', '3']), pollMs: 5 }, curator, quiet);
+    assert.equal(st.dropped, 2);
+    assert.equal(r.networkRetries, 2);
+    assert.equal(r.K4.schemaValid, 3);
+    assert.match(markdown(r), /Dropped connections retried \| 2 \|/);
+  } finally { server.close(); }
+});
+
+test('a dropped connection during an upload is not repeated (no second spectrum) and stops the run', async () => {
+  const { server, st, base } = await fakeApi({ dropUploads: 1 });
+  try {
+    await assert.rejects(run({ ...parseArgs(['--base', base, '--spectra', spectraFolder(2), '--n', '2', '--concurrency', '1']), pollMs: 5 }, curator, quiet), /connection failed/);
+    assert.equal(st.batch, null);
+  } finally { server.close(); }
+});
+
+test('the K1 result is saved before the K4 phase, so an error there does not lose it', async () => {
+  const { server, base } = await fakeApi({ exportStatus: 500 });
+  const saved = [], state = {};
+  try {
+    await assert.rejects(run({ ...parseArgs(['--base', base, '--spectra', spectraFolder(4), '--n', '4']), pollMs: 5 }, curator, quiet,
+      (r) => saved.push(JSON.parse(JSON.stringify(r))), state), /exports -> 500/);
+    assert.equal(saved.length, 1, 'saved once, right after K1');
+    assert.equal(saved[0].K1.finished, true);
+    assert.equal(saved[0].K4.measured, false);
+    state.report.error = 'POST /api/registry/exports -> 500';
+    const md = markdown(state.report);
+    assert.match(md, /\*\*K1\*\* \| [0-9.]+ min/);
+    assert.match(md, /Run stopped by an error\*\* \| POST \/api\/registry\/exports -> 500/);
+  } finally { server.close(); }
+});
+
+test('the default time limit is 180 min, so a slow platform still yields a measured K1', () => {
+  assert.equal(parseArgs(['--base', 'http://x', '--spectra', 'y']).timeoutMin, 180);
 });

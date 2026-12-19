@@ -1,6 +1,6 @@
 # Retrieval evaluation (local-lsa)
 
-Knowledge base: 78 documents, 2120 passages, about 604 pages (PDF pages as counted, text at 2,000 characters per page). 60 labelled questions.
+Knowledge base: 78 documents, 2120 passages, about 605 pages (PDF pages as counted, text at 2,000 characters per page). 60 labelled questions.
 
 | Mode | recall@1 | recall@3 | recall@5 | recall@10 | MRR | precision@5 | recall@5 EN / RU |
 |---|---|---|---|---|---|---|---|

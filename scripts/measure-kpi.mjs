@@ -30,7 +30,7 @@ export const SCHEMA_PATH = resolve(HERE, '..', 'docs', 'api', 'export', 'export-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function parseArgs(argv) {
-  const o = { n: 1000, out: resolve(HERE, '..', 'docs', 'cloud', 'evidence'), pollMs: 2000, timeoutMin: 60, k1TargetMin: 20,
+  const o = { n: 1000, out: resolve(HERE, '..', 'docs', 'cloud', 'evidence'), pollMs: 2000, timeoutMin: 180, k1TargetMin: 20,
     k4TargetPct: 90, concurrency: 4, modelVersion: undefined, label: undefined };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i], v = argv[i + 1];
@@ -53,18 +53,32 @@ export function parseArgs(argv) {
   return o;
 }
 
-/** HTTP client with Bearer token, retry on 429 (Retry-After) and on transient 502/503/504, and one re-login on 401. */
+/**
+ * HTTP client with Bearer token, retry on 429 (Retry-After) and on transient 502/503/504, and one re-login on 401.
+ * A dropped connection (fetch throws, e.g. undici "terminated", seen in the first Azure run of 19.12.2026) is retried up to
+ * five times for requests that are safe to repeat: GET, and calls marked `repeatable` (sharing a result is idempotent).
+ * Uploads, the batch request and the export are never repeated, so a retry cannot create a second spectrum, batch or export.
+ */
 class Api {
-  constructor(base, log) { this.base = base; this.log = log; this.token = undefined; this.relogin = undefined; this.retries429 = 0; }
-  async call(method, path, { json, form, expect = [200], auth = true } = {}) {
-    for (let attempt = 0; ; attempt++) {
+  constructor(base, log) { this.base = base; this.log = log; this.token = undefined; this.relogin = undefined; this.retries429 = 0; this.networkRetries = 0; }
+  async call(method, path, { json, form, expect = [200], auth = true, repeatable = method === 'GET' } = {}) {
+    for (let attempt = 0, dropped = 0; ; attempt++) {
       const headers = {};
       if (auth && this.token) headers.authorization = `Bearer ${this.token}`;
       let body;
       if (json !== undefined) { headers['content-type'] = 'application/json'; body = JSON.stringify(json); }
       if (form) body = form();
-      const res = await fetch(this.base + path, { method, headers, body });
-      const text = await res.text();
+      let res, text;
+      try {
+        res = await fetch(this.base + path, { method, headers, body });
+        text = await res.text();
+      } catch (e) {
+        if (!repeatable || dropped >= 5) throw new Error(`${method} ${path.split('?')[0]}: connection failed (${e.cause?.code ?? e.message})`);
+        dropped++; this.networkRetries++;
+        this.log(`  ${method} ${path.split('?')[0]}: connection failed (${e.cause?.code ?? e.message}), retry ${dropped} of 5`);
+        await sleep(2000 * dropped);
+        continue;
+      }
       if (res.status === 429 && attempt < 50) {
         this.retries429++;
         const ra = Number(res.headers.get('retry-after') ?? 'x');
@@ -107,13 +121,18 @@ export function loadSpectra(folder, n) {
   return { manifest, files };
 }
 
-export async function run(o, env = process.env, log = console.log) {
+/**
+ * Runs the measurement. `save(report)` is called as soon as K1 is known and again at the end, so a later failure (K4 phase,
+ * a dropped connection) never loses a measured value; `state.report` holds the report for the caller's error handler.
+ */
+export async function run(o, env = process.env, log = console.log, save = () => {}, state = {}) {
   const schema = JSON.parse(readFileSync(SCHEMA_PATH, 'utf8'));
   const { manifest, files } = loadSpectra(o.spectra, o.n);
   const api = new Api(o.base, log);
   const report = { kpi: 'K1, K4 (BA Table 2.2)', startedAt: new Date().toISOString(), gatewayHost: new URL(o.base).host,
     dataset: { name: manifest.dataset, seed: manifest.seed, count: files.length, sourceDatasetSha256: manifest.sourceDatasetSha256, archiveSha256: o.archiveSha256 ?? null },
     inferenceCpu: o.inferenceCpu ?? null };
+  state.report = report;
 
   // 1. A fresh researcher, so that every result of this account belongs to the batch.
   const email = `kpi.${Date.now()}.${randomBytes(3).toString('hex')}@example.org`;
@@ -160,6 +179,9 @@ export async function run(o, env = process.env, log = console.log) {
     note: finished ? `${batch.jobsSucceeded} of ${files.length} jobs stored a result; ${batch.jobsFailed} failed` : `stopped after ${o.timeoutMin} min with ${batch.jobsOpen} jobs open`,
   };
   log(`K1: ${report.K1.minutes} min (${report.K1.note})`);
+  report.K4 = { measured: false, note: 'the K4 phase has not completed' };
+  report.rateLimitRetries = api.retries429; report.networkRetries = api.networkRetries;
+  save(report);
 
   // 4. K4: share every result, then export as curator and validate every record.
   const resultIds = [];
@@ -174,9 +196,9 @@ export async function run(o, env = process.env, log = console.log) {
     report.K4 = { measured: false, note: 'EXO_CURATOR_EMAIL / EXO_CURATOR_PASSWORD not set: the export is a curator action' };
   } else {
     log(`sharing ${resultIds.length} results ...`);
-    await pool(resultIds, o.concurrency, (id) => api.call('POST', `/api/registry/results/${id}/share`));
+    await pool(resultIds, o.concurrency, (id) => api.call('POST', `/api/registry/results/${id}/share`, { repeatable: true }));
     const cur = new Api(o.base, log);
-    cur.relogin = async () => { cur.token = (await cur.call('POST', '/api/identity/auth/login', { json: { email: curatorEmail, password: curatorPassword }, auth: false })).accessToken; };
+    cur.relogin = async () => { cur.token = (await cur.call('POST', '/api/identity/auth/login', { json: { email: curatorEmail, password: curatorPassword }, auth: false, repeatable: true })).accessToken; };
     await cur.relogin();
     const exp = resultIds.length ? await cur.call('POST', '/api/registry/exports', { json: { resultIds, format: 'json' }, expect: [201, 200] }) : { included: [], refused: [], content: '[]' };
     const records = JSON.parse(exp.content);
@@ -195,8 +217,9 @@ export async function run(o, env = process.env, log = console.log) {
     };
     log(`K4: ${report.K4.percent} % (${valid} schema-valid records of ${files.length})`);
   }
-  report.rateLimitRetries = api.retries429;
+  report.rateLimitRetries = api.retries429; report.networkRetries = api.networkRetries;
   report.endedAt = new Date().toISOString();
+  save(report);
   return report;
 }
 
@@ -211,31 +234,50 @@ export function markdown(r) {
     `| Model version | ${r.modelVersionId} |`,
     `| Inference app | ${r.inferenceCpu ?? 'not recorded'} vCPU |`,
     `| Archive SHA-256 | ${r.dataset.archiveSha256 ?? 'not recorded'} |`,
-    `| Batch | ${r.batch.id}: ${r.batch.jobsSucceeded} succeeded, ${r.batch.jobsFailed} failed, ${r.batch.jobsOpen} open |`,
-    `| Upload time (not part of K1) | ${r.uploadSeconds} s |`,
-    `| **K1** | ${r.K1.minutes} min (${r.K1.seconds} s, ${r.K1.secondsPerSpectrum} s per spectrum); target <= ${r.K1.targetMinutes} min: **${yes(r.K1.pass)}** |`,
+    `| Batch | ${r.batch ? `${r.batch.id}: ${r.batch.jobsSucceeded} succeeded, ${r.batch.jobsFailed} failed, ${r.batch.jobsOpen} open` : 'not submitted'} |`,
+    `| Upload time (not part of K1) | ${r.uploadSeconds ?? '-'} s |`,
+    r.K1
+      ? `| **K1** | ${r.K1.minutes} min (${r.K1.seconds} s, ${r.K1.secondsPerSpectrum} s per spectrum); target <= ${r.K1.targetMinutes} min: **${yes(r.K1.pass)}** |`
+      : '| **K1** | not measured |',
   ];
-  if (r.K4.measured) {
+  if (!r.K4) lines.push('| **K4** | not measured |');
+  else if (r.K4.measured) {
     lines.push(`| **K4** | ${r.K4.percent} % (${r.K4.schemaValid} schema-valid records of ${r.K4.batchSize}; exported ${r.K4.exported}, refused ${r.K4.refused}); target >= ${r.K4.targetPercent} %: **${yes(r.K4.pass)}** |`);
     lines.push(`| Records flagged "within training domain" | ${r.K4.flaggedInDomain} of ${r.K4.exported} |`);
   } else lines.push(`| **K4** | not measured: ${r.K4.note} |`);
-  lines.push(`| HTTP 429 retries (rate limit) | ${r.rateLimitRetries} |`, '', `Started ${r.startedAt}, ended ${r.endedAt}. ${r.K1.note}.`, '');
+  lines.push(`| HTTP 429 retries (rate limit) | ${r.rateLimitRetries ?? '-'} |`, `| Dropped connections retried | ${r.networkRetries ?? '-'} |`);
+  if (r.error) lines.push(`| **Run stopped by an error** | ${r.error} |`);
+  lines.push('', `Started ${r.startedAt}, ended ${r.endedAt ?? 'not ended (see the error above)'}.${r.K1 ? ` ${r.K1.note}.` : ''}`, '');
   return lines.join('\n');
+}
+
+/** Writes the JSON and Markdown evidence; the same two files are overwritten as the run progresses. */
+export function writeEvidence(out, report) {
+  mkdirSync(out, { recursive: true });
+  const base = join(out, `kpi-k1-k4-${report.startedAt.replace(/[:.]/g, '-')}`);
+  writeFileSync(`${base}.json`, JSON.stringify(report, null, 2) + '\n');
+  writeFileSync(`${base}.md`, markdown(report));
+  return base;
 }
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  const report = await run(o);
-  mkdirSync(o.out, { recursive: true });
-  const stamp = report.startedAt.replace(/[:.]/g, '-');
-  const base = join(o.out, `kpi-k1-k4-${stamp}`);
-  writeFileSync(`${base}.json`, JSON.stringify(report, null, 2) + '\n');
-  writeFileSync(`${base}.md`, markdown(report));
-  console.log(`evidence: ${base}.json, ${base}.md`);
-  const ok = report.K1.pass && (!report.K4.measured || report.K4.pass);
-  process.exitCode = ok ? 0 : 1;
+  const state = {};
+  let base;
+  const save = (r) => { base = writeEvidence(o.out, r); console.log(`evidence saved: ${base}.json, ${base}.md`); };
+  try {
+    const report = await run(o, process.env, console.log, save, state);
+    const ok = report.K1.pass && (!report.K4.measured || report.K4.pass);
+    process.exitCode = ok ? 0 : 1;
+  } catch (e) {
+    console.error(`measure-kpi: ${e.message}`);
+    if (state.report) {
+      state.report.error = e.message;
+      state.report.endedAt = null;
+      save(state.report);
+    }
+    process.exitCode = 2;
+  }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  main().catch((e) => { console.error(`measure-kpi: ${e.message}`); process.exitCode = 2; });
-}
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
