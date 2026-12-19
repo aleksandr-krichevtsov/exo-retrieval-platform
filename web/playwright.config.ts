@@ -7,6 +7,11 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
+  // The GitHub runner is slower than a workstation: under parallel load a few page loads took longer than the 5 s default
+  // (CI run #21, 18.12.2026: 16 different tests failed in two attempts, none in a third local run on one worker). In CI a
+  // failed test is retried up to twice and the report marks it "flaky"; locally a failure still fails at once.
+  retries: process.env.CI ? 2 : 0,
+  expect: { timeout: process.env.CI ? 10_000 : 5_000 },
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:4173',
