@@ -1,0 +1,21 @@
+fault test of 'gateway' (revision gateway--0000003, 1 replica(s)) through https://web.jollycoast-059e67f8.swedencentral.azurecontainerapps.io, 150 s
+t=10s  restart of gateway (gateway--0000003) requested
+
+app                          gateway
+probes                       130 (1 per second)
+answered 200                 130
+failed                       0
+longest run of failures      0 s
+first / last failure at      none / none s after the start (restart requested at 10 s)
+[09:35:34] waiting until gateway is ready and healthy again
+recovered                    yes (gateway--0000003 healthy)
+PASS  web interface health (nginx)
+PASS  the TLS certificate is valid (curl without -k)
+PASS  the single-page application is served
+PASS  plain HTTP is redirected to HTTPS (301 https://web.jollycoast-059e67f8.swedencentral.azurecontainerapps.io/)
+PASS  the API refuses a request without a token (web -> gateway -> JWT check)
+PASS  the AI assistant answers through the gateway (its API description)
+PASS  the analytics service answers through the gateway (its API description)
+PASS  the analytics stream refuses a request without a token
+PASS  an internal endpoint is not reachable from outside (HTTP 404)
+Passed: 9  Failed: 0

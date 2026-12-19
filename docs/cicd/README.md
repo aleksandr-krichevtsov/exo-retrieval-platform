@@ -1,6 +1,6 @@
 # CI/CD pipeline (criterion 13)
 
-**Status:** the continuous-integration part (`ci.yml`, 11 jobs: `node`, `web`, `python`, `assistant`, `ml`, `integration`, `sonarcloud`, `containers`, `db-cloud`, `infra`, `images`, plus `integrity.yml` 3 jobs) runs on GitHub Actions: one failing run (#10 on `4e7cee0`, 15 December 2026: Prettier and nginx-template checks) was fixed by the next push, and every completed run from `73b0276` to `22d905f` (15–16 December) is green (#14 was cancelled by the following push) ([evidence/ci-runs-2026-12-18.md](evidence/ci-runs-2026-12-18.md)). The continuous-deployment part (`cd.yml`, `uptime.yml`) is triggered on GitHub after each green CI run but stops at "Azure not configured": it is tested locally only (fake Azure CLI, Bicep compiler/linter, 17 DB checks on a server set up like the managed one) and **has not run against Azure** (the student subscription expired; the deployment is made on a new Azure subscription, [docs/cloud](../cloud/README.md#context)). Marks: ✅ = verified by a command or a recorded run; 🟡 = verified locally, first Azure run pending; ⚠️ = limitation.
+**Status:** the continuous-integration part (`ci.yml`, 11 jobs: `node`, `web`, `python`, `assistant`, `ml`, `integration`, `sonarcloud`, `containers`, `db-cloud`, `infra`, `images`, plus `integrity.yml` 3 jobs) runs on GitHub Actions: one failing run (#10 on `4e7cee0`, 15 December 2026: Prettier and nginx-template checks) was fixed by the next push, and every completed run from `73b0276` to `22d905f` (15–16 December) is green (#14 was cancelled by the following push) ([evidence/ci-runs-2026-12-18.md](evidence/ci-runs-2026-12-18.md)). The continuous-deployment part (`cd.yml`, `uptime.yml`) **deploys to Azure since 18–19 December 2026**: the first deployment took four failing runs that each exposed a problem only the real cloud could show (all fixed in the code), then release #27 succeeded; a release triggered by a green CI run and approved (#32) succeeded; a deliberately bad release (#33) failed without touching the running platform; `uptime` checks the public URL ([evidence/ci-runs-2026-12-19.md](evidence/ci-runs-2026-12-19.md), [docs/cloud](../cloud/README.md)). The latest CI run (#26, `3749aa5`) is green. Marks: ✅ = verified by a command or a recorded run; 🟡 = verified locally only; ⚠️ = limitation.
 
 ## Context
 
@@ -20,7 +20,7 @@ A platform that archives and publishes retrieved parameters of exoplanet atmosph
 | Build, static checks and format check | ✅ (all steps ran on GitHub, runs #11–#15) | jobs `node` (ESLint, Prettier format check, TypeScript build), `web` (ESLint, Prettier format check, type check and Vite build), `python`, `ml` (pyflakes), `containers` (hadolint) | open the job logs; locally: `cd services && npm run lint && npm run format:check && npm run build`; `cd web && npm run lint && npx prettier --check . && npm run build` |
 | Automated tests run in the pipeline | ✅ (the `web` coverage gate and Playwright E2E, added in S7, passed on GitHub from run #12) | `node` (unit, coverage ≥ 70 %), `web` (103 unit and component tests with Vitest + V8 coverage gate ≥ 70 % across all `web/src/`; + 108 Playwright E2E & `axe-core` checks added in S7), `python`, `assistant` and `ml` (coverage ≥ 80 %), `integration` (real PostgreSQL, RabbitMQ, Redis; coverage ≥ 80 %, end-to-end test, HTTP contract test) | job logs (each runner prints the number of tests and the lint result); thresholds are in the step names |
 | Failures stop the pipeline and are visible | ✅ | `images` and `cd` start only after the checks succeed; runs [#2](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/47534461967) and [#3](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/48069940733) failed at lint / hadolint, and `images` was skipped | the two links (see [Evidence](#evidence)) |
-| Deployment automated | 🟡 | `.github/workflows/cd.yml` → `infra/scripts/deploy.sh` | [Evidence](#evidence): the first run is made by the author |
+| Deployment automated | ✅ | `.github/workflows/cd.yml` → `infra/scripts/deploy.sh` | `cd` #32: started by the green CI run #25, deployed after the approval ([Evidence](#evidence)) |
 | Secrets not in the repository | ✅ | Azure access by OIDC (no secret), Azure and database secrets in Key Vault; GitHub holds only three identifiers (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) and the optional `SONAR_TOKEN` | `grep -rn "password\|secret" .github/workflows/` shows names and a few throw-away test values for the CI databases, no real secret |
 | Description of the pipeline | ✅ | this document; comment headers of the three workflow files | read |
 
@@ -28,9 +28,9 @@ A platform that archives and publishes retrieved parameters of exoplanet atmosph
 
 | Direction | Claimed | State | Where | How to check |
 |---|---|---|---|---|
-| **D1 Advanced CD** | rollback; automatic database migration; health-gated rollout; manual approval; environments | ✅ (logic) / 🟡 (Azure) | `deploy.sh release` (migrate job → apps → verify → rollback to the previous tag); GitHub Environment `production` with a required reviewer; single-revision mode keeps the old revision serving until the new one is ready | `bash infra/scripts/test-scripts.sh` (93 checks, among them: failed migration leaves the apps untouched; failed verification → rollback; invalid tag refused); [Rollback](#rollback) |
+| **D1 Advanced CD** | rollback; automatic database migration; health-gated rollout; manual approval; environments | ✅ (approval, migration, health-gated rollout and the refused bad release observed on Azure: #27, #32, #33) / 🟡 (automatic rollback after a failed verification: tested with the fake CLI only) | `deploy.sh release` (migrate job → apps → verify → rollback to the previous tag); GitHub Environment `production` with a required reviewer; single-revision mode keeps the old revision serving until the new one is ready | `bash infra/scripts/test-scripts.sh` (93 checks, among them: failed migration leaves the apps untouched; failed verification → rollback; invalid tag refused); [Rollback](#rollback) |
 | **D2 Containerization** | every service has an image, built in CI and published | ✅ | eleven images, `images` job, `ghcr.io/<owner>/exo-<name>:sha-<12>` and `:0.1.0` | [docs/containerization](../containerization/README.md); GHCR packages |
-| **D5 Infrastructure as code** | the whole target environment is created from files and checked in CI | ✅ (files, compiled and linted locally and by the CI job `infra` on GitHub, runs #9–#15); 🟡 not yet deployed | `infra/*.bicep`; job `infra` (compile + lint, shellcheck, script tests) | job `infra` |
+| **D5 Infrastructure as code** | the whole target environment is created from files and checked in CI | ✅ (files, compiled and linted locally and by the CI job `infra` on GitHub; the deployment of 19 December 2026 was created from them) | `infra/*.bicep`; job `infra` (compile + lint, shellcheck, script tests) | job `infra` |
 | D3 Observability | pipeline results are visible; the deployed system has logs, metrics, alerts | ⚠️ partial | run summaries and `deploy-log` artifact; `uptime.yml`; Azure Monitor ([docs/cloud](../cloud/README.md#monitoring-and-alerts)) | not claimed as a separate direction |
 | D4 Quality gates | coverage thresholds, audit, SonarCloud quality gate | ⚠️ partial | `node`, `web`, `python`, `assistant`, `ml`, `integration` thresholds; `npm audit` / `pip-audit` (0 findings in the audited manifests); job `sonarcloud`; `axe-core` WCAG 2.1 AA in `web` | SonarCloud runs only after the author has set `SONAR_TOKEN`; without it the job says so and passes, it is **not** a gate until then. No automated performance gate in CI |
 
@@ -41,9 +41,9 @@ Claimed for the maximum: D1, D2 and D5 (three directions, two are required).
 | Penalty | State | Note |
 |---|---|---|
 | No automatic trigger | ✅ | `push` / `pull_request` / `workflow_run` |
-| Pipeline red | ✅ at the time of writing | run #15 (`22d905f`) is green. The failing runs are historical and kept as evidence |
+| Pipeline red | ✅ at the time of writing | run #26 (`3749aa5`) is green. The failing runs are historical and kept as evidence |
 | Secrets in the repository | ✅ none | see above |
-| Deployment only by hand | 🟡 | automated after the first deployment |
+| Deployment only by hand | ✅ | releases start from a green CI run on `main` and wait only for the approval (#32) |
 | Tests not run in the pipeline | ✅ | listed above |
 
 ## The pipelines
@@ -112,7 +112,7 @@ Environments: **development** = Docker Compose on the developer's machine; **tes
 
 ### `uptime.yml` – is it up?
 
-Every 30 minutes the light smoke test runs against `EXO_PUBLIC_URL`; a failure turns the run red, and GitHub may send an e-mail to the person who last changed the schedule, depending on their notification settings. GitHub may delay or skip scheduled runs under load; it is a reminder, not a monitoring service (Azure Monitor alerts are the second line). Observed: between 15 and 18 December 2026 GitHub started only ten of the scheduled runs ([evidence](evidence/ci-runs-2026-12-18.md)).
+Every 30 minutes the light smoke test runs against `EXO_PUBLIC_URL`; a failure turns the run red, and GitHub may send an e-mail to the person who last changed the schedule, depending on their notification settings. GitHub may delay or skip scheduled runs under load; it is a reminder, not a monitoring service (Azure Monitor alerts are the second line). Observed: between 15 and 18 December 2026 GitHub started only ten of the scheduled runs ([evidence](evidence/ci-runs-2026-12-18.md)); with the public address set on 19 December the runs #16–#18 succeeded ([evidence](evidence/ci-runs-2026-12-19.md)).
 
 ## Rollback
 
@@ -132,9 +132,10 @@ Every 30 minutes the light smoke test runs against `EXO_PUBLIC_URL`; a failure t
 | S7 and S8 CI runs: all 11 jobs green (runs #12, #13, #15; the S7 `web` coverage gate and Playwright step included) | runs on `c941f13`, `2d551ff`, `22d905f`, 16 December 2026 ([evidence/ci-runs-2026-12-18.md](evidence/ci-runs-2026-12-18.md)) | ✅ read through the GitHub API on 18 December |
 | Failing CI run caught by the pipeline: Prettier format check in `node`, nginx-template test in `containers`; `integration`, `sonarcloud`, `images` skipped; fixed by the next push | run #10 (run id 49602216259), commit `4e7cee0`, 15 December 2026 | ✅ same |
 | `cd` triggered after green CI runs, stopping at "Azure not configured" (no deployment) | `cd` runs #1, #4, #5, #6, #9 | ✅ same; shows the trigger and the guard, not a deployment |
-| Successful deployment with approval | first `cd` run | 🟡 after the first deployment: add the run URL and a screenshot of the approval and of the summary |
-| **Failing deployment with automatic protection** | a manual `cd` run with `image_tag = sha-000000000000` (a tag that does not exist) | 🟡 to be made by the author. Expected: `plan` and approval pass, `exo-migrate` cannot pull its image, the run ends **failed at the migration step** and the apps keep serving the previous version. Check afterwards that the public URL still answers (`smoke-test.sh`). This expectation is derived from the script logic (tested with the fake CLI), not yet observed on Azure |
-| Rollback | a manual run with an older tag | 🟡 same |
+| Successful deployment with approval | [`cd` #27](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/50463174075) (first complete release, `e57291f`) and [`cd` #32](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/50474795230) (started by green CI #25, approved), 19 December 2026 | ✅ [evidence/ci-runs-2026-12-19.md](evidence/ci-runs-2026-12-19.md) |
+| **Failing deployment with automatic protection** | [`cd` #33](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/50476475649), manual, `image_tag = sha-000000000000` (a tag that does not exist), 19 December 2026 | ✅ observed: `plan` and the approval passed; the run failed **earlier than expected** — Azure refused to write the four jobs with an image it could not find (`MANIFEST_UNKNOWN`), so not even the migration started and nothing changed; the apps kept serving the previous tag and the smoke test passed 9/9 right after. The expectation written before (failure at the migration step) was derived from the script; the path "migration fails, apps untouched" remains tested with the fake CLI only |
+| Rollback | a manual run with an older tag | 🟡 not made on Azure; [`cd` #34](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/runs/50477054275) deployed the running tag again by hand (same mechanism, no older version) |
+| CI runs of 18–19 December 2026: four failing runs stopped by the pipeline (`assistant` snapshot check twice, `web` Playwright twice), `images` skipped each time, each fixed by the next push | `ci` #17, #21, #22, #24 ([evidence/ci-runs-2026-12-19.md](evidence/ci-runs-2026-12-19.md)) | ✅ read through the GitHub API on 19 December |
 
 A run URL, its date and a one-line result are added to this table with every real run; nothing is entered before it exists.
 
@@ -153,7 +154,7 @@ A run URL, its date and a one-line result are added to this table with every rea
 
 ## Known limitations
 
-1. ⚠️ The deployment part has not run against Azure (see Status); expect small fixes at the first run (the options of some `az containerapp` commands were written from the documentation).
+1. ⚠️ **The first deployment needed four failing runs** (18 December 2026), each exposing a cloud behaviour that the local tests did not imitate (immutable OIDC subject, ownership of schema `public`, a `null` ingress property, addressing of TCP apps, HTTP/1.0 refused by the ingress); all are fixed in the code and listed in [docs/cloud](../cloud/README.md#known-limitations), item 1. The automatic rollback after a failed verification has not happened on Azure.
 2. ⚠️ The deployment workflow starts only after CI on `main`; pull requests are not deployed (no preview environments).
 3. ⚠️ SonarCloud is a quality gate only after `SONAR_TOKEN` is set by the author.
 4. ⚠️ The what-if in `plan` uses the resource-ID-only format; it lists what changes but not the property differences.

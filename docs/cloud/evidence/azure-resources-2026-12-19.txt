@@ -1,0 +1,137 @@
+Evidence collected 2026-12-19T09:18:43Z for resource group rg-exo
+
+=== resources in the group
+Name                                                                 Location
+-------------------------------------------------------------------  -------------
+id-exo-app                                                           swedencentral
+log-exo-3bt4var3yuk5i                                                swedencentral
+id-exo-deploy                                                        swedencentral
+kv-exo-3bt4var3yuk5i                                                 swedencentral
+stexo3bt4var3yuk5i                                                   swedencentral
+ag-exo-owner                                                         global
+nsg-exo-db                                                           swedencentral
+psql-exo-3bt4var3yuk5i.private.postgres.database.azure.com           global
+vnet-exo                                                             swedencentral
+cae-exo                                                              swedencentral
+psql-exo-3bt4var3yuk5i.private.postgres.database.azure.com/link-exo  global
+psql-exo-3bt4var3yuk5i                                               swedencentral
+alert-exo-db-cpu                                                     global
+alert-exo-db-storage                                                 global
+exo-seed                                                             swedencentral
+exo-migrate                                                          swedencentral
+exo-promote                                                          swedencentral
+exo-dbinit                                                           swedencentral
+assistant                                                            swedencentral
+web                                                                  swedencentral
+inference                                                            swedencentral
+gateway                                                              swedencentral
+analytics                                                            swedencentral
+alert-exo-web-5xx                                                    global
+alert-exo-gateway-down                                               global
+retrieval                                                            swedencentral
+catalog                                                              swedencentral
+identity                                                             swedencentral
+registry                                                             swedencentral
+redis                                                                swedencentral
+rabbitmq                                                             swedencentral
+
+=== container apps: image, replicas, ingress, identity
+Name       Image                                                         Cpu    Memory    Min    Max    External    Port    Revisions
+---------  ------------------------------------------------------------  -----  --------  -----  -----  ----------  ------  -----------
+assistant  ghcr.io/aleksandr-krichevtsov/exo-assistant:sha-e57291f356fc  0.25   0.5Gi     1      1      False       8000    Single
+inference  ghcr.io/aleksandr-krichevtsov/exo-inference:sha-e57291f356fc  0.25   0.5Gi     1      1      False       8000    Single
+web        ghcr.io/aleksandr-krichevtsov/exo-web:sha-e57291f356fc        0.25   0.5Gi     1      3      True        8080    Single
+gateway    ghcr.io/aleksandr-krichevtsov/exo-gateway:sha-e57291f356fc    0.25   0.5Gi     1      3      False       8080    Single
+analytics  ghcr.io/aleksandr-krichevtsov/exo-analytics:sha-e57291f356fc  0.25   0.5Gi     1      2      False       3000    Single
+retrieval  ghcr.io/aleksandr-krichevtsov/exo-retrieval:sha-e57291f356fc  0.25   0.5Gi     1      2      False       3000    Single
+catalog    ghcr.io/aleksandr-krichevtsov/exo-catalog:sha-e57291f356fc    0.25   0.5Gi     1      2      False       3000    Single
+identity   ghcr.io/aleksandr-krichevtsov/exo-identity:sha-e57291f356fc   0.25   0.5Gi     1      2      False       3000    Single
+registry   ghcr.io/aleksandr-krichevtsov/exo-registry:sha-e57291f356fc   0.25   0.5Gi     1      2      False       3000    Single
+redis      ghcr.io/aleksandr-krichevtsov/exo-redis:8.2.12                0.25   0.5Gi     1      1      False       6379    Single
+rabbitmq   ghcr.io/aleksandr-krichevtsov/exo-rabbitmq:3.13.7             0.5    1Gi       1      1      False       5672    Single
+
+=== revision health (latest revision of every app)
+rabbitmq  rabbitmq--8qiwg4w  Healthy RunningAtMaxScale 1 
+redis  redis--tpwyswm  Healthy RunningAtMaxScale 1 
+identity  identity--0000003  Healthy Running 1 
+catalog  catalog--0000003  Healthy Running 1 
+retrieval  retrieval--0000003  Healthy Running 1 
+registry  registry--0000003  Healthy Running 1 
+analytics  analytics--0000003  Healthy Running 1 
+inference  inference--0000003  Healthy RunningAtMaxScale 1 
+assistant  assistant--0000003  Healthy RunningAtMaxScale 1 
+gateway  gateway--0000003  Healthy Running 1 
+web  web--0000003  Healthy Running 1 
+
+=== jobs
+Name         Trigger    Image
+-----------  ---------  ----------------------------------------------------------
+exo-seed     Manual     ghcr.io/aleksandr-krichevtsov/exo-migrate:sha-e57291f356fc
+exo-migrate  Manual     ghcr.io/aleksandr-krichevtsov/exo-migrate:sha-e57291f356fc
+exo-promote  Manual     ghcr.io/aleksandr-krichevtsov/exo-migrate:sha-e57291f356fc
+exo-dbinit   Manual     ghcr.io/aleksandr-krichevtsov/exo-migrate:sha-e57291f356fc
+
+=== which secrets the apps read (names of Key Vault references, no values)
+Name                    KeyVaultUrl
+----------------------  ---------------------------------------------------------------------------
+jwt-secret              https://kv-exo-3bt4var3yuk5i.vault.azure.net/secrets/jwt-secret
+internal-token          https://kv-exo-3bt4var3yuk5i.vault.azure.net/secrets/internal-token
+redis-password          https://kv-exo-3bt4var3yuk5i.vault.azure.net/secrets/redis-password
+retrieval-app-password  https://kv-exo-3bt4var3yuk5i.vault.azure.net/secrets/retrieval-app-password
+rabbitmq-password       https://kv-exo-3bt4var3yuk5i.vault.azure.net/secrets/rabbitmq-password
+
+=== PostgreSQL: size, version, network, backup, high availability
+Name                    Sku            Tier       Version    StorageGb    PublicAccess    BackupDays    Ha        State
+----------------------  -------------  ---------  ---------  -----------  --------------  ------------  --------  -------
+psql-exo-3bt4var3yuk5i  Standard_B1ms  Burstable  16         32           Disabled        7             Disabled  Ready
+
+=== Key Vault: permission model and soft delete
+Name                  Rbac    SoftDelete
+--------------------  ------  ------------
+kv-exo-3bt4var3yuk5i  True    True
+
+=== Storage: no shared key, no public blob access
+Name                SharedKey    PublicBlob    MinTls    Https
+------------------  -----------  ------------  --------  -------
+stexo3bt4var3yuk5i  False        False         TLS1_2    True
+
+=== role assignments in the group (who may do what)
+Principal                                                        Role         Scope
+---------------------------------------------------------------  -----------  -------------------------------------------------------------------------
+<email>  Owner        /subscriptions/<guid>
+<guid>                             Contributor  /subscriptions/<guid>/resourcegroups/rg-exo
+
+=== managed identities
+Name
+-------------
+id-exo-deploy
+id-exo-app
+
+=== alert rules
+Name                    Enabled    Severity    Description
+----------------------  ---------  ----------  --------------------------------------------------------------------------------------
+alert-exo-db-cpu        True       3           PostgreSQL CPU above 80 % for 15 minutes (a Burstable server runs out of CPU credits).
+alert-exo-db-storage    True       2           PostgreSQL storage above 80 % of its fixed 32 GB.
+alert-exo-gateway-down  True       1           The gateway has no running replica for 5 minutes: the API is down.
+alert-exo-web-5xx       True       2           More than 5 server errors (HTTP 5xx) served by the public web app in 5 minutes.
+
+=== Log Analytics: containers' log lines in the last 24 h
+WARNING: Preview version of extension is disabled by default for extension installation, enabled for modules without stable versions. 
+WARNING: Please run 'az config set extension.dynamic_install_allow_preview=true or false' to config it specifically. 
+The command requires the extension log-analytics. Do you want to install it now? The command will continue to run after the extension is installed. (Y/n): WARNING: Run 'az config set extension.use_dynamic_install=yes_without_prompt' to allow installing extensions without prompt.
+WARNING: No stable version of 'log-analytics' to install. Preview versions allowed.
+WARNING: The installed extension 'log-analytics' is in preview.
+ContainerAppName_s    TableName      Lines
+--------------------  -------------  -------
+analytics             PrimaryResult  3520
+retrieval             PrimaryResult  3417
+registry              PrimaryResult  2368
+inference             PrimaryResult  1603
+                      PrimaryResult  1101
+catalog               PrimaryResult  924
+web                   PrimaryResult  308
+rabbitmq              PrimaryResult  243
+identity              PrimaryResult  69
+gateway               PrimaryResult  48
+assistant             PrimaryResult  32
+redis                 PrimaryResult  8

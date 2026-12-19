@@ -1,0 +1,28 @@
+PASS  web interface health (nginx)
+PASS  the TLS certificate is valid (curl without -k)
+PASS  the single-page application is served
+PASS  plain HTTP is redirected to HTTPS (301 https://web.jollycoast-059e67f8.swedencentral.azurecontainerapps.io/)
+PASS  the API refuses a request without a token (web -> gateway -> JWT check)
+PASS  the AI assistant answers through the gateway (its API description)
+PASS  the analytics service answers through the gateway (its API description)
+PASS  the analytics stream refuses a request without a token
+PASS  an internal endpoint is not reachable from outside (HTTP 404)
+PASS  end-to-end check through the public URL (Passed: 13  Failed: 0)
+PASS  register a researcher
+PASS  sign in
+PASS  the active grid is the 52-bin ABC grid
+PASS  grid has 52 bins
+PASS  list usable model versions
+PASS  upload the held-out ABC example spectrum
+PASS  start a retrieval job
+      job finished in 8.8 s (polling every 0.5 s)
+PASS  the job succeeds
+PASS  the result is stored in the registry
+PASS  six parameters
+PASS  intervals ordered 95 % <= 68 % <= median
+PASS  provenance names the surrogate (surrogate-maf5-0.1.0)
+PASS  provenance carries the bundle SHA-256
+      result (median [68 % interval]): temperature=685.1194 [641.2621, 734.8247]; log_h2o=-4.0132 [-4.1111, -3.9195]; log_co2=-6.8706 [-7.1976, -6.5804]; log_ch4=-6.271 [-6.5363, -6.0572]; log_co=-4.602 [-5.1205, -4.1496]; log_nh3=-7.348 [-8.3888, -6.6764]
+      reliability: score 8.6801 (threshold 11.6532)
+Passed: 13  Failed: 0
+Passed: 10  Failed: 0
