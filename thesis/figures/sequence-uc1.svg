@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1560" width="170.0mm" height="156.0mm" font-family="Liberation Sans, Arial, Helvetica, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#3A4A63"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#A23030"/></marker></defs><rect width="1700" height="1560" fill="#FFFFFF"/><rect x="10" y="20" width="360" height="95" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="190.0" y="80.1" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">Retrieval scientist</text>
+<polyline points="190,115 190,1545" fill="none" stroke="#9AA7BC" stroke-width="2.5" stroke-dasharray="12 9"/>
+<rect x="480" y="20" width="360" height="95" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="660.0" y="80.1" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">Web interface</text>
+<polyline points="660,115 660,1545" fill="none" stroke="#9AA7BC" stroke-width="2.5" stroke-dasharray="12 9"/>
+<rect x="950" y="20" width="360" height="95" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1130.0" y="80.1" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">Inference</text>
+<polyline points="1130,115 1130,1545" fill="none" stroke="#9AA7BC" stroke-width="2.5" stroke-dasharray="12 9"/>
+<rect x="1335" y="20" width="350" height="95" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1510.0" y="80.1" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">Results registry</text>
+<polyline points="1510,115 1510,1545" fill="none" stroke="#9AA7BC" stroke-width="2.5" stroke-dasharray="12 9"/>
+<rect x="20" y="400" width="740" height="190" fill="none" stroke="#3A4A63" stroke-width="2.5" stroke-dasharray="6 6"/>
+<rect x="20" y="1230" width="740" height="200" fill="none" stroke="#3A4A63" stroke-width="2.5" stroke-dasharray="6 6"/>
+<polyline points="190,215 660,215" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="425.0" y="191.6" font-size="36" text-anchor="middle" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">1. upload a spectrum file</text>
+<polyline points="660,275 710,275 710,325 664,325" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="728" y="291.0" font-size="36" text-anchor="start" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">2. check the format and</text>
+<text x="728" y="334.2" font-size="36" text-anchor="start" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">the wavelength grid</text>
+<text x="40" y="447.6" font-size="36" text-anchor="start" fill="#1E2633" font-style="italic" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">A1: the file is invalid</text>
+<polyline points="660,550 190,550" fill="none" stroke="#3A4A63" stroke-width="3.2" stroke-dasharray="12 9" marker-end="url(#a)"/>
+<text x="425.0" y="526.6" font-size="36" text-anchor="middle" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">error and expected format</text>
+<polyline points="660,680 1130,680" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="895.0" y="656.6" font-size="36" text-anchor="middle" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">3. spectrum, model version</text>
+<polyline points="1130,730 1180,730 1180,780 1134,780" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="1198" y="746.0" font-size="36" text-anchor="start" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">sample 2,000 posterior</text>
+<text x="1198" y="789.2" font-size="36" text-anchor="start" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">points, compute the flag</text>
+<polyline points="1130,910 1510,910" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="1320.0" y="843.0" font-size="36" text-anchor="middle" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">4. result,</text>
+<text x="1320.0" y="886.2" font-size="36" text-anchor="middle" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">provenance</text>
+<polyline points="1510,1020 1130,1020" fill="none" stroke="#3A4A63" stroke-width="3.2" stroke-dasharray="12 9" marker-end="url(#a)"/>
+<text x="1320.0" y="996.6" font-size="36" text-anchor="middle" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">result identifier</text>
+<polyline points="1130,1160 660,1160" fill="none" stroke="#3A4A63" stroke-width="3.2" stroke-dasharray="12 9" marker-end="url(#a)"/>
+<text x="895.0" y="1093.0" font-size="36" text-anchor="middle" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">medians, intervals,</text>
+<text x="895.0" y="1136.2" font-size="36" text-anchor="middle" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">flag, identifier</text>
+<text x="40" y="1277.6" font-size="36" text-anchor="start" fill="#1E2633" font-style="italic" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">A2: out of distribution</text>
+<polyline points="660,1400 190,1400" fill="none" stroke="#3A4A63" stroke-width="3.2" stroke-dasharray="12 9" marker-end="url(#a)"/>
+<text x="425.0" y="1333.0" font-size="36" text-anchor="middle" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">warning, advice to run</text>
+<text x="425.0" y="1376.2" font-size="36" text-anchor="middle" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">nested sampling</text>
+<polyline points="660,1515 190,1515" fill="none" stroke="#3A4A63" stroke-width="3.2" stroke-dasharray="12 9" marker-end="url(#a)"/>
+<text x="425.0" y="1491.6" font-size="36" text-anchor="middle" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">5. parameters, plots, flag</text></svg>

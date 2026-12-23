@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1130" width="170.0mm" height="113.0mm" font-family="Liberation Sans, Arial, Helvetica, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#3A4A63"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#A23030"/></marker></defs><rect width="1700" height="1130" fill="#FFFFFF"/><text x="20" y="72.6" font-size="36" text-anchor="start" fill="#5A6880" font-style="italic">Observation team</text>
+<rect x="20" y="90" width="500" height="160" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="270.0" y="161.0" font-size="36" text-anchor="middle" fill="#1E2633">Observe a transit</text>
+<text x="270.0" y="204.2" font-size="36" text-anchor="middle" fill="#1E2633">with a space telescope</text>
+<text x="600" y="72.6" font-size="36" text-anchor="start" fill="#5A6880" font-style="italic">Data reduction specialist</text>
+<rect x="600" y="90" width="500" height="160" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="850.0" y="161.0" font-size="36" text-anchor="middle" fill="#1E2633">Reduce detector frames</text>
+<text x="850.0" y="204.2" font-size="36" text-anchor="middle" fill="#1E2633">to a transmission spectrum</text>
+<text x="1180" y="72.6" font-size="36" text-anchor="start" fill="#5A6880" font-style="italic">Retrieval scientist</text>
+<rect x="1180" y="90" width="500" height="160" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1430.0" y="161.0" font-size="36" text-anchor="middle" fill="#1E2633">Choose forward model,</text>
+<text x="1430.0" y="204.2" font-size="36" text-anchor="middle" fill="#1E2633">opacities and priors</text>
+<polyline points="520,170.0 600,170.0" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="1100,170.0 1180,170.0" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="1180" y="502.6" font-size="36" text-anchor="start" fill="#5A6880" font-style="italic">Workstation or cluster</text>
+<rect x="1180" y="520" width="500" height="160" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1430.0" y="591.0" font-size="36" text-anchor="middle" fill="#1E2633">Run nested sampling for</text>
+<text x="1430.0" y="634.2" font-size="36" text-anchor="middle" fill="#1E2633">one spectrum, inspect fit</text>
+<polyline points="1620,250 1620,520" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polygon points="645.0,600.0 850.0,490.0 1055.0,600.0 850.0,710.0" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="850.0" y="591.0" font-size="36" text-anchor="middle" fill="#1E2633">Is the model</text>
+<text x="850.0" y="634.2" font-size="36" text-anchor="middle" fill="#1E2633">adequate?</text>
+<polyline points="1180,600.0 1055.0,600.0" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="850.0,490.0 850.0,370 1290,370 1290,250" fill="none" stroke="#3A4A63" stroke-width="3.2" stroke-dasharray="12 9" marker-end="url(#a)"/>
+<text x="1060.0" y="352.6" font-size="36" text-anchor="middle" fill="#1E2633">no: full re-run</text>
+<text x="20" y="502.6" font-size="36" text-anchor="start" fill="#5A6880" font-style="italic">Journal, public archive</text>
+<rect x="20" y="520" width="500" height="160" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="270.0" y="591.0" font-size="36" text-anchor="middle" fill="#1E2633">Publish the paper;</text>
+<text x="270.0" y="634.2" font-size="36" text-anchor="middle" fill="#1E2633">deposit the spectrum</text>
+<polyline points="645.0,600.0 520,600.0" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="587.5" y="580.6" font-size="36" text-anchor="middle" fill="#1E2633">yes</text>
+<rect x="20" y="300" width="500" height="120" rx="4" fill="#FBEDED" stroke="#A23030" stroke-width="2.5"/>
+<text x="270.0" y="351.0" font-size="36" text-anchor="middle" fill="#A23030">P5  Retrieved parameters</text>
+<text x="270.0" y="394.2" font-size="36" text-anchor="middle" fill="#A23030">are hard to reuse</text>
+<polyline points="480,420 480,518" fill="none" stroke="#A23030" stroke-width="3.2" stroke-dasharray="12 9"/>
+<rect x="20" y="800" width="530" height="190" rx="4" fill="#FBEDED" stroke="#A23030" stroke-width="2.5"/>
+<text x="285.0" y="864.4" font-size="36" text-anchor="middle" fill="#A23030">P1  One spectrum at a time,</text>
+<text x="285.0" y="907.6" font-size="36" text-anchor="middle" fill="#A23030">while Ariel plans about</text>
+<text x="285.0" y="950.8" font-size="36" text-anchor="middle" fill="#A23030">1,000 planets</text>
+<rect x="585" y="800" width="530" height="190" rx="4" fill="#FBEDED" stroke="#A23030" stroke-width="2.5"/>
+<text x="850.0" y="864.4" font-size="36" text-anchor="middle" fill="#A23030">P4  Every change of model</text>
+<text x="850.0" y="907.6" font-size="36" text-anchor="middle" fill="#A23030">or reduction means</text>
+<text x="850.0" y="950.8" font-size="36" text-anchor="middle" fill="#A23030">a full re-run</text>
+<rect x="1150" y="800" width="530" height="190" rx="4" fill="#FBEDED" stroke="#A23030" stroke-width="2.5"/>
+<text x="1415.0" y="864.4" font-size="36" text-anchor="middle" fill="#A23030">P2  Large runs need a cluster</text>
+<text x="1415.0" y="907.6" font-size="36" text-anchor="middle" fill="#A23030">P3  Minutes to hours for</text>
+<text x="1415.0" y="950.8" font-size="36" text-anchor="middle" fill="#A23030">one transmission spectrum</text>
+<polyline points="850.0,800 850.0,712.0" fill="none" stroke="#A23030" stroke-width="3.2" stroke-dasharray="12 9"/>
+<polyline points="1430,800 1430,683" fill="none" stroke="#A23030" stroke-width="3.2" stroke-dasharray="12 9"/>
+<text x="850" y="1072.6" font-size="36" text-anchor="middle" fill="#5A6880" font-style="italic">P1 applies to the whole chain: each spectrum passes through all steps separately</text></svg>
