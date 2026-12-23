@@ -1,0 +1,32 @@
+{
+  "_comment": "Order of the thesis. Section, table, figure and appendix numbers are always computed over the whole list, so a part build shows the same numbers as the full build. Appendices are numbered by their first reference in the main text; those named in appendices_last go to the end.",
+  "title": "Neural Surrogate Models for Exoplanet Atmospheric Retrieval from Transit Spectra: A Comparison with Classical Bayesian Inference",
+  "author": "Aleksandr Krichevtsov",
+  "front": ["front/title.md"],
+  "main": [
+    "parts/00-introduction.md",
+    "parts/11-current-state.md",
+    "parts/12-sources.md",
+    "parts/13-analogues.md",
+    "parts/14-summary.md",
+    "parts/21-vision.md",
+    "parts/25-functional.md",
+    "parts/27-nonfunctional.md"
+  ],
+  "appendices": [
+    "appendices/sources.md",
+    "appendices/analogues.md",
+    "appendices/stakeholders.md",
+    "appendices/backlog.md",
+    "appendices/usecases.md",
+    "appendices/nfr.md",
+    "appendices/risks.md"
+  ],
+  "appendices_last": [],
+  "budgets": {"INTRODUCTION": 3000, "ANALYTICAL PART": 9000, "SYSTEM REQUIREMENTS": 10000, "TECHNICAL IMPLEMENTATION": 24250, "RETROSPECTIVE": 3000, "CONCLUSION": 2000},
+  "builds": {
+    "part1": {"file": "Krichevtsov_Thesis_part1", "main": ["parts/0*", "parts/1*", "parts/2*"]},
+    "part2": {"file": "Krichevtsov_Thesis_part2", "main": ["parts/3*"]},
+    "full": {"file": "Krichevtsov_Thesis", "main": ["parts/*"]}
+  }
+}

@@ -1,0 +1,3 @@
+# builds are copied to the student's folder, not committed
+build/
+__pycache__/
