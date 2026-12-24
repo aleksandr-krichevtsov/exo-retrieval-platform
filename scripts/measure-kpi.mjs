@@ -6,7 +6,8 @@
 //       first poll that shows no open job (poll interval 2 s, so the value is at most 2 s late).
 //   K4  share of the same batch that, after the researcher shares it with the registry (US-5.4), gets a publishable record:
 //       an exported JSON record that validates against docs/api/export/export-record.schema.json (parameters with 68 % and
-//       95 % intervals, complete provenance, the flag "within training domain"); target >= 90 % of the batch.
+//       95 % intervals, complete provenance) AND carries the flag "within training domain" (reliability.inDistribution);
+//       target >= 90 % of the batch. A valid record flagged "out of distribution" is counted, but not as publishable.
 //
 // The input is the folder written by ml/scripts/export_heldout_csv.py (spectra/*.csv and manifest.json); on Azure it is
 // downloaded from Blob Storage by infra/scripts/measure-kpi.sh. A new researcher account is registered for every run,
@@ -203,19 +204,21 @@ export async function run(o, env = process.env, log = console.log, save = () => 
     const exp = resultIds.length ? await cur.call('POST', '/api/registry/exports', { json: { resultIds, format: 'json' }, expect: [201, 200] }) : { included: [], refused: [], content: '[]' };
     const records = JSON.parse(exp.content);
     const invalid = [];
-    let valid = 0, inDomain = 0;
+    let valid = 0, inDomain = 0, publishable = 0;
     for (const r of records) {
       const problems = validate(schema, r);
       if (problems.length === 0) valid++; else invalid.push({ resultId: r?.resultId, problems: problems.slice(0, 5) });
-      if (r?.reliability?.inDistribution === true) inDomain++;
+      const within = r?.reliability?.inDistribution === true;
+      if (within) inDomain++;
+      if (within && problems.length === 0) publishable++;
     }
-    const share = (100 * valid) / files.length;
+    const share = (100 * publishable) / files.length;
     report.K4 = {
       measured: true, batchSize: files.length, exported: records.length, refused: exp.refused.length, schemaValid: valid,
-      flaggedInDomain: inDomain, percent: Math.round(share * 10) / 10, targetPercent: o.k4TargetPct, pass: share >= o.k4TargetPct,
+      flaggedInDomain: inDomain, publishable, percent: Math.round(share * 10) / 10, targetPercent: o.k4TargetPct, pass: share >= o.k4TargetPct,
       schema: 'docs/api/export/export-record.schema.json', invalidExamples: invalid.slice(0, 10),
     };
-    log(`K4: ${report.K4.percent} % (${valid} schema-valid records of ${files.length})`);
+    log(`K4: ${report.K4.percent} % (${publishable} publishable records of ${files.length}; ${valid} schema-valid, ${inDomain} within the training domain)`);
   }
   report.rateLimitRetries = api.retries429; report.networkRetries = api.networkRetries;
   report.endedAt = new Date().toISOString();
@@ -242,7 +245,8 @@ export function markdown(r) {
   ];
   if (!r.K4) lines.push('| **K4** | not measured |');
   else if (r.K4.measured) {
-    lines.push(`| **K4** | ${r.K4.percent} % (${r.K4.schemaValid} schema-valid records of ${r.K4.batchSize}; exported ${r.K4.exported}, refused ${r.K4.refused}); target >= ${r.K4.targetPercent} %: **${yes(r.K4.pass)}** |`);
+    lines.push(`| **K4** | ${r.K4.percent} % (${r.K4.publishable} publishable records of ${r.K4.batchSize}: schema-valid and within the training domain); target >= ${r.K4.targetPercent} %: **${yes(r.K4.pass)}** |`);
+    lines.push(`| Export | ${r.K4.exported} exported, ${r.K4.refused} refused, ${r.K4.schemaValid} schema-valid |`);
     lines.push(`| Records flagged "within training domain" | ${r.K4.flaggedInDomain} of ${r.K4.exported} |`);
   } else lines.push(`| **K4** | not measured: ${r.K4.note} |`);
   lines.push(`| HTTP 429 retries (rate limit) | ${r.rateLimitRetries ?? '-'} |`, `| Dropped connections retried | ${r.networkRetries ?? '-'} |`);

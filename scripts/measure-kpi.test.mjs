@@ -28,7 +28,7 @@ function spectraFolder(n) {
 function record(id, opts = {}) {
   const r = {
     resultId: id, method: 'model-derived (neural surrogate)',
-    reliability: { inDistribution: true, oodScore: 0.4 },
+    reliability: { inDistribution: opts.outOfDomain !== true, oodScore: 0.4 },
     parameters: [{ parameter: 'log_h2o', median: -4, ci68: [-4.2, -3.8], ci95: [-4.5, -3.5] }],
     provenance: {
       entity: { spectrumSha256: H, model: 'flow 1.0.0', modelSha256: H, calibrationReport: 'passed', trainingDataset: 'ABC', licence: 'CC BY 4.0', datasetVersionId: randomUUID() },
@@ -41,7 +41,7 @@ function record(id, opts = {}) {
 }
 
 /** A fake gateway: register, login, grid, model versions, upload, batch, results, share, export. */
-function fakeApi({ failJobs = 0, badRecords = 0, throttleFirstUploads = 0, pollsToFinish = 2, bins = 2, dropResults = 0, dropUploads = 0, exportStatus = 0 } = {}) {
+function fakeApi({ failJobs = 0, badRecords = 0, throttleFirstUploads = 0, pollsToFinish = 2, bins = 2, dropResults = 0, dropUploads = 0, exportStatus = 0, outOfDomain = 0 } = {}) {
   const st = { spectra: [], results: [], shared: new Set(), polls: 0, uploads: 0, throttled: 0, batch: null, dropped: 0 };
   const server = createServer(async (req, res) => {
     let body = '';
@@ -84,7 +84,7 @@ function fakeApi({ failJobs = 0, badRecords = 0, throttleFirstUploads = 0, polls
       if (exportStatus) return send(exportStatus, { message: 'export failed' });
       if (!req.headers.authorization.includes('curator')) return send(403, { message: 'curators only' });
       const ids = JSON.parse(body).resultIds.filter((id) => st.shared.has(id));
-      const content = JSON.stringify(ids.map((id, i) => record(id, { noProvenance: i < badRecords })));
+      const content = JSON.stringify(ids.map((id, i) => record(id, { noProvenance: i < badRecords, outOfDomain: i >= ids.length - outOfDomain })));
       return send(201, { id: randomUUID(), included: ids, refused: [], content });
     }
     return send(404, { message: p });
@@ -123,9 +123,24 @@ test('failed jobs and invalid records lower K4 and fail K1', async () => {
     assert.equal(r.K1.pass, false, 'K1 needs every job stored');
     assert.equal(r.K4.exported, 9);
     assert.equal(r.K4.schemaValid, 8);
+    assert.equal(r.K4.publishable, 8);
     assert.equal(r.K4.percent, 80);
     assert.equal(r.K4.pass, false);
     assert.match(r.K4.invalidExamples[0].problems.join(), /modelSha256/);
+  } finally { server.close(); }
+});
+
+test('a valid record flagged out of the training domain is not publication-ready (BA Table 2.2)', async () => {
+  // 10 records: the first one lacks provenance, the last three are flagged out of the training domain.
+  const { server, base } = await fakeApi({ badRecords: 1, outOfDomain: 3 });
+  try {
+    const r = await run({ ...parseArgs(['--base', base, '--spectra', spectraFolder(10), '--n', '10']), pollMs: 5 }, curator, quiet);
+    assert.equal(r.K4.schemaValid, 9);
+    assert.equal(r.K4.flaggedInDomain, 7);
+    assert.equal(r.K4.publishable, 6, 'valid AND within the training domain');
+    assert.equal(r.K4.percent, 60);
+    assert.equal(r.K4.pass, false);
+    assert.match(markdown(r), /\*\*K4\*\* \| 60 % \(6 publishable records of 10/);
   } finally { server.close(); }
 });
 

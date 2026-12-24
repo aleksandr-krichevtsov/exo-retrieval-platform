@@ -339,8 +339,8 @@ jobs:
         run: shellcheck -S warning -x infra/scripts/*.sh scripts/mirror-third-party.sh web/scripts/*.sh db/cloud/*.sh
       - name: Deployment scripts against a fake Azure CLI
         run: bash infra/scripts/test-scripts.sh
-      - name: KPI K1/K4 measurement script against a fake platform API
-        run: node --test scripts/measure-kpi.test.mjs
+      - name: KPI measurement and uptime report scripts against fake APIs
+        run: node --test scripts/measure-kpi.test.mjs scripts/uptime-report.test.mjs
 
   images:
     runs-on: ubuntu-24.04
