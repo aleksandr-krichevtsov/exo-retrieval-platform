@@ -20,6 +20,10 @@ RUN --mount=type=cache,target=/root/.cache/pip python -m venv /opt/venv && /opt/
 FROM ${PYTHON_IMAGE}
 ARG EXO_VERSION=0.0.0-unversioned
 ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PORT=8000 MODEL_BACKEND=stub
+# One BLAS/OpenMP thread: the model runs on one CPU core (BA K1, the protocol of docs/ml measures it that way), and a
+# container with a CPU limit still sees every core of its host, so the libraries' default (one thread per core) makes the
+# threads wait for each other and use up the quota (docs/cloud/evidence/inference-threads-2026-12-22.txt).
+ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 WORKDIR /app
 COPY --from=build /opt/venv /opt/venv
 COPY artifact_store.py model_backend.py surrogate_backend.py service.py api.py observability.py messages.py worker.py secret_env.py main.py ./

@@ -1,0 +1,10 @@
+# python scripts/bench-inference-threads.py [--quota <q>]; cloud Linux workspace (Python 3.13), 22 December 2026; not the Azure host.
+host CPUs 2, x86_64, numpy 2.5.4, quota none, 40 predictions
+  1 thread(s): wall 0.48 s per spectrum, CPU 0.47 s per spectrum
+  2 thread(s): wall 0.42 s per spectrum, CPU 0.83 s per spectrum
+host CPUs 2, x86_64, numpy 2.5.4, quota 0.25, 40 predictions
+  1 thread(s): wall 1.64 s per spectrum, CPU 0.41 s per spectrum
+  2 thread(s): wall 3.15 s per spectrum, CPU 0.79 s per spectrum
+host CPUs 2, x86_64, numpy 2.5.4, quota 1.0, 40 predictions
+  1 thread(s): wall 0.50 s per spectrum, CPU 0.50 s per spectrum
+  2 thread(s): wall 0.72 s per spectrum, CPU 0.72 s per spectrum
