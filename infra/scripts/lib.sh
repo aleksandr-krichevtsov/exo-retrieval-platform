@@ -8,6 +8,15 @@
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash on Windows must not turn "/subscriptions/..." into "C:/Program Files/Git/subscriptions/..."
 AZ=${AZ:-az}
+# The Azure CLI on Windows ends every line of its output with CR LF, and the CR would stay inside every captured value (a
+# resource name, a revision, a sha-256). Under Git Bash (cygpath exists there) every call therefore goes through a filter.
+# AZ_BIN keeps the real command, so that a script started by another script does not wrap the wrapper.
+az_without_cr() { "$AZ_BIN" "$@" | tr -d '\r'; }
+if command -v cygpath >/dev/null 2>&1; then
+  [ "$AZ" = az_without_cr ] || AZ_BIN=$AZ
+  export AZ_BIN
+  AZ=az_without_cr
+fi
 RG=${EXO_RG:-rg-exo}
 LOCATION=${EXO_LOCATION:-westeurope}
 INFRA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -29,7 +38,7 @@ azpath() { if [ "${EXO_AZPATH:-auto}" != off ] && command -v cygpath >/dev/null 
 
 # A value of the foundation deployment (outputs of infra/foundation.bicep): foundation_output keyVaultName
 foundation_output() {
-  "$AZ" deployment group show -g "$RG" -n foundation --query "properties.outputs.$1.value" -o tsv | tr -d '\r'  # Windows az: CR LF
+  "$AZ" deployment group show -g "$RG" -n foundation --query "properties.outputs.$1.value" -o tsv
 }
 
 # Waits until a Container Apps job execution ends: wait_job <job> <execution> [timeout seconds]. Returns 0 only for Succeeded.

@@ -178,6 +178,19 @@ expect "...and passes the path unchanged with EXO_AZPATH=off" "/x y/f.bicep" "$(
 has "deploy gives az the template as a Windows path" "what-if .* -f W:/" "$FAKE_LOG"
 has "...and the parameter file as well" "--parameters @W:/" "$FAKE_LOG"
 
+echo "== Git Bash on Windows: the CR that az adds to every line is removed"
+# the same fake az, with CR LF line ends as the Windows program writes them
+printf '#!/bin/bash\nset -o pipefail\n"%s/az" "$@" | sed "s/$/\\r/"\n' "$T" > "$T/winbin/az-crlf"; chmod +x "$T/winbin/az-crlf"
+crlf() { PATH="$T/winbin:$PATH" AZ="$T/winbin/az-crlf" "$@"; }
+expect "the stand-in really writes CR LF" 1 "$("$T/winbin/az-crlf" containerapp show -n web --query properties.latestRevisionName -o tsv | grep -c $'\r')"
+expect "a captured value has no CR" "kv-exo-test" "$(crlf bash -c '. "$1/lib.sh"; foundation_output keyVaultName' _ "$HERE")"
+rc=0; PATH="$T/winbin:$PATH" AZ=bash bash -c '. "$1/lib.sh"; "$AZ" -c "exit 7"' _ "$HERE" > /dev/null 2>&1 || rc=$?
+expect "a failing az still fails through the filter" 7 "$rc"
+expect "a script started by a script does not wrap the wrapper" "kv-exo-test" "$(crlf bash -c '. "$1/lib.sh"; export AZ; timeout 20 bash -c ". \"\$1/lib.sh\"; foundation_output keyVaultName" _ "$1"' _ "$HERE")"
+: > "$FAKE_LOG"; rm -f "$FAKE_STATE/uploads"
+crlf bash "$HERE/upload-datasets.sh" "$T/kpi src/abc-heldout-3.tar.gz" > "$T/ud-cr.out" 2>&1; expect "with CR LF a repeated upload still recognises the same sha-256" 0 $?
+expect "...and does not upload again" no "$([ -f "$FAKE_STATE/uploads" ] && echo yes || echo no)"
+
 echo "== teardown"
 bash "$HERE/teardown.sh" < /dev/null > "$T/td1.out" 2>&1; expect "teardown without confirmation fails" 1 $?
 hasnt "...and deletes nothing" "group delete" "$FAKE_LOG"
