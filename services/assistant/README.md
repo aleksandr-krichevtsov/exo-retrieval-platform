@@ -39,7 +39,7 @@ GEMINI_API_KEY=... python scripts/eval_retrieval.py --embedder gemini --write
 | `RATE_PER_MINUTE`, `DAILY_TOKEN_BUDGET`, `MAX_CONCURRENT`, `MAX_MESSAGE_CHARS` | 20, 200000, 16, 4000 | per-user and global limits |
 | `EMBEDDING_BACKEND` (`local` / `gemini`), `EMBEDDING_MODEL`, `EMBEDDING_DIM` | local, gemini-embedding-001, 768 | dense retrieval |
 | `CORPUS_PATH` | `corpus/knowledge.jsonl,corpus/papers.jsonl` | comma-separated snapshots (a missing file is skipped) |
-| `MIN_RELEVANCE`, `TOP_K` | 0.43, 6 | retrieval threshold and passages per question |
+| `MIN_RELEVANCE`, `TOP_K` | 0.45, 6 | retrieval threshold and passages per question |
 | `PLATFORM_API_URL` | `http://gateway:8080` | where the tools call |
 | `DATA_DIR`, `QDRANT_URL`, `RETENTION_DAYS`, `LOG_CONTENT` | /data, empty, 90, 0 | storage, optional Qdrant server, retention, opt-in logging of question text |
 

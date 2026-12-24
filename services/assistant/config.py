@@ -93,7 +93,7 @@ class Config:
     history_turns: int = 8          # last turns sent verbatim; older ones are summarised
     context_budget_chars: int = 9000
     top_k: int = 6
-    min_relevance: float = 0.43     # chosen on the labelled and off-topic question sets, papers included (docs/ai-assistant/evidence/retrieval-eval-local.md)
+    min_relevance: float = 0.45     # chosen on the labelled and off-topic question sets, papers included (docs/ai-assistant/evidence/retrieval-eval-local.md)
     rate_per_minute: int = 20
     daily_token_budget: int = 200_000
     max_concurrent: int = 16
@@ -144,7 +144,7 @@ class Config:
             history_turns=_number(env, "HISTORY_TURNS", 8, int, 1, 50),
             context_budget_chars=_number(env, "CONTEXT_BUDGET_CHARS", 9000, int, 1000, 100_000),
             top_k=_number(env, "TOP_K", 6, int, 1, 20),
-            min_relevance=_number(env, "MIN_RELEVANCE", 0.43, float, 0, 1),
+            min_relevance=_number(env, "MIN_RELEVANCE", 0.45, float, 0, 1),
             rate_per_minute=_number(env, "RATE_PER_MINUTE", 20, int, 1, 10_000),
             daily_token_budget=_number(env, "DAILY_TOKEN_BUDGET", 200_000, int, 1000, 100_000_000),
             max_concurrent=_number(env, "MAX_CONCURRENT", 16, int, 1, 1000),
