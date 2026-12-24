@@ -1,4 +1,5 @@
 import express, { Express, NextFunction, Request, Response } from 'express';
+import { Agent } from 'node:http';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import {
   CORRELATION_HEADER,
@@ -29,6 +30,8 @@ export interface GatewayConfig {
   readinessTimeoutMs?: number;
   /** Longer timeouts for single routes (a service that waits for a language model, for example), by service name. */
   routeTimeoutsMs?: Record<string, number>;
+  /** How long an unused kept-alive connection to a service stays open (tests shorten it). */
+  upstreamIdleTimeoutMs?: number;
   /** Services the platform works without: reported in /health/ready, but their absence does not make the gateway unready. */
   optionalRoutes?: string[];
 }
@@ -157,19 +160,39 @@ export function createGateway(config: GatewayConfig): { app: Express; limiter: R
   });
 
   // 6. Routing: /api/<service>/<path> → <service>/<path>, with timeouts and a clear answer when a service is down.
+  // The connections to the services are kept alive. Without an agent the proxy library sends "Connection: close", and on
+  // such a request the ingress of Azure Container Apps cut large responses (probe in the gateway container, 24.12.2026,
+  // 1.7 MB file: 6 of 6 direct requests with close cut, 3 of 3 on a kept-alive connection whole). An unused connection is
+  // closed after 4 s, less than the 5 s after which a Node or uvicorn service closes it (Docker Compose, where the gateway
+  // talks to the services directly; the idle limit of the Azure ingress was not measured).
+  const upstreamAgent = new Agent({ keepAlive: true, timeout: config.upstreamIdleTimeoutMs ?? 4_000 });
   for (const [name, target] of Object.entries(routes)) {
     app.use(
       `/api/${name}`,
       createProxyMiddleware({
         target,
         changeOrigin: true,
+        agent: upstreamAgent,
+        headers: { connection: 'keep-alive' }, // also when the caller's own request said "Connection: close"
         proxyTimeout: config.routeTimeoutsMs?.[name] ?? config.proxyTimeoutMs ?? 10_000,
         timeout: config.routeTimeoutsMs?.[name] ?? config.proxyTimeoutMs ?? 10_000,
         on: {
-          proxyRes: (proxyRes, _req, res) => {
+          proxyRes: (proxyRes, req, res) => {
             const r = res as Response;
+            // "Connection" and "Keep-Alive" describe the gateway's connection to the service, not the caller's: without
+            // them the proxy library answers as the caller asked. A request body that was not read to its end (a service
+            // that refuses an upload early) leaves the caller's connection unusable, so it is closed.
+            delete proxyRes.headers.connection;
+            delete proxyRes.headers['keep-alive'];
+            if (!req.complete) proxyRes.headers.connection = 'close';
             const closeDownstream = () => {
-              if (!r.writableEnded && !r.destroyed) r.destroy();
+              if (r.writableEnded || r.destroyed) return;
+              // Logged here because a destroyed response never reaches the request log ("finish").
+              logger.write('warn', `${name} response cut off`, {
+                correlationId: r.getHeader(CORRELATION_HEADER),
+                path: req.url,
+              });
+              r.destroy();
             };
             // If an upstream SSE/streaming service crashes or is killed mid-stream after sending headers,
             // immediately tear down the downstream socket so nginx and browsers detect disconnect at once.

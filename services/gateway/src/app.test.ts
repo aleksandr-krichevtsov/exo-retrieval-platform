@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer, Server } from 'node:http';
+import { createServer, get as httpGet, IncomingMessage, request as httpRequest, Server } from 'node:http';
 import { AddressInfo } from 'node:net';
 import * as jwt from 'jsonwebtoken';
 import { metrics } from '@exo/common';
@@ -284,4 +284,70 @@ test('abrupt upstream SSE crash tears down the downstream client stream immediat
   }
   assert.equal(ended, true);
   assert.ok(Date.now() - startedAt < 1000, 'downstream SSE closed promptly after upstream crash');
+});
+
+// Regression (24.12.2026): the proxy library sends "Connection: close" without an agent, and the ingress of Azure
+// Container Apps cut large responses to such requests. The ingress is not available here, so the cause is tested.
+test('the connection to a service is kept alive and reused, whatever the caller asked for', async () => {
+  const seen: { connection?: string; port?: number }[] = [];
+  const catalog = await listen(
+    createServer((req, res) => {
+      seen.push({ connection: req.headers.connection, port: req.socket.remotePort });
+      res.writeHead(200).end('ok');
+    }),
+  );
+  const url = await gateway({ routes: { catalog } });
+  const auth = { authorization: `Bearer ${token()}` };
+  const get = (headers: Record<string, string>) =>
+    new Promise<IncomingMessage>((resolve, reject) => {
+      httpGet(`${url}/api/catalog/x`, { headers, agent: false }, (r) => r.resume().on('end', () => resolve(r))).on(
+        'error',
+        reject,
+      );
+    });
+  // agent: false → the caller itself sends "Connection: close", and gets the same back, not the service's keep-alive
+  for (const res of [await get(auth), await get(auth)]) {
+    assert.equal(res.headers.connection, 'close');
+    assert.equal(res.headers['keep-alive'], undefined);
+  }
+  assert.deepEqual(
+    seen.map((s) => s.connection),
+    ['keep-alive', 'keep-alive'],
+  );
+  assert.equal(seen[0].port, seen[1].port);
+});
+
+test('an unused connection to a service is closed, and the idle limit does not cut a slow answer', async () => {
+  const ports: number[] = [];
+  const catalog = await listen(
+    createServer((req, res) => {
+      ports.push(req.socket.remotePort!);
+      setTimeout(() => res.writeHead(200).end('ok'), 700); // longer than the idle limit below
+    }),
+  );
+  const url = await gateway({ routes: { catalog }, upstreamIdleTimeoutMs: 500, proxyTimeoutMs: 5_000 });
+  const get = () => fetch(`${url}/api/catalog/x`, { headers: { authorization: `Bearer ${token()}` } });
+  assert.equal((await get()).status, 200);
+  assert.equal((await get()).status, 200); // reused at once, still slower than the idle limit
+  await new Promise((r) => setTimeout(r, 900));
+  assert.equal((await get()).status, 200);
+  assert.equal(ports[0], ports[1]);
+  assert.notEqual(ports[1], ports[2]);
+});
+
+test('a service that answers before the upload has arrived closes the connection of the caller', async () => {
+  const catalog = await listen(createServer((_req, res) => res.writeHead(403).end('no')));
+  const url = await gateway({ routes: { catalog } });
+  const res = await new Promise<IncomingMessage>((resolve, reject) => {
+    const req = httpRequest(
+      `${url}/api/catalog/x`,
+      { method: 'POST', headers: { authorization: `Bearer ${token()}`, 'content-length': '1000000' } },
+      resolve,
+    );
+    req.on('error', reject);
+    req.write('the rest of the body is never sent');
+  });
+  assert.equal(res.statusCode, 403);
+  assert.equal(res.headers.connection, 'close');
+  res.destroy();
 });
