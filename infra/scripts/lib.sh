@@ -29,7 +29,7 @@ azpath() { if [ "${EXO_AZPATH:-auto}" != off ] && command -v cygpath >/dev/null 
 
 # A value of the foundation deployment (outputs of infra/foundation.bicep): foundation_output keyVaultName
 foundation_output() {
-  "$AZ" deployment group show -g "$RG" -n foundation --query "properties.outputs.$1.value" -o tsv
+  "$AZ" deployment group show -g "$RG" -n foundation --query "properties.outputs.$1.value" -o tsv | tr -d '\r'  # Windows az: CR LF
 }
 
 # Waits until a Container Apps job execution ends: wait_job <job> <execution> [timeout seconds]. Returns 0 only for Succeeded.

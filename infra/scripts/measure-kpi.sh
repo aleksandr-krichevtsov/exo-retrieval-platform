@@ -17,14 +17,14 @@ BLOB="${NAME%.tar.gz}/$NAME"
 ST=$(foundation_output storageAccountName)
 CONTAINER=$(foundation_output datasetsContainerName 2>/dev/null || true)
 [ -n "$CONTAINER" ] || die "the foundation has no 'datasets' container yet: run  bash infra/scripts/bootstrap.sh  again (safe to repeat)"
-URL=${EXO_KPI_URL:-https://$("$AZ" containerapp show -g "$RG" -n web --query properties.configuration.ingress.fqdn -o tsv)}
-CPU=$("$AZ" containerapp show -g "$RG" -n inference --query "properties.template.containers[0].resources.cpu" -o tsv 2>/dev/null || true)
+URL=${EXO_KPI_URL:-https://$("$AZ" containerapp show -g "$RG" -n web --query properties.configuration.ingress.fqdn -o tsv | tr -d '\r')}
+CPU=$("$AZ" containerapp show -g "$RG" -n inference --query "properties.template.containers[0].resources.cpu" -o tsv 2>/dev/null | tr -d '\r' || true)
 
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 log "download $CONTAINER/$BLOB from $ST"
 "$AZ" storage blob download --account-name "$ST" --container-name "$CONTAINER" --name "$BLOB" --file "$(azpath "$TMP/$NAME")" --auth-mode login -o none \
   || die "cannot download $CONTAINER/$BLOB (uploaded with infra/scripts/upload-datasets.sh?)"
-want=$("$AZ" storage blob show --account-name "$ST" --container-name "$CONTAINER" --name "$BLOB" --auth-mode login --query metadata.sha256 -o tsv)
+want=$("$AZ" storage blob show --account-name "$ST" --container-name "$CONTAINER" --name "$BLOB" --auth-mode login --query metadata.sha256 -o tsv | tr -d '\r')
 got=$(sha256sum "$TMP/$NAME" | cut -d' ' -f1)
 [ -n "$want" ] && [ "$want" = "$got" ] || die "SHA-256 of the downloaded archive ($got) differs from the blob metadata ($want)"
 mkdir "$TMP/data"; tar -xzf "$TMP/$NAME" -C "$TMP/data"
