@@ -1,8 +1,11 @@
 """The evidence scripts run end to end in fake mode (no network): dialogs meet their expectations, the load test finishes without failures."""
+import contextlib
+import io
 import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -28,6 +31,24 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("**Mode: fake.**", text)
         self.assertNotIn("NOT MET", text)
         self.assertNotIn("EXO-CANARY", text)
+
+    def test_a_console_that_cannot_show_an_answer_does_not_lose_the_transcript(self):
+        console = io.TextIOWrapper(io.BytesIO(), encoding="cp1251")   # the Windows console of a Russian system
+        render = dialogs.markdown
+        with tempfile.TemporaryDirectory(prefix="dialogs out ") as d, contextlib.redirect_stdout(console), \
+                mock.patch.object(dialogs, "markdown", lambda *a: render(*a) + "\nchi \u22c6 2"):
+            self.assertEqual(dialogs.main(["--write", "--out-dir", d]), 0)
+            with open(os.path.join(d, "dialogs-fake.md"), encoding="utf-8") as handle:
+                self.assertIn("\u22c6", handle.read())
+
+    def test_a_run_in_which_no_model_answered_does_not_replace_the_transcript(self):
+        turn = {"say": "x", "status": 200, "body": {"model": None}, "seconds": 0.0, "problems": ["outcome degraded"]}
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory(prefix="dialogs out ") as d, contextlib.redirect_stdout(out), \
+                mock.patch.object(dialogs, "run", lambda *a: [{"result": [turn]}]), mock.patch.object(dialogs, "markdown", lambda *a: "report"):
+            self.assertEqual(dialogs.main(["--write", "--out-dir", d]), 1)
+            self.assertEqual(os.listdir(d), [])
+        self.assertIn("NOT written", out.getvalue())
 
     def test_a_failed_expectation_is_reported(self):
         body = {"outcome": "ok", "tools": [], "sources": [{"source": "x.md"}], "answer": "no citation here", "language": "en"}

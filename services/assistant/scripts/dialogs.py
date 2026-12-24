@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import logging
 import os
 import re
 import sys
@@ -151,6 +152,17 @@ def markdown(results: List[dict], mode: str, harness: Harness) -> str:
     return "\n".join(lines)
 
 
+class ModelErrors(logging.Handler):
+    """Keeps the reasons the service logs when no model answered; the console would show the message without them."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.ERROR)
+        self.reasons: Dict[str, str] = {}
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.reasons.update(getattr(record, "exo_fields", {}).get("reasons", {}))
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--mode", choices=("fake", "gemini"), default="fake")
@@ -161,16 +173,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     pause = args.pause if args.pause is not None else (8.0 if args.mode == "gemini" else 0.0)
     harness = Harness(args.mode, embedder=args.embedder)
+    errors = ModelErrors()
+    logging.getLogger("exo").addHandler(errors)
     try:
         results = run(harness, pause)
         text = markdown(results, args.mode, harness)
     finally:
+        logging.getLogger("exo").removeHandler(errors)
         harness.close()
-    print(text)
-    if args.write:
+    answered = any(t["body"] and t["body"].get("model") for d in results for t in d["result"])
+    # The file first: a console that cannot show a character of an answer (cp1251 on Windows) must not lose the run.
+    if args.write and answered:
         os.makedirs(args.out_dir, exist_ok=True)
         with open(os.path.join(args.out_dir, f"dialogs-{args.mode}.md"), "w", encoding="utf-8", newline="\n") as handle:
             handle.write(text)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    print(text)
+    for model, reason in errors.reasons.items():
+        print(f"model error: {model}: {reason}")
+    if args.write and not answered:
+        print("No model answered any question: the transcript was NOT written. Check the key and the models: python scripts/check_models.py --call")
     return 1 if any(t["problems"] for d in results for t in d["result"]) else 0
 
 
