@@ -29,7 +29,7 @@ digraph pipeline {
     rb [label="automatic rollback\nto the previous tag", fillcolor="#f8dcdc"];
     ok [label="deployed, URL in\nenvironment 'production'", fillcolor="#e3f1e3"];
   }
-  up [label="uptime.yml\nevery 30 min: public URL", shape=box, fillcolor="#ffffff"];
+  up [label="uptime.yml\nscheduled every 30 min: public URL", shape=box, fillcolor="#ffffff"];
 
   push -> nodejob; push -> py; push -> ml; push -> integ; push -> sonar; push -> cont; push -> dbc; push -> infra;
   nodejob -> images; py -> images; ml -> images; integ -> images; sonar -> images; cont -> images; dbc -> images; infra -> images;

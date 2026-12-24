@@ -93,7 +93,7 @@ class Config:
     history_turns: int = 8          # last turns sent verbatim; older ones are summarised
     context_budget_chars: int = 9000
     top_k: int = 6
-    min_relevance: float = 0.45     # chosen on the labelled and off-topic question sets, papers included (docs/ai-assistant/evidence/retrieval-eval-local.md)
+    min_relevance: float = 0.45     # chosen on 22 December 2026 on the labelled and off-topic question sets, papers included; later runs can choose a slightly different value (docs/ai-assistant/evidence/retrieval-eval-local.md)
     rate_per_minute: int = 20
     daily_token_budget: int = 200_000
     max_concurrent: int = 16

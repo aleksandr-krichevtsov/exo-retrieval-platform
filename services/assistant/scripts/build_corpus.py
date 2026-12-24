@@ -40,7 +40,10 @@ INCLUDE = [
 # The retrieval evaluation reports describe this corpus (document and passage counts); including them would make the snapshot depend on itself.
 # Transcripts of dialogs (a scripted stand-in model answers in mode fake), load-test reports, the model check and the paper-ingest report
 # would only add noise to the answers, and the reports written on the student's machine must not change the snapshot.
-EXCLUDE = re.compile(r"(^|/)(node_modules|dist|\.venv)/|(^|/)docs/(ai-assistant|testing|realtime-analytics)/evidence/")
+# The raw KPI result of 24 December 2026 is kept as measured, but its K4 line (100 %) counts schema-valid records only; the reading note
+# beside it applies the definition of the Business Analysis (95.5 %), so only the note goes into the knowledge base.
+EXCLUDE = re.compile(r"(^|/)(node_modules|dist|\.venv)/|(^|/)docs/(ai-assistant|testing|realtime-analytics)/evidence/"
+                     r"|(^|/)docs/cloud/evidence/kpi-k1-k4-2026-12-24T10-25-45-326Z\.md$")
 MAX_JSON_LINES = 400
 
 

@@ -1,0 +1,19 @@
+NFR-1: model time per spectrum on the deployed instance, 24 December 2026 (images sha-c8ef32b39445).
+Source: the "model run" log lines of the inference app (field durationMs: the model call only, without the wait for the lock),
+read from Log Analytics. Run by the author in Git Bash; the command and its output are copied as printed.
+
+WS=$(az monitor log-analytics workspace list -g rg-exo --query '[0].customerId' -o tsv | tr -d '\r')
+az monitor log-analytics query -w "$WS" -o table --analytics-query "ContainerAppConsoleLogs_CL | where ContainerAppName_s == 'inference' and (TimeGenerated between (datetime(2026-12-24T10:25:00Z) .. datetime(2026-12-24T10:50:00Z)) or TimeGenerated between (datetime(2026-12-24T12:27:00Z) .. datetime(2026-12-24T12:35:00Z))) | extend j = parse_json(Log_s) | where tostring(j.message) == 'model run' | extend cpu = iff(TimeGenerated < datetime(2026-12-24T11:00:00Z), '1.0 vCPU', '0.25 vCPU') | summarize N = count(), P50_ms = percentile(todouble(j.durationMs), 50), P90_ms = percentile(todouble(j.durationMs), 90) by cpu"
+
+N     P50_ms              P90_ms              TableName      Cpu
+----  ------------------  ------------------  -------------  ---------
+50    999.54              1080.93             PrimaryResult  0.25 vCPU
+1000  233.32043792517007  243.63296296296295  PrimaryResult  1.0 vCPU
+
+The two time windows are the two runs of scripts/measure-kpi.mjs of that day: 1,000 spectra at 1.0 vCPU
+(kpi-k1-k4-2026-12-24T10-25-45-326Z) and 50 spectra at 0.25 vCPU, the size the platform normally runs at. The console of the
+second run printed "K1: 0.9 min (50 of 50 jobs stored a result; 0 failed)" and "secondsPerSpectrum": 1.078 (wall-clock of the
+batch divided by 50: queue, storage and polling included, so it is not the NFR-1 value).
+
+For comparison, the same log field on 19 December 2026 (inference at 0.25 vCPU, before the inference image was pinned to one
+thread), read by the author on 22 December: N = 1001, P50_ms = 6992.059, P90_ms = 8094.36.

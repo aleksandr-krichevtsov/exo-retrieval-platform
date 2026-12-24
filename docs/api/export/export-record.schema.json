@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/api/export/export-record.schema.json",
   "title": "Exported result record (JSON export, US-6.1)",
-  "description": "One element of the array in the `content` of `POST /api/registry/exports` with `format: json`. It is what the registry service writes (`services/registry/src/export-format.ts`, function `toJson`). A record is schema-valid when it satisfies this schema; the share of schema-valid records in the 1,000-spectrum batch is KPI K4 of the Business Analysis (Table 2.2). The CSV export has one row per parameter value with the columns listed in the API guide and is not described here.",
+  "description": "One element of the array in the `content` of `POST /api/registry/exports` with `format: json`. It is what the registry service writes (`services/registry/src/export-format.ts`, function `toJson`). A record is schema-valid when it satisfies this schema. KPI K4 of the Business Analysis (Table 2.2) is the share of the 1,000-spectrum batch whose record satisfies this schema and has `reliability.inDistribution` = true. The CSV export has one row per parameter value with the columns listed in the API guide and is not described here.",
   "type": "object",
   "required": ["resultId", "method", "reliability", "parameters", "provenance"],
   "additionalProperties": false,

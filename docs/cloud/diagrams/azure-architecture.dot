@@ -1,54 +1,70 @@
+// Azure architecture of Exo Retrieval (docs/cloud/README.md, Figure 1). Source of azure-architecture.svg / .png:
+//   dot -Tsvg azure-architecture.dot -o azure-architecture.svg
+//   dot -Tpng -Gdpi=220 azure-architecture.dot -o azure-architecture.png
+// Kept narrow (top to bottom, grouped services) so that the text stays readable on an A4 page.
+// Colours: blue = public entry, grey = container app, green = managed Azure service, white = outside Azure.
 digraph azure {
-  rankdir=LR; fontname="Helvetica"; fontsize=11; nodesep=0.35; ranksep=0.7; splines=true;
-  node [shape=box, style="rounded,filled", fillcolor="#f4f6f8", color="#51606e", fontname="Helvetica", fontsize=10];
-  edge [color="#51606e", fontname="Helvetica", fontsize=9];
+  rankdir=TB; newrank=true; compound=true; nodesep=0.3; ranksep=0.5; splines=spline;
+  fontname="Helvetica"; fontsize=14;
+  node [shape=box, style="rounded,filled", fillcolor="#eef1f4", color="#51606e", fontname="Helvetica", fontsize=13, margin="0.14,0.08"];
+  edge [color="#51606e", fontname="Helvetica", fontsize=11, arrowsize=0.7];
 
-  user [label="Browser / expert", shape=ellipse, fillcolor="#ffffff"];
-  gh   [label="GitHub Actions\n(cd.yml, OIDC, approval)", fillcolor="#ffffff"];
-  ghcr [label="GitHub Container Registry\nexo-* images (public)", fillcolor="#ffffff"];
-  gemini [label="Google Gemini API\n(internet, key from Key Vault)", fillcolor="#ffffff"];
+  user   [label="Browser", fillcolor="#ffffff"];
+  github [label="GitHub\nActions: CI/CD\nRegistry: images", fillcolor="#ffffff"];
+  gemini [label="Google\nGemini API", fillcolor="#ffffff"];
 
   subgraph cluster_rg {
-    label="Resource group rg-exo (one region)"; style="rounded"; color="#8795a1";
+    label="Azure resource group rg-exo (Sweden Central)"; labeljust=l; style="rounded"; color="#8795a1"; margin=14;
 
-    subgraph cluster_found {
-      label="foundation.bicep (run once by the owner)"; style="rounded,dashed"; color="#8795a1";
-      kv   [label="Key Vault\n(RBAC, secrets)", fillcolor="#e3f1e3"];
-      blob [label="Storage account\ncontainers models, datasets\n(no shared key)", fillcolor="#e3f1e3"];
-      law  [label="Log Analytics\n+ Azure Monitor alerts", fillcolor="#e3f1e3"];
-      idapp [label="id-exo-app\n(read secrets, read model)", fillcolor="#fff4d6"];
-      iddep [label="id-exo-deploy\n(OIDC trust; Contributor\non this group only)", fillcolor="#fff4d6"];
+    subgraph cluster_env {
+      label="Container Apps environment (virtual network, subnet snet-apps)"; labeljust=l; style="rounded,dashed"; color="#8795a1"; margin=12;
+      web [label="web: nginx + React\nthe only public app", fillcolor="#d8e8f8"];
+      gw  [label="gateway\nJWT, rate limit, routing"];
+      api [shape=plain, style="", margin=0, label=<
+        <table border="0" cellborder="1" cellspacing="6" cellpadding="7" color="#51606e" bgcolor="#ffffff">
+          <tr>
+            <td port="identity" bgcolor="#eef1f4">identity</td>
+            <td port="catalog" bgcolor="#eef1f4">catalog</td>
+            <td port="retrieval" bgcolor="#eef1f4">retrieval</td>
+            <td port="registry" bgcolor="#eef1f4">registry</td>
+            <td port="analytics" bgcolor="#eef1f4">analytics</td>
+            <td port="assistant" bgcolor="#eef1f4">assistant</td>
+          </tr>
+        </table>>];
+      redis  [label="redis\ncache"];
+      rabbit [label="rabbitmq\njobs and events"];
+      inf    [label="inference\nsurrogate model"];
+      jobs   [label="jobs: database set-up,\nmigrate, seed, promote", style="rounded,dashed,filled"];
     }
 
-    subgraph cluster_vnet {
-      label="main.bicep: virtual network 10.40.0.0/16"; style="rounded"; color="#8795a1";
-      subgraph cluster_aca {
-        label="Container Apps environment (subnet snet-apps)"; style="rounded,dashed"; color="#8795a1";
-        web [label="web (nginx + SPA)\nPUBLIC, HTTPS", fillcolor="#d8e8f8"];
-        gw  [label="gateway"];
-        idn [label="identity"]; cat [label="catalog"]; ret [label="retrieval"]; reg [label="registry"];
-        inf [label="inference\n(model from Blob,\nSHA-256 checked)"];
-        ana [label="analytics\n(event stream, SSE)"];
-        ast [label="assistant\n(RAG, one replica)"];
-        rmq [label="rabbitmq (TCP)"]; rds [label="redis (TCP)"];
-        jobs [label="jobs: dbinit, migrate,\nseed, promote", shape=box, style="rounded,dashed,filled"];
-      }
-      pg [label="Azure Database for PostgreSQL\nflexible server B1ms\n(subnet snet-db, no public endpoint)", fillcolor="#e3f1e3"];
-    }
+    pg    [label="PostgreSQL\nFlexible Server\nprivate subnet only", fillcolor="#e3f1e3"];
+    kv    [label="Key Vault\nplatform secrets, read with\na managed identity", fillcolor="#e3f1e3"];
+    blob  [label="Blob Storage\nmodel, benchmark", fillcolor="#e3f1e3"];
+    logs  [label="Azure Monitor\nlogs of every app\n(Log Analytics), alerts", fillcolor="#e3f1e3"];
   }
 
-  user -> web [label="HTTPS"];
-  web -> gw [label="/api"];
-  gw -> idn; gw -> cat; gw -> ret; gw -> reg; gw -> ana; gw -> ast;
-  idn -> pg; cat -> pg; ret -> pg; reg -> pg; jobs -> pg [style=dashed];
-  idn -> rds [style=dotted]; cat -> rds [style=dotted]; ret -> rds [style=dotted]; reg -> rds [style=dotted];
-  ret -> rmq; reg -> rmq; inf -> rmq; rmq -> ana [label="events"]; ana -> rds [style=dotted];
-  ast -> gw [style=dashed, label="tools, user's token"]; ast -> gemini [label="HTTPS"];
-  inf -> blob [label="managed identity\n(model artifact)"];
-  kv -> idapp [dir=back, style=dotted, label="secret references"];
-  idapp -> web [style=invis];
-  gh -> iddep [label="OIDC token"];
-  gh -> ghcr [style=dotted, label="CI pushes"];
-  ghcr -> web [style=dotted, label="pull (every app,\nanonymous)"];
-  web -> law [style=dotted, label="logs"];
+  { rank=same; user; github; }
+  { rank=same; web; gemini; }
+  { rank=same; redis; rabbit; jobs; }
+  { rank=same; pg; inf; }
+  { rank=same; kv; blob; logs; }
+
+  user -> web [label=" HTTPS"];
+  web  -> gw  [label=" /api"];
+  gw   -> api [label=" HTTP, internal names only"];
+  api:retrieval -> rabbit [dir=both];
+  api:registry -> rabbit [dir=both];
+  api:analytics -> rabbit [dir=back];
+  api:identity -> redis [style=dotted, label=" cache: identity, catalog,\n retrieval, registry, analytics"];
+  api:assistant -> gw [constraint=false, style=dashed, label=" tools, with the\n user's token"];
+  rabbit -> inf [dir=both, label=" one message\n at a time"];
+  jobs -> pg [style=dashed];
+  api:catalog -> pg [label=" SQL: identity, catalog,\n retrieval, registry"];
+  api:assistant -> gemini [label=" HTTPS"];
+  inf -> blob [label=" loads the model,\n SHA-256 checked"];
+
+  github -> web [style=dashed, lhead=cluster_env, label=" deploys after approval\n (OIDC, no password);\n apps pull images"];
+
+  pg -> kv [style=invis];
+  inf -> logs [style=invis];
 }

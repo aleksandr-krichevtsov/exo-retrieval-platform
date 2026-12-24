@@ -1,0 +1,49 @@
+{
+  "kpi": "K1, K4 (BA Table 2.2)",
+  "startedAt": "2026-12-24T10:25:45.326Z",
+  "gatewayHost": "web.jollycoast-059e67f8.swedencentral.azurecontainerapps.io",
+  "dataset": {
+    "name": "abc-heldout",
+    "seed": 20261212,
+    "count": 1000,
+    "sourceDatasetSha256": "d9f38794861d15f9a31a77d604113a7679b8fd49006d79ba52498753251f8058",
+    "archiveSha256": "d39aa451543c9b632a05467975c38687aaf164d55a364047a49c1e8d54536298"
+  },
+  "inferenceCpu": "1.0",
+  "grid": "abc-52",
+  "modelVersionId": "00000000-0000-4000-8000-000000000211",
+  "uploadSeconds": 487,
+  "batch": {
+    "id": "3674e906-b4a3-48ac-935f-25968c312f16",
+    "jobsTotal": 1000,
+    "jobsSucceeded": 1000,
+    "jobsFailed": 0,
+    "jobsOpen": 0
+  },
+  "K1": {
+    "seconds": 258.3,
+    "minutes": 4.3,
+    "secondsPerSpectrum": 0.258,
+    "targetMinutes": 20,
+    "finished": true,
+    "pass": true,
+    "note": "1000 of 1000 jobs stored a result; 0 failed"
+  },
+  "K4": {
+    "measured": true,
+    "batchSize": 1000,
+    "exported": 1000,
+    "refused": 0,
+    "schemaValid": 1000,
+    "flaggedInDomain": 955,
+    "percent": 100,
+    "targetPercent": 90,
+    "pass": true,
+    "schema": "docs/api/export/export-record.schema.json",
+    "invalidExamples": []
+  },
+  "rateLimitRetries": 3221,
+  "networkRetries": 0,
+  "resultsStored": 1000,
+  "endedAt": "2026-12-24T10:46:29.484Z"
+}

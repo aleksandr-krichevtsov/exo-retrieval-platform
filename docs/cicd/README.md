@@ -28,7 +28,7 @@ A platform that archives and publishes retrieved parameters of exoplanet atmosph
 
 | Direction | Claimed | State | Where | How to check |
 |---|---|---|---|---|
-| **D1 Advanced CD** | rollback; automatic database migration; health-gated rollout; manual approval; environments | ✅ (approval, migration, health-gated rollout and the refused bad release observed on Azure: #27, #32, #33) / 🟡 (automatic rollback after a failed verification: tested with the fake CLI only) | `deploy.sh release` (migrate job → apps → verify → rollback to the previous tag); GitHub Environment `production` with a required reviewer; single-revision mode keeps the old revision serving until the new one is ready | `bash infra/scripts/test-scripts.sh` (93 checks, among them: failed migration leaves the apps untouched; failed verification → rollback; invalid tag refused); [Rollback](#rollback) |
+| **D1 Advanced CD** | rollback; automatic database migration; health-gated rollout; manual approval; environments | ✅ (approval, migration, health-gated rollout and the refused bad release observed on Azure: #27, #32, #33) / 🟡 (automatic rollback after a failed verification: tested with the fake CLI only) | `deploy.sh release` (migrate job → apps → verify → rollback to the previous tag); GitHub Environment `production` with a required reviewer; single-revision mode keeps the old revision serving until the new one is ready | `bash infra/scripts/test-scripts.sh` (99 checks, among them: failed migration leaves the apps untouched; failed verification → rollback; invalid tag refused); [Rollback](#rollback) |
 | **D2 Containerization** | every service has an image, built in CI and published | ✅ | eleven images, `images` job, `ghcr.io/<owner>/exo-<name>:sha-<12>` and `:0.1.0` | [docs/containerization](../containerization/README.md); GHCR packages |
 | **D5 Infrastructure as code** | the whole target environment is created from files and checked in CI | ✅ (files, compiled and linted locally and by the CI job `infra` on GitHub; the deployment of 19 December 2026 was created from them) | `infra/*.bicep`; job `infra` (compile + lint, shellcheck, script tests) | job `infra` |
 | D3 Observability | pipeline results are visible; the deployed system has logs, metrics, alerts | ⚠️ partial | run summaries and `deploy-log` artifact; `uptime.yml`; Azure Monitor ([docs/cloud](../cloud/README.md#monitoring-and-alerts)) | not claimed as a separate direction |
@@ -77,7 +77,7 @@ All jobs run in parallel on every push and pull request; a second push to the sa
 | `sonarcloud` | static analysis and quality gate (needs `SONAR_TOKEN`, see above) |
 | `containers` | hadolint on every Dockerfile; container rules (131 checks over Dockerfiles, `.dockerignore`, the five Compose files); base images pinned by digest; the web image's nginx template rendered and tested with a real nginx (15 checks) |
 | `db-cloud` | the database set-up script for a *managed* server (no superuser): unit tests and 15 end-to-end checks on PostgreSQL 16 |
-| `infra` | Bicep: compile and lint both templates; shellcheck; the deployment scripts run against a fake `az` (93 checks); the K1/K4 measurement script against a fake platform API (`node --test scripts/measure-kpi.test.mjs`, 10 tests) |
+| `infra` | Bicep: compile and lint both templates; shellcheck; the deployment scripts run against a fake `az` (99 checks); the K1/K4 measurement script against a fake platform API (`node --test scripts/measure-kpi.test.mjs`, 11 tests) and the availability script (`scripts/uptime-report.test.mjs`, 5 tests) |
 | `images` | after all of the above: builds the eleven images (shared base first); **only on `main`** pushes `ghcr.io/<owner>/exo-<name>:<version>` and `:sha-<12 characters of the commit>`, and mirrors the two third-party images (RabbitMQ, Redis; by digest) to the same registry |
 
 The images are built **once** and the same bytes are deployed: CD never rebuilds, it uses the `sha-` tag of the commit that passed.
@@ -112,7 +112,7 @@ Environments: **development** = Docker Compose on the developer's machine; **tes
 
 ### `uptime.yml` – is it up?
 
-Every 30 minutes the light smoke test runs against `EXO_PUBLIC_URL`; a failure turns the run red, and GitHub may send an e-mail to the person who last changed the schedule, depending on their notification settings. GitHub may delay or skip scheduled runs under load; it is a reminder, not a monitoring service (Azure Monitor alerts are the second line). Observed: between 15 and 18 December 2026 GitHub started only ten of the scheduled runs ([evidence](evidence/ci-runs-2026-12-18.md)); with the public address set on 19 December the runs #16–#18 succeeded ([evidence](evidence/ci-runs-2026-12-19.md)).
+The light smoke test is scheduled every 30 minutes against `EXO_PUBLIC_URL`; a failure turns the run red, and GitHub may send an e-mail to the person who last changed the schedule, depending on their notification settings. GitHub may delay or skip scheduled runs under load; it is a reminder, not a monitoring service (Azure Monitor alerts are the second line). Observed: between 15 and 18 December 2026 GitHub started only ten of the scheduled runs ([evidence](evidence/ci-runs-2026-12-18.md)); with the public address set on 19 December the runs #16–#18 succeeded ([evidence](evidence/ci-runs-2026-12-19.md)).
 
 ## Rollback
 
