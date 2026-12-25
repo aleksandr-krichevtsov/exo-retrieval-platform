@@ -51,6 +51,7 @@ class ChatError(Exception):
 
 _REMEMBER = re.compile(r"^\s*(?:remember|запомни)(?:\s+that|\s+что)?[\s:,\-]+(.{3,200}?)\s*$", re.I | re.S)
 _CITATION = re.compile(r"\[([ST]\d{1,2})\]")
+_CITATION_GROUP = re.compile(r"\[([ST]\d{1,2}(?:\s*[,;]\s*[ST]\d{1,2})+)\]")   # [S1, S2]: the model's habit, the prompt asks for [S1]
 _NUMBER = re.compile(r"(?<![\w.])-?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?(?![\w])")
 _EXPRESSION = re.compile(r"(?:\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|[+\-*/^().%\s]){3,}")
 _COMPLEX = re.compile(r"\b(compare|difference|differences|why|trade-?off|derive|explain how|contrast)\b|сравни\w*|чем отлича\w*|почему|объясни как", re.I)
@@ -454,6 +455,8 @@ class Orchestrator:
                 answer_text = answer
         else:
             answer_text = answer
+        # Grouped labels are written one by one first, so that they are counted, checked and rendered like single ones.
+        answer_text = _CITATION_GROUP.sub(lambda g: "".join(f"[{label}]" for label in re.split(r"\s*[,;]\s*", g.group(1))), answer_text)
         cited, invalid = [], set()
 
         def check(match: "re.Match[str]") -> str:

@@ -336,6 +336,9 @@ class ModelRouter:
         state = self.state(model)
         state.failures, state.open_until, state.last_error = 0, 0.0, ""
 
+    def _log_fallback(self, used: str, reasons: Dict[str, str]) -> None:
+        log("warn", "answered by a fallback model", model=used, reasons={k: v[:160] for k, v in reasons.items()})
+
     async def _backoff(self, attempt: int, retry_after: Optional[float]) -> None:
         await self.sleep(min(retry_after, 3.0) if retry_after else min(0.4 * 2 ** attempt, 3.0) * (0.75 + 0.5 * self.rng.random()))
 
@@ -376,6 +379,7 @@ class ModelRouter:
                 if first_failed or reasons:
                     response.fallback_from = first_failed or next(iter(reasons))
                     self.hooks.fallback(response.fallback_from, model)
+                    self._log_fallback(model, reasons)
                 return response
             first_failed = first_failed or model
         raise LlmUnavailable(reasons)
@@ -399,6 +403,7 @@ class ModelRouter:
                         if first_failed or reasons:
                             item.fallback_from = first_failed or next(iter(reasons))
                             self.hooks.fallback(item.fallback_from, model)
+                            self._log_fallback(model, reasons)
                     else:
                         emitted = True
                     yield item

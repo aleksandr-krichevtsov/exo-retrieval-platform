@@ -31,6 +31,26 @@ CORPUS = os.path.join(os.path.dirname(HERE), "corpus", "knowledge.jsonl")
 JOB_ID = "11111111-2222-4333-8444-555555555555"
 RESULT_ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
 
+# The platform's answers, in the shapes of docs/api/schemas (a test compares the field names); the values are invented test data.
+MODEL_ID, DATASET_ID, SPECTRUM_ID = "00000000-0000-4000-8000-000000000211", "00000000-0000-4000-8000-000000000101", "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff"
+JOB = {"id": JOB_ID, "spectrumId": SPECTRUM_ID, "modelVersionId": MODEL_ID, "status": "succeeded",
+       "submittedAt": "2026-12-20T10:00:00.000Z", "startedAt": "2026-12-20T10:00:00.100Z", "finishedAt": "2026-12-20T10:00:01.280Z"}
+PARAMETERS = [{"id": 1, "code": "temperature", "name": "Atmospheric temperature", "unit": "K"},
+              {"id": 2, "code": "log_h2o", "name": "Water abundance", "unit": "log10 mixing ratio"}]
+RESULT = {"id": RESULT_ID, "jobId": JOB_ID, "modelVersionId": MODEL_ID, "isInDistribution": True, "oodScore": 8.68, "oodThreshold": 11.65,
+          "visibility": "private", "createdAt": "2026-12-20T10:00:01.300Z",
+          "parameters": [{"parameterId": 2, "median": -4.01, "ci68Low": -4.11, "ci68High": -3.92, "ci95Low": -4.21, "ci95High": -3.82}],
+          "provenance": {"spectrumSha256": "ab" * 32, "modelArtifactSha256": "cd" * 32, "softwareVersion": "surrogate-maf5-0.1.0",
+                         "datasetVersionId": "00000000-0000-4000-8000-000000000111", "activityStartedAt": "2026-12-20T10:00:00.100Z",
+                         "activityEndedAt": "2026-12-20T10:00:01.280Z", "agentService": "retrieval-service"}}
+DATASET = {"id": DATASET_ID, "code": "abc", "name": "Atmospheric Big Challenge (ABC) database", "sourceUrl": "https://doi.org/10.5281/zenodo.6770103",
+           "licence": {"code": "CC-BY-4.0", "name": "Creative Commons Attribution 4.0 International",
+                       "url": "https://creativecommons.org/licenses/by/4.0/", "commercialUseAllowed": True},
+           "redistributionAllowed": True, "derivedExportAllowed": True}
+MODEL_VERSION = {"id": MODEL_ID, "model": "surrogate", "stage": 2, "version": "maf5-0.1.0", "status": "active", "calibrationPassed": True,
+                 "artifactSha256": "cd" * 32, "trainedOn": DATASET, "trainedOnDatasetVersionId": "00000000-0000-4000-8000-000000000111",
+                 "trainedOnDatasetVersionLabel": "test-1", "parameters": PARAMETERS}
+
 
 def token(sub="user-1", roles=("researcher",), expires=600, secret=SECRET, issuer="exo-identity") -> str:
     return jwt.encode({"sub": sub, "roles": list(roles), "iss": issuer, "exp": int(time.time()) + expires}, secret, algorithm="HS256")
@@ -128,19 +148,20 @@ class FakePlatform:
         if path == f"/api/retrieval/jobs/{JOB_ID}":
             if who != self.owner:
                 return httpx.Response(404, json={"statusCode": 404})
-            return httpx.Response(200, json={"id": JOB_ID, "status": "succeeded", "userId": who, "email": "owner@example.org", "resultId": RESULT_ID,
-                                             "durationMs": 1180, "note": self.hostile_note or "", "spectrum": list(range(40))})
+            # userId and email are not fields of the API: they are there so that the tests see the tools strip them; note carries the hostile text
+            return httpx.Response(200, json={**JOB, "userId": who, "email": "owner@example.org", "note": self.hostile_note or ""})
         if path == f"/api/registry/results/{RESULT_ID}":
             if who != self.owner:
                 return httpx.Response(404, json={"statusCode": 404})
-            return httpx.Response(200, json={"id": RESULT_ID, "inDistribution": True, "reliabilityScore": 8.68, "reliabilityThreshold": 11.65,
-                                             "parameters": {"log_h2o": {"median": -4.01, "p16": -4.11, "p84": -3.92}}, "provenance": {"model": "surrogate-maf5-0.1.0"}})
+            return httpx.Response(200, json=RESULT)
         if path == "/api/registry/results":
-            return httpx.Response(200, json={"items": [{"id": RESULT_ID, "inDistribution": True}], "total": 1})
+            return httpx.Response(200, json={"items": [RESULT], "total": 1})
+        if path == "/api/catalog/parameters":
+            return httpx.Response(200, json=PARAMETERS)
         if path == "/api/catalog/datasets":
-            return httpx.Response(200, json={"items": [{"name": "ABC Database", "licence": "CC BY 4.0"}]})
+            return httpx.Response(200, json=[DATASET])
         if path == "/api/catalog/model-versions":
-            return httpx.Response(200, json={"items": [{"id": "m4", "usable": True, "softwareVersion": "surrogate-maf5-0.1.0"}]})
+            return httpx.Response(200, json=[MODEL_VERSION])
         return httpx.Response(404, json={"statusCode": 404})
 
     def transport(self) -> httpx.MockTransport:

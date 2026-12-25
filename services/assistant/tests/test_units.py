@@ -18,7 +18,8 @@ from preprocess import (InputError, TypoCorrector, check_toxicity, classify_inte
                         sanitize_untrusted, scan_injection, vocabulary_of)
 from retrieval import BM25, KnowledgeBase, LocalEmbedder, VectorStore, chunk_document, extract_text, stem, tokenize
 from sessions import SessionStore, SettingsError
-from tools import ToolError, calculate, render, rule_based_plan, validate_call
+from tools import MAX_RESULT_CHARS, ToolError, calculate, render, rule_based_plan, validate_call
+from tests import fakes
 from tests.fakes import JOB_ID, RESULT_ID
 
 
@@ -283,7 +284,7 @@ class TestToolsUnits(unittest.TestCase):
         self.assertIn("modelVersion", text2)
         self.assertIn('"count":500', text)
         self.assertTrue(flagged)
-        self.assertLess(len(render({"x": "a" * 10000})[0]), 3000)
+        self.assertLess(len(render({"x": "a" * 10000})[0]), MAX_RESULT_CHARS + 20)
 
     def test_rule_based_plan(self):
         self.assertEqual([c[0] for c in rule_based_plan(f"status of job {JOB_ID}")], ["get_job_status"])
@@ -293,6 +294,20 @@ class TestToolsUnits(unittest.TestCase):
         self.assertEqual([c[0] for c in rule_based_plan("which datasets and which model versions are usable")], ["list_datasets", "list_model_versions"])
         self.assertEqual(rule_based_plan("Show my latest results.")[0][0], "list_my_results")
         self.assertEqual(rule_based_plan("hello"), [])
+
+
+class TestPlatformDouble(unittest.TestCase):
+    """The assistant's tests and example dialogs use an invented platform; its field names must be those of the real API."""
+
+    def test_the_double_uses_the_field_names_of_the_published_schemas(self):
+        schemas = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "api", "schemas")
+        for name, value in (("JobDto", fakes.JOB), ("ResultDto", fakes.RESULT), ("ParameterValueDto", fakes.RESULT["parameters"][0]),
+                            ("ProvenanceDto", fakes.RESULT["provenance"]), ("DatasetDto", fakes.DATASET),
+                            ("ModelVersionDto", fakes.MODEL_VERSION), ("ParameterDto", fakes.PARAMETERS[0]), ("LicenceDto", fakes.DATASET["licence"])):
+            with self.subTest(name), open(os.path.join(schemas, f"{name}.schema.json"), encoding="utf-8") as handle:
+                schema = json.load(handle)
+                self.assertEqual(sorted(set(value) - set(schema["properties"])), [], "fields that the API does not have")
+                self.assertEqual(sorted(set(schema.get("required", [])) - set(value)), [], "required fields that are missing")
 
 
 class TestSessionStore(unittest.TestCase):

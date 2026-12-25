@@ -4,6 +4,7 @@ import os
 import sys
 import unittest
 import warnings
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 warnings.filterwarnings("ignore")
@@ -12,7 +13,8 @@ import httpx
 from starlette.testclient import TestClient
 
 import prompts
-from tests.fakes import JOB_ID, RESULT_ID, Stack, auth, subset_corpus, token
+import tools
+from tests.fakes import JOB_ID, RESULT, RESULT_ID, Stack, auth, subset_corpus, token
 
 QUESTION = "How is the calibration of the surrogate checked with 95 % interval coverage?"
 
@@ -169,6 +171,15 @@ class TestChat(ApiCase):
         self.assertNotIn("[S9]", r["answer"])
         self.assertTrue(any("do not exist" in w for w in r["warnings"]))
 
+    def test_grouped_citations_count_and_are_written_one_by_one(self):
+        self.stack.gemini.answer = lambda m, s, u: "The coverage check is described [S1, S2] and also [S1;S9]."
+        r = self.chat(QUESTION).json()
+        self.assertIn("[S1][S2]", r["answer"])
+        self.assertNotIn("[S9]", r["answer"])
+        self.assertEqual([s["label"] for s in r["sources"]], ["S1", "S2"])
+        self.assertFalse(any("does not cite" in w for w in r["warnings"]))
+        self.assertTrue(any("do not exist" in w and "S9" in w for w in r["warnings"]))
+
     def test_uncited_answer_and_ungrounded_number_are_warned(self):
         self.stack.gemini.answer = lambda m, s, u: "Coverage is always 87.3 percent."
         r = self.chat(QUESTION).json()
@@ -274,6 +285,57 @@ class TestTools(ApiCase):
         call = [c for c in self.stack.platform.calls if c["path"] == "/api/registry/results"][0]
         self.assertEqual(call["query"]["inDistribution"], "false")
         self.assertEqual(call["query"]["limit"], "3")
+
+
+    def _what_the_model_read(self, question):
+        seen = []
+        self.stack.gemini.answer = lambda m, s, u: seen.append(u) or "Done [T1]."
+        self.chat(question)
+        return seen[-1]
+
+    def test_a_result_reaches_the_model_with_parameter_names_and_the_meaning_of_the_score(self):
+        text = self._what_the_model_read(f"Explain the reliability score of result {RESULT_ID}.")
+        for part in ('"code":"log_h2o"', '"name":"Water abundance"', '"unit":"log10 mixing ratio"', '"isInDistribution":true', "lower is closer"):
+            self.assertIn(part, text)
+
+    def _platform_answers(self, path, reply):
+        """The platform double, with one path answered by `reply` (a function of the request, may be async)."""
+        handler = self.stack.platform.handler
+
+        async def route(request):
+            if request.url.path != path:
+                return handler(request)
+            answer = reply(request)
+            return await answer if asyncio.iscoroutine(answer) else answer
+
+        self.stack.platform_client.http = httpx.AsyncClient(transport=httpx.MockTransport(route))
+
+    def test_a_list_of_ten_results_reaches_the_model_whole_with_the_newest_in_full(self):
+        six = [{**RESULT["parameters"][0], "parameterId": n, "median": -4.0123456789012345} for n in range(1, 7)]
+        items = [{**RESULT, "id": f"aaaaaaaa-bbbb-4ccc-8ddd-{n:012d}", "jobId": f"11111111-2222-4333-8444-{n:012d}", "parameters": six,
+                  "oodScore": 8.123456789012345, "provenance": {**RESULT["provenance"], "softwareVersion": "stub-0.1.0"}} for n in range(10)]
+        self._platform_answers("/api/registry/results", lambda request: httpx.Response(200, json={"items": items, "total": 10}))
+        text = self._what_the_model_read("Show my latest results.")
+        for item in items:
+            self.assertIn(item["id"], text)
+            self.assertIn(item["jobId"], text)
+        self.assertEqual(text.count('"softwareVersion":"stub-0.1.0"'), 10)
+        self.assertEqual(text.count('"spectrumSha256"'), 1)
+        self.assertIn('"name":"Water abundance"', text)
+        self.assertNotIn("[shortened]", text)
+
+    def test_a_result_is_still_shown_when_the_parameter_catalog_fails_or_hangs(self):
+        async def hang(request):
+            await asyncio.sleep(1)
+            return httpx.Response(200, json=[])
+
+        for name, reply in (("fails", lambda request: httpx.Response(503)), ("hangs", hang)):
+            with self.subTest(name), mock.patch.object(tools, "CATALOG_TIMEOUT_S", 0.05):
+                self._platform_answers("/api/catalog/parameters", reply)
+                text = self._what_the_model_read(f"Show result {RESULT_ID}")
+                self.assertIn('"parameterId":2', text)
+                self.assertIn("do not guess which quantity", text)
+                self.assertNotIn("Water abundance", text)
 
 
 class TestModelsAndFallback(ApiCase):

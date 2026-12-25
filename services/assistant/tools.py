@@ -27,9 +27,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import httpx
 
+from observability import log
 from preprocess import UUID, neutralise, sanitize_untrusted
 
-MAX_RESULT_CHARS = 2500
+MAX_RESULT_CHARS = 5000
 # agentUserId: the platform names the user who started a run in provenance (a curator may read a shared result of another user)
 PERSONAL_FIELDS = {"userId", "email", "ownerId", "agentUserId", "passwordHash", "password"}
 
@@ -174,15 +175,55 @@ async def _job(client: PlatformClient, a: dict, ctx: ToolContext):
     return await client.get(f"/api/retrieval/jobs/{a['job_id']}", ctx)
 
 
+# A list shows its newest result in full and these fields of the others: a full item is over 1,000 characters.
+RESULT_SUMMARY_FIELDS = ("id", "jobId", "createdAt", "isInDistribution", "oodScore", "modelVersionId", "visibility")
+CATALOG_TIMEOUT_S = 2.0   # inside the tool's own time limit: a slow catalog must not cost the result that was already read
+# oodScore is a distance: without this sentence a model can take a higher score for a more reliable result.
+OOD_MEANING = "oodScore: distance from the training data, lower is closer; isInDistribution=false: above the threshold, unreliable"
+
+
+async def _with_parameter_names(client: PlatformClient, result: dict, ctx: ToolContext) -> dict:
+    """The registry stores a parameter as a number; its code, name and unit are in the catalog. When the catalog does not
+    answer, the result says so, so that the model does not guess which quantity a number is."""
+    if not isinstance(result.get("parameters"), list):
+        return result
+    try:
+        catalog = await asyncio.wait_for(client.get("/api/catalog/parameters", ctx), CATALOG_TIMEOUT_S)
+        names = {p["id"]: {k: p[k] for k in ("code", "name", "unit")} for p in catalog}
+    except (ToolError, asyncio.TimeoutError, TypeError, KeyError) as exc:
+        log("warn", "parameter names unavailable", error=type(exc).__name__)
+        return {**result, "parameterNames": "not available now: do not guess which quantity a parameterId is"}
+    return {**result, "parameters": [{**names.get(v.get("parameterId"), {}), **v} if isinstance(v, dict) else v for v in result["parameters"]]}
+
+
+def _summary(item: Any) -> Any:
+    if not isinstance(item, dict):
+        return item
+    short = {k: item[k] for k in RESULT_SUMMARY_FIELDS if k in item}
+    provenance = item.get("provenance")
+    if isinstance(provenance, dict) and "softwareVersion" in provenance:   # a "stub..." version means placeholder values
+        short["softwareVersion"] = provenance["softwareVersion"]
+    return short
+
+
 async def _result(client: PlatformClient, a: dict, ctx: ToolContext):
-    return await client.get(f"/api/registry/results/{a['result_id']}", ctx)
+    value = await client.get(f"/api/registry/results/{a['result_id']}", ctx)
+    if not isinstance(value, dict):
+        return value
+    return {**await _with_parameter_names(client, value, ctx), "reliability": OOD_MEANING}
 
 
 async def _results(client: PlatformClient, a: dict, ctx: ToolContext):
     params = {"limit": a.get("limit", 5), "order": "newest"}
     if "in_distribution" in a:   # the registry's own parameter is inDistribution (false = only results flagged as unusual)
         params["inDistribution"] = str(a["in_distribution"]).lower()
-    return await client.get("/api/registry/results", ctx, params)
+    value = await client.get("/api/registry/results", ctx, params)
+    if not isinstance(value, dict) or not isinstance(value.get("items"), list):
+        return value
+    items = value["items"]
+    if items and isinstance(items[0], dict):
+        items = [await _with_parameter_names(client, items[0], ctx), *map(_summary, items[1:])]
+    return {"reliability": OOD_MEANING, "total": value.get("total"), "items": items}
 
 
 async def _models(client: PlatformClient, a: dict, ctx: ToolContext):

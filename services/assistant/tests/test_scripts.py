@@ -1,6 +1,7 @@
 """The evidence scripts run end to end in fake mode (no network): dialogs meet their expectations, the load test finishes without failures."""
 import contextlib
 import io
+import logging
 import os
 import sys
 import tempfile
@@ -49,6 +50,19 @@ class ScriptTests(unittest.TestCase):
             self.assertEqual(dialogs.main(["--write", "--out-dir", d]), 1)
             self.assertEqual(os.listdir(d), [])
         self.assertIn("NOT written", out.getvalue())
+
+    def test_the_transcript_says_why_a_model_did_not_answer(self):
+        harness = dialogs.Harness("fake")
+        self.addCleanup(harness.close)
+        harness.gemini.failures[harness.cfg.model_main] = ["503"] * 100
+        errors = dialogs.ModelErrors()
+        logger = logging.getLogger("exo")
+        logger.addHandler(errors)
+        self.addCleanup(logger.removeHandler, errors)
+        results = dialogs.run(harness)
+        text = dialogs.markdown(results, "fake", harness, errors.fallbacks)
+        self.assertIn(f"- `{harness.cfg.model_main}`: LlmTransient", text)
+        self.assertEqual(errors.reasons, {})
 
     def test_a_failed_expectation_is_reported(self):
         body = {"outcome": "ok", "tools": [], "sources": [{"source": "x.md"}], "answer": "no citation here", "language": "en"}

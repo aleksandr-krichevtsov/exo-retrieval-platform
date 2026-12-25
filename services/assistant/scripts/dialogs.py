@@ -113,7 +113,7 @@ def run(harness: Harness, pause: float = 0.0) -> List[dict]:
     return results
 
 
-def markdown(results: List[dict], mode: str, harness: Harness) -> str:
+def markdown(results: List[dict], mode: str, harness: Harness, fallbacks: Optional[Dict[str, str]] = None) -> str:
     stats = harness.kb.stats()
     failed = sum(1 for d in results for t in d["result"] if t["problems"])
     n_turns = sum(len(d["result"]) for d in results)
@@ -129,6 +129,9 @@ def markdown(results: List[dict], mode: str, harness: Harness) -> str:
     lines += [f"Knowledge base: {stats['documents']} documents, {stats['chunks']} passages, about {stats['pages']} pages; embedder `{stats['embedder']}`. "
               "Platform behind the tools: the scripted test double (one known job and one known result).", "",
               f"Result: **{n_turns - failed} of {n_turns} questions met their expectations** in {len(results)} dialogs.", ""]
+    if fallbacks:
+        lines += ["Models that did not answer (another model of the chain did), with the first reason the API or the service gave:", "",
+                  *[f"- `{model}`: {' '.join(reason.split())}" for model, reason in fallbacks.items()], ""]
     for d in results:
         lines += [f"## {d['id']} — {d['title']}", ""]
         for t in d["result"]:
@@ -153,14 +156,21 @@ def markdown(results: List[dict], mode: str, harness: Harness) -> str:
 
 
 class ModelErrors(logging.Handler):
-    """Keeps the reasons the service logs when no model answered; the console would show the message without them."""
+    """Keeps the reasons the service logs when a model did not answer; the console would show the message without them.
+    reasons: no model answered at all (errors); fallbacks: another model answered (warnings), first reason per model."""
 
     def __init__(self) -> None:
-        super().__init__(logging.ERROR)
+        super().__init__(logging.WARNING)
         self.reasons: Dict[str, str] = {}
+        self.fallbacks: Dict[str, str] = {}
 
     def emit(self, record: logging.LogRecord) -> None:
-        self.reasons.update(getattr(record, "exo_fields", {}).get("reasons", {}))
+        reasons = getattr(record, "exo_fields", {}).get("reasons", {})
+        if record.levelno >= logging.ERROR:
+            self.reasons.update(reasons)
+        else:
+            for model, reason in reasons.items():
+                self.fallbacks.setdefault(model, reason)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -177,7 +187,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     logging.getLogger("exo").addHandler(errors)
     try:
         results = run(harness, pause)
-        text = markdown(results, args.mode, harness)
+        text = markdown(results, args.mode, harness, errors.fallbacks)
     finally:
         logging.getLogger("exo").removeHandler(errors)
         harness.close()
