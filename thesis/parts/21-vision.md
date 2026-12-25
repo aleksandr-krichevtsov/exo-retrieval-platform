@@ -18,7 +18,7 @@ Four business goals follow from the problems:
 | K1 Survey turnaround (BG2) | Time from submitting 1,000 held-out spectra to stored results, deployed platform, one processor core | About 238 hours: 1,000 × 14.3 min of the TauREx trial (four parameters, a lower bound) | ≤ 20 min |
 | K2 Agreement and calibration (BG3) | For each parameter: (a) mean of \|median of the surrogate − median of nested sampling\| / σ of nested sampling; (b) coverage of the 68% and 95% intervals | (a) Prediction by the mean of the training data; (b) coverage of nested sampling itself | (a) ≤ 1.0; (b) within ±5 percentage points |
 | K3 Detection of unusual inputs (BG3) | Share of a benchmark of unusual spectra that is flagged; share of ordinary spectra flagged by mistake | 0%: no analogue flags its results | ≥ 90%; ≤ 5% |
-| K4 Publication-ready share (BG1) | Share of the 1,000 spectra of K1 that receive a complete, valid record for publication | 0%: no analogue produces such a record | ≥ 90% |
+| K4 Publication-ready share (BG1) | Share of the 1,000 spectra of K1 that receive a complete, valid record for publication, marked as inside the training domain | 0%: no analogue produces such a record | ≥ 90% |
 
 :::
 

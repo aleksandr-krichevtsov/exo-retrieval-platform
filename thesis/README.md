@@ -7,7 +7,7 @@ department (PDF, 19 pages, not in the repository). The numbers below (rule 7.2 a
 |---|---|
 | `manifest.json` | Order of the files, character budgets, what each build contains |
 | `front/` | Title page (later: declaration, abstract, résumé) |
-| `parts/` | Main text, about one file per subsection: `0*` introduction, `1*` analytical part, `2*` system requirements |
+| `parts/` | Main text, about one file per subsection: `0*` introduction, `1*` analytical part, `2*` system requirements, `3*` technical implementation (three digits, with gaps for later files) |
 | `appendices/` | One file per appendix; numbered by the first reference in the main text (7.9) |
 | `figures/` | Images; the diagrams are drawn by `tools/draw_figures.py`, the plot of the TauREx trial by `tools/plot_taurex_trial.py` from `figures/data/` |
 | `references.bib` | Sources (biblatex); the comment above an entry says when it was checked |

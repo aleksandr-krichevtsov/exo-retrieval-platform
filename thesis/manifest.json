@@ -11,7 +11,20 @@
     "parts/14-summary.md",
     "parts/21-vision.md",
     "parts/25-functional.md",
-    "parts/27-nonfunctional.md"
+    "parts/27-nonfunctional.md",
+    "parts/301-architecture.md",
+    "parts/302-ml.md",
+    "parts/311-database.md",
+    "parts/312-backend.md",
+    "parts/313-microservices.md",
+    "parts/314-api.md",
+    "parts/315-analytics.md",
+    "parts/321-frontend.md",
+    "parts/322-adaptive.md",
+    "parts/331-cryptography.md",
+    "parts/332-cloud.md",
+    "parts/333-cicd.md",
+    "parts/341-autotests.md"
   ],
   "appendices": [
     "appendices/sources.md",

@@ -175,7 +175,197 @@ def sequence():
     f.save("sequence-uc1")
 
 
+def components():
+    f = Fig(1700, 890)
+    f.box(10, 20, 460, 130, "Browser: single-page\napplication (React)", fill=SOFT, bold=True)
+    f.box(640, 20, 330, 130, "Web server\n(nginx)")
+    f.box(1140, 20, 550, 130, "API gateway (Express):\ntoken check, rate limit")
+    f.line([(470, 85), (640, 85)])
+    f.text(555, 55, "HTTPS")
+    f.line([(970, 85), (1140, 85)])
+    f.text(1055, 55, "/api")
+    names = [("identity", "accounts,\nroles"), ("catalog", "datasets,\nmodels"), ("retrieval", "spectra,\njobs"),
+             ("registry", "results,\nexports"), ("analytics", "live state,\nevents"), ("assistant", "questions,\nsources")]
+    w, gap = 260, 24
+    xs = [10 + i * (w + gap) for i in range(6)]
+    f.line([(1415, 150), (1415, 205)], arrow=False)
+    f.line([(xs[0] + w / 2, 205), (xs[5] + w / 2, 205)], arrow=False)
+    for x, (n, s) in zip(xs, names):
+        f.line([(x + w / 2, 205), (x + w / 2, 255)])
+        f.box(x, 255, w, 170, "")
+        f.text(x + w / 2, 290, n, bold=True)
+        f.text(x + w / 2, 365, s)
+    for x, (n, _) in list(zip(xs, names))[:4]:
+        f.box(x + 8, 440, 168, 100, "schema\n" + n, fill=SOFT, r=4, sw=2.5)
+    f.box(xs[4] + 8, 440, 168, 100, "Redis:\nevents", fill=SOFT, r=4, sw=2.5)
+    f.box(10, 585, 440, 170, "")
+    f.text(230, 620, "inference (Python)", bold=True)
+    f.text(230, 695, "neural surrogate,\nreliability flag")
+    f.box(xs[2], 605, xs[4] + w - xs[2], 130, "RabbitMQ:\ncommands and events")
+    for i in (2, 3):
+        f.line([(xs[i] + 205, 425), (xs[i] + 205, 602)])
+        f.line([(xs[i] + 236, 605), (xs[i] + 236, 428)])
+    f.line([(xs[4] + 220, 605), (xs[4] + 220, 428)])
+    f.line([(450, 645), (xs[2], 645)])
+    f.line([(xs[2], 695), (450, 695)])
+    f.box(xs[5] + 8, 440, 168, 100, "SQLite:\nchats", fill=SOFT, r=4, sw=2.5)
+    f.box(xs[5], 605, w, 130, "Gemini API\n(external)", fill=SOFT, dash=True)
+    f.line([(xs[5] + 220, 425), (xs[5] + 220, 602)])
+    f.text(850, 825, "The four schemas belong to one PostgreSQL database. Direct REST calls between services:\n"
+           "retrieval to catalog and registry, registry to catalog; the assistant reads through the gateway.", S, color=GREY, italic=True)
+    f.save("components")
+
+
+def er_diagram():
+    f = Fig(1700, 1120)
+
+    def frame(x, y, w, h, s, shift=0):
+        f.box(x, y, w, h, "", fill="#F6F8FC", stroke="#9AA7BC", sw=3)
+        f.text(x + 18 + shift, y + 32, s, anchor="start", bold=True, color=GREY)
+
+    def ent(x, y, w, s):
+        f.box(x, y, w, 70, s, fill=SOFT, r=2)
+        return x, y, w
+
+    def rel(pts, a, b, dash=False):
+        """A relationship; a and b are the cardinalities at its first and last point."""
+        f.line(pts, arrow=False, dash=dash, color=RED if dash else LINE)
+        for (x, y), (u, v), s in ((pts[0], pts[1], a), (pts[-1], pts[-2], b)):
+            if x == u:
+                f.text(x + 18, y + (22 if v > y else -22), s, color=RED if dash else INK)
+            else:
+                f.text(x + (20 if u > x else -20), y - 24, s, color=RED if dash else INK)
+
+    frame(30, 10, 500, 470, "identity")
+    frame(560, 10, 1130, 470, "catalog")
+    frame(30, 520, 830, 590, "retrieval", 62)
+    frame(930, 520, 760, 590, "registry")
+    ent(60, 80, 160, "users")
+    ent(360, 80, 140, "roles")
+    ent(170, 270, 220, "action_log")
+    rel([(220, 115), (360, 115)], "n", "m")
+    rel([(195, 150), (195, 270)], "1", "n")
+    ent(590, 80, 180, "licences")
+    ent(890, 80, 190, "datasets")
+    ent(1230, 80, 330, "dataset_versions")
+    rel([(770, 115), (890, 115)], "1", "n")
+    rel([(1080, 115), (1230, 115)], "1", "n")
+    ent(590, 240, 160, "models")
+    ent(870, 240, 290, "model_versions")
+    ent(1330, 235, 260, "dataset_splits")
+    ent(590, 390, 220, "parameters")
+    ent(1330, 390, 290, "split_instances")
+    rel([(750, 275), (870, 275)], "1", "n")
+    rel([(1260, 150), (1260, 275), (1160, 275)], "1", "n")
+    rel([(1450, 150), (1450, 235)], "1", "n")
+    rel([(1450, 305), (1450, 390)], "1", "n")
+    rel([(810, 425), (940, 425), (940, 310)], "m", "n")
+    ent(110, 590, 340, "wavelength_grids")
+    ent(630, 590, 190, "grid_bins")
+    ent(110, 760, 160, "spectra")
+    ent(500, 760, 320, "spectrum_points")
+    ent(110, 960, 160, "batches")
+    ent(640, 960, 160, "jobs")
+    rel([(450, 625), (630, 625)], "1", "n")
+    rel([(190, 660), (190, 760)], "1", "n")
+    rel([(270, 795), (500, 795)], "1", "n")
+    rel([(190, 830), (190, 905), (740, 905), (740, 960)], "1", "n")
+    rel([(270, 995), (640, 995)], "1", "n")
+    ent(1290, 590, 160, "exports")
+    ent(1290, 760, 360, "result_parameters")
+    ent(1290, 960, 385, "provenance_records")
+    ent(970, 960, 160, "results")
+    rel([(1000, 960), (1000, 625), (1290, 625)], "n", "m")
+    rel([(1080, 960), (1080, 795), (1290, 795)], "1", "n")
+    rel([(1130, 995), (1290, 995)], "1", "1")
+    rel([(800, 995), (970, 995)], "1", "1", dash=True)
+    rel([(720, 1030), (720, 1075), (895, 1075), (895, 500), (1040, 500), (1040, 310)], "n", "1", dash=True)
+    rel([(110, 795), (52, 795), (52, 500), (85, 500), (85, 150)], "n", "1", dash=True)
+    f.save("er-diagram")
+
+
+def messages():
+    f = Fig(1700, 1120)
+    lanes = [("Browser, gateway", 175, 330), ("retrieval", 590, 230), ("RabbitMQ", 985, 230), ("inference", 1270, 220), ("registry", 1570, 220)]
+    a, b, c, d, e = (x for _, x, _ in lanes)
+    for s, x, w in lanes:
+        f.box(x - w / 2, 15, w, 80, s, bold=True)
+        f.line([(x, 95), (x, 1110)], arrow=False, dash=True, color="#9AA7BC", sw=2.5)
+
+    def msg(x1, x2, y, s, back=False, at=None):
+        f.line([(x1, y), (x2, y)], dash=back)
+        f.text(at or (x1 + x2) / 2, y - 31, s, halo=True)
+
+    def own(x, y, s, left=False):
+        k = -1 if left else 1
+        f.line([(x, y), (x + 45 * k, y), (x + 45 * k, y + 50), (x + 4 * k, y + 50)])
+        f.text(x + 62 * k, y + 25, s, anchor="end" if left else "start", halo=True)
+
+    msg(a, b, 160, "1. start a job")
+    own(b, 195, "2. ask the catalog about the model; save the job\nand its message in one transaction")
+    msg(b, a, 320, "3. accepted: queued", True)
+    msg(b, c, 390, "4. InferenceRequested")
+    msg(c, d, 450, "5. one at a time")
+    own(d, 480, "6. run the model", True)
+    msg(d, c, 610, "7. completed")
+    msg(c, b, 670, "8. answer")
+    msg(b, c, 735, "9. ResultProduced")
+    msg(c, e, 795, "10. result with provenance")
+    own(e, 830, "11. store once,\nin one transaction", True)
+    msg(e, c, 955, "12. ResultStored")
+    msg(c, b, 1015, "13. job succeeded")
+    msg(a, b, 1040, "14. ask for the state")
+    msg(b, a, 1095, "succeeded", True)
+    f.save("message-flow")
+
+
+def azure():
+    f = Fig(1700, 1010)
+    f.text(190, 40, "GitHub", color=GREY, italic=True)
+    f.box(10, 70, 360, 130, "Actions: checks,\nimages, release", fill=SOFT)
+    f.box(10, 330, 360, 130, "Container Registry:\nimages of a commit", fill=SOFT)
+    f.line([(190, 200), (190, 330)])
+    f.box(10, 790, 360, 110, "User's browser", fill=SOFT, bold=True)
+    f.box(520, 15, 1170, 985, "", fill="#F6F8FC", sw=4)
+    f.text(545, 52, "Microsoft Azure, resource group (Sweden Central)", anchor="start", bold=True)
+    f.line([(370, 110), (520, 110)])
+    f.text(446, 82, "OIDC")
+    f.box(560, 95, 330, 130, "Blob Storage:\nmodel file", fill=SOFT)
+    f.box(940, 95, 330, 130, "Key Vault:\n13 secrets", fill=SOFT)
+    f.box(1320, 95, 330, 130, "Log Analytics,\nalert rules", fill=SOFT)
+    f.box(545, 305, 1120, 680, "", fill=SOFT, stroke="#9AA7BC", sw=3)
+    f.text(1640, 340, "Virtual network", anchor="end", color=GREY, italic=True)
+    f.box(570, 375, 1070, 430, "", fill="#F6F8FC")
+    f.text(1615, 410, "Container Apps environment: eleven apps", anchor="end", bold=True)
+    f.line([(370, 395), (567, 395)])
+    f.text(446, 367, "pull")
+    f.box(600, 660, 200, 110, "web\n(public)", bold=True)
+    f.box(860, 660, 190, 110, "gateway")
+    f.line([(370, 845), (470, 845), (470, 715), (600, 715)])
+    f.text(445, 885, "HTTPS")
+    f.line([(800, 715), (860, 715)])
+    f.box(1110, 600, 290, 170, "identity,\ncatalog, retrieval,\nregistry")
+    f.box(1430, 600, 180, 170, "analytics,\nassistant")
+    f.line([(1080, 715), (1080, 788), (1520, 788), (1520, 772)])
+    f.line([(1050, 715), (1110, 715)])
+    f.box(600, 450, 250, 110, "inference")
+    f.box(1110, 450, 220, 100, "RabbitMQ")
+    f.box(1390, 450, 220, 100, "Redis")
+    f.line([(850, 500), (1110, 500)])
+    f.line([(1110, 525), (853, 525)])
+    f.text(775, 900, "Not drawn: other links", color=GREY, italic=True)
+    f.text(775, 943, "to RabbitMQ and Redis", color=GREY, italic=True)
+    f.line([(725, 225), (725, 450)])
+    f.box(1010, 860, 630, 100, "PostgreSQL 16 (managed),\nprivate subnet")
+    f.line([(1255, 770), (1255, 860)])
+    f.save("azure-deployment")
+
+
 if __name__ == "__main__":
     as_is()
     context()
     sequence()
+    components()
+    er_diagram()
+    messages()
+    azure()

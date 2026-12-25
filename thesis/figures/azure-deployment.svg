@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1010" width="170.0mm" height="101.0mm" font-family="Liberation Sans, Arial, Helvetica, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#3A4A63"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#A23030"/></marker></defs><rect width="1700" height="1010" fill="#FFFFFF"/><text x="190" y="52.6" font-size="36" text-anchor="middle" fill="#5A6880" font-style="italic">GitHub</text>
+<rect x="10" y="70" width="360" height="130" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="190.0" y="126.0" font-size="36" text-anchor="middle" fill="#1E2633">Actions: checks,</text>
+<text x="190.0" y="169.2" font-size="36" text-anchor="middle" fill="#1E2633">images, release</text>
+<rect x="10" y="330" width="360" height="130" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="190.0" y="386.0" font-size="36" text-anchor="middle" fill="#1E2633">Container Registry:</text>
+<text x="190.0" y="429.2" font-size="36" text-anchor="middle" fill="#1E2633">images of a commit</text>
+<polyline points="190,200 190,330" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="10" y="790" width="360" height="110" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="190.0" y="857.6" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">User&#x27;s browser</text>
+<rect x="520" y="15" width="1170" height="985" rx="14" fill="#F6F8FC" stroke="#3A4A63" stroke-width="4"/>
+<text x="545" y="64.6" font-size="36" text-anchor="start" fill="#1E2633" font-weight="bold">Microsoft Azure, resource group (Sweden Central)</text>
+<polyline points="370,110 520,110" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="446" y="94.6" font-size="36" text-anchor="middle" fill="#1E2633">OIDC</text>
+<rect x="560" y="95" width="330" height="130" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="725.0" y="151.0" font-size="36" text-anchor="middle" fill="#1E2633">Blob Storage:</text>
+<text x="725.0" y="194.2" font-size="36" text-anchor="middle" fill="#1E2633">model file</text>
+<rect x="940" y="95" width="330" height="130" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="1105.0" y="151.0" font-size="36" text-anchor="middle" fill="#1E2633">Key Vault:</text>
+<text x="1105.0" y="194.2" font-size="36" text-anchor="middle" fill="#1E2633">13 secrets</text>
+<rect x="1320" y="95" width="330" height="130" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="1485.0" y="151.0" font-size="36" text-anchor="middle" fill="#1E2633">Log Analytics,</text>
+<text x="1485.0" y="194.2" font-size="36" text-anchor="middle" fill="#1E2633">alert rules</text>
+<rect x="545" y="305" width="1120" height="680" rx="14" fill="#FFFFFF" stroke="#9AA7BC" stroke-width="3"/>
+<text x="1640" y="352.6" font-size="36" text-anchor="end" fill="#5A6880" font-style="italic">Virtual network</text>
+<rect x="570" y="375" width="1070" height="430" rx="14" fill="#F6F8FC" stroke="#3A4A63" stroke-width="3"/>
+<text x="1615" y="422.6" font-size="36" text-anchor="end" fill="#1E2633" font-weight="bold">Container Apps environment: eleven apps</text>
+<polyline points="370,395 567,395" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="446" y="379.6" font-size="36" text-anchor="middle" fill="#1E2633">pull</text>
+<rect x="600" y="660" width="200" height="110" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="700.0" y="706.0" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">web</text>
+<text x="700.0" y="749.2" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">(public)</text>
+<rect x="860" y="660" width="190" height="110" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="955.0" y="727.6" font-size="36" text-anchor="middle" fill="#1E2633">gateway</text>
+<polyline points="370,845 470,845 470,715 600,715" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="445" y="897.6" font-size="36" text-anchor="middle" fill="#1E2633">HTTPS</text>
+<polyline points="800,715 860,715" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="1110" y="600" width="290" height="170" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1255.0" y="654.4" font-size="36" text-anchor="middle" fill="#1E2633">identity,</text>
+<text x="1255.0" y="697.6" font-size="36" text-anchor="middle" fill="#1E2633">catalog, retrieval,</text>
+<text x="1255.0" y="740.8" font-size="36" text-anchor="middle" fill="#1E2633">registry</text>
+<rect x="1430" y="600" width="180" height="170" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1520.0" y="676.0" font-size="36" text-anchor="middle" fill="#1E2633">analytics,</text>
+<text x="1520.0" y="719.2" font-size="36" text-anchor="middle" fill="#1E2633">assistant</text>
+<polyline points="1080,715 1080,788 1520,788 1520,772" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="1050,715 1110,715" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="600" y="450" width="250" height="110" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="725.0" y="517.6" font-size="36" text-anchor="middle" fill="#1E2633">inference</text>
+<rect x="1110" y="450" width="220" height="100" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1220.0" y="512.6" font-size="36" text-anchor="middle" fill="#1E2633">RabbitMQ</text>
+<rect x="1390" y="450" width="220" height="100" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1500.0" y="512.6" font-size="36" text-anchor="middle" fill="#1E2633">Redis</text>
+<polyline points="850,500 1110,500" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="1110,525 853,525" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="775" y="912.6" font-size="36" text-anchor="middle" fill="#5A6880" font-style="italic">Not drawn: other links</text>
+<text x="775" y="955.6" font-size="36" text-anchor="middle" fill="#5A6880" font-style="italic">to RabbitMQ and Redis</text>
+<polyline points="725,225 725,450" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="1010" y="860" width="630" height="100" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1325.0" y="901.0" font-size="36" text-anchor="middle" fill="#1E2633">PostgreSQL 16 (managed),</text>
+<text x="1325.0" y="944.2" font-size="36" text-anchor="middle" fill="#1E2633">private subnet</text>
+<polyline points="1255,770 1255,860" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/></svg>
