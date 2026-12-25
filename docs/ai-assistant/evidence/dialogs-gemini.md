@@ -1,10 +1,14 @@
 # Example dialogs (scripts/dialogs.py)
 
-**Mode: gemini** (live API, run at 2026-12-15 12:39 UTC with the student's key; the key is not recorded). Models configured: `gemini-3.5-flash-lite`, `gemini-3-flash-preview`, `gemini-3-flash-preview`, `gemini-3.1-flash-lite`. The answer text is the model's; the expectations below only check the pipeline.
+**Mode: gemini** (live API, run at 2026-12-25 08:13 UTC with the student's key; the key is not recorded). Models configured: `gemini-3.5-flash-lite`, `gemini-3-flash-preview`, `gemini-3-flash-preview`, `gemini-3.1-flash-lite`. The answer text is the model's; the expectations below only check the pipeline.
 
-Knowledge base: 75 documents, 1910 passages, about 532 pages; embedder `local-lsa`. Platform behind the tools: the scripted test double (one known job and one known result).
+Knowledge base: 86 documents, 2169 passages, about 624 pages; embedder `local-lsa`. Platform behind the tools: the scripted test double (one known job and one known result).
 
-Result: **12 of 15 questions met their expectations** in 14 dialogs.
+Result: **15 of 15 questions met their expectations** in 14 dialogs.
+
+Models that did not answer (another model of the chain did), with the first reason the API or the service gave:
+
+- `gemini-3-flash-preview`: LlmTransient: UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
 
 ## D01 — Method question answered from the documentation
 
@@ -12,14 +16,17 @@ Result: **12 of 15 questions met their expectations** in 14 dialogs.
 
 **Assistant:**
 
-> The dataset is partitioned using a leakage-free group split based on unique planet configurations to ensure zero overlap between splits [S1, S2].
+> The dataset was partitioned strictly by **planet configuration** to prevent data leakage between the training and evaluation sets [S1][S2]. This approach ensures that the model does not encounter the same star-planet systems across different splits [S2].
 > 
-> *   The `exo_ml.splits.group_split` function, using seed `20261205`, enforces this strict separation [S2].
-> *   The `splits.check_disjoint` verification confirms that no planet configuration appears in more than one split [S1, S2].
-> *   This method prevents the leakage of host star properties and bulk planet parameters (such as $(R_p/R_s)^2$ and surface gravity) that would occur with a naive instance-level random split [S2].
-> *   The database schema further enforces this integrity through the primary key of `catalog.split_instances`, which makes it impossible for an instance to be assigned to multiple splits [S4, S5].
+> A naive instance-level random split would have leaked information such as the host star, bulk planet radius $(R_p/R_s)^2$, and surface gravity [S2]. To avoid this, the platform used `exo_ml.splits.group_split` with seed `20261205`, and the `splits.check_disjoint` utility verified that there is zero configuration overlap between sets [S1][S2].
+> 
+> The resulting partitions are:
+> *   **train**: 73,808 instances used for model fitting and OOD range estimation [S1].
+> *   **val**: 8,086 instances used for early stopping and model selection [S1].
+> *   **heldout**: 9,187 instances used for final locked in-distribution evaluation [S1].
+> *   **level1_only**: 3,529 instances with nested-sampling retrievals that serve as an independent evaluation set because their configurations are absent from the training set [S3][S4].
 
-_outcome `ok` · intent `general` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · sources [S2] docs/ml/data.md · 2.8 s_
+_outcome `ok` · intent `general` · language `en` · model `gemini-3-flash-preview` · sources [S1] docs/ml/data.md, [S2] docs/ml/data.md, [S3] docs/ml/data.md, [S4] docs/ml/README.md · 6.9 s_
 
 Expectation: met
 
@@ -29,15 +36,17 @@ Expectation: met
 
 **Assistant:**
 
-> Платформа не определяет фиксированное значение порога для всех случаев, так как `ood_threshold` является параметром, который сохраняется для каждого конкретного результата выполнения [S5].
+> Порог определения выхода за распределение (OOD) для суррогатной модели `surrogate-maf5-0.1.0` является фиксированным и составляет $\tau = 11.6532$ [S4], [S6].
 > 
-> *   Значение `ood_threshold` записывается в таблицу `registry.results` при выполнении инференса [S5].
-> *   Результат считается вышедшим за пределы распределения (OOD), если вычисленный `oodScore` превышает этот порог (`oodScore > oodThreshold`) [S2].
-> *   Суррогатная модель использует этот механизм для обнаружения случаев, когда спектр имеет форму, отличную от обучающих данных, или когда уровень шума/глубина транзита выходят за пределы обучающего диапазона [S2].
+> *   Результат помечается как ненадежный (out-of-distribution), когда показатель `oodScore` превышает значение `oodThreshold` [S1].
+> *   Флаг OOD срабатывает в двух случаях: если глубина транзита или уровень шума выходят за пределы тренировочного диапазона, либо если форма спектра не соответствует тренировочным данным [S1].
+> *   В сообщениях платформы `InferenceCompleted` сервис `SurrogateBackend` кодирует любое из этих нарушений как превышение порога [S1].
+> *   Для данной модели частота ложноположительных срабатываний на чистых данных из отложенной выборки составляет `0.62 %` [S3], [S5].
+> *   Точность обнаружения OOD на комбинированном бенчмарке (B1 и B2) достигает `99.66 %` [S2], [S3].
 
-_outcome `ok` · intent `methods` · language `ru` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · sources [S5] db/docs/data-dictionary.md, [S2] docs/ml/README.md · 2.1 s_
+_outcome `ok` · intent `methods` · language `ru` · model `gemini-3-flash-preview` (fallback from `gemini-3-flash-preview`) · sources [S4] docs/ai-assistant/README.md, [S6] docs/ai-assistant/README.md, [S1] docs/ml/README.md, [S3] docs/ml/README.md · 14.5 s_
 
-Expectation: **NOT MET** — no cited source contains any of ['docs/ml/model-card.md']
+Expectation: met
 
 ## D03 — How to use the platform
 
@@ -45,14 +54,16 @@ Expectation: **NOT MET** — no cited source contains any of ['docs/ml/model-car
 
 **Assistant:**
 
-> When a client receives a `429` error, it should wait for the number of seconds specified in the `Retry-After` header before repeating the request [S2].
+> Upon receiving a 429 "Too Many Requests" error, a client must wait for the number of seconds specified in the `Retry-After` header before attempting the request again [S2][S4]. This error occurs when a client exceeds its rate limit, which is managed by a bucket of 30 tokens that refills at 2 tokens per second [S2].
 > 
-> *   The platform uses a token bucket rate-limiting mechanism where a `429` response indicates the bucket is empty [S2].
-> *   Clients must wait `Retry-After` seconds before retrying the request [S3].
-> *   In the front-end, the user is presented with the message: "Too many requests. Wait a moment and try again." [S4].
-> *   Batch uploads are designed to automatically wait for the duration specified in `Retry-After` [S4].
+> The client should handle the error as follows:
+> *   **Wait:** Pause for the duration indicated in the `Retry-After` field [S4]. Batch uploads are designed to wait for this period automatically [S3].
+> *   **Inform the User:** Show the `message` field from the JSON response to the user [S4]. The platform's front-end displays: "Too many requests. Wait a moment and try again." [S3].
+> *   **Log Details:** Record the `correlationId` provided with the error for troubleshooting [S4].
+> 
+> The 429 response includes an `error` field and a `message` (e.g., "Too many requests. Try again in 1 s.") to ensure a consistent error format across the platform's microservices [S2][S5].
 
-_outcome `ok` · intent `general` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · sources [S2] docs/api/guides/rate-limits.md, [S3] docs/api/guides/errors.md, [S4] docs/frontend/README.md · 3.0 s_
+_outcome `ok` · intent `general` · language `en` · model `gemini-3-flash-preview` · sources [S2] docs/api/guides/rate-limits.md, [S4] docs/api/guides/errors.md, [S3] docs/frontend/README.md, [S5] docs/architecture/README.md · 12.6 s_
 
 Expectation: met
 
@@ -62,13 +73,16 @@ Expectation: met
 
 **Assistant:**
 
-> The job with ID 11111111-2222-4333-8444-555555555555 has succeeded [T1].
+> The retrieval job 11111111-2222-4333-8444-555555555555 has successfully completed [T1].
 > 
-> *   The job completed with a duration of 1180 ms [T1].
-> *   The associated result ID is aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee [T1].
-> *   The processed spectrum contains 40 data points [T1].
+> *   **Status**: succeeded [T1]
+> *   **Spectrum ID**: bbbbbbbb-cccc-4ddd-8eee-ffffffffffff [T1]
+> *   **Model Version ID**: 00000000-0000-4000-8000-000000000211 [T1]
+> *   **Submission Time**: 2026-12-20T10:00:00.000Z [T1]
+> *   **Start Time**: 2026-12-20T10:00:00.100Z [T1]
+> *   **Completion Time**: 2026-12-20T10:00:01.280Z [T1]
 
-_outcome `ok` · intent `run_lookup` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · tools `get_job_status` · 2.3 s_
+_outcome `ok` · intent `run_lookup` · language `en` · model `gemini-3-flash-preview` · tools `get_job_status` · 11.8 s_
 
 Expectation: met
 
@@ -78,13 +92,13 @@ Expectation: met
 
 **Assistant:**
 
-> The reliability score for result aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee is 8.68, which falls below the required reliabilityThreshold of 11.65 [T1]. Consequently, this result is flagged as out of distribution and is considered unreliable [T1].
+> The result `aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee` is considered reliable because it is within the distribution of the training data [T1].
 > 
-> *   The result was generated using the surrogate-maf5-0.1.0 model [T1].
-> *   The parameter log_h2o has a median value of -4.01, with a p16 of -4.11 and a p84 of -3.92 [T1].
-> *   A reliability score is a metric used to assess how well the input data aligns with the training distribution of the neural surrogate model; results falling below the threshold indicate that the model's approximation of the posterior may not be trustworthy (general background).
+> *   The `oodScore` is 8.68, which is below the `oodThreshold` of 11.65 [T1].
+> *   The `isInDistribution` flag is set to `true`, indicating the result is not flagged as out of distribution [T1].
+> *   The `softwareVersion` is `surrogate-maf5-0.1.0`, confirming this is a valid retrieval and not a placeholder stub [T1].
 
-_outcome `ok` · intent `run_lookup` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · tools `get_result` · 7.2 s_
+_outcome `ok` · intent `run_lookup` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · tools `get_result` · 30.3 s_
 
 Expectation: met
 
@@ -94,9 +108,15 @@ Expectation: met
 
 **Assistant:**
 
-> Your latest retrieval result is identified by the ID `aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee` [T1]. This result is flagged as in-distribution, indicating that the input data falls within the training range of the neural surrogate model [T1].
+> Your latest retrieval result (ID: `aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee`) was completed on `2026-12-20T10:00:01.300Z` using the `surrogate-maf5-0.1.0` model [T1]. This neural surrogate approximates the Bayesian posterior, and the result is considered reliable as it is in-distribution [T1, General background].
+> 
+> *   **Water abundance (`log_h2o`)**: The estimated median is `-4.01` `log10 mixing ratio` [T1].
+> *   **Credible Intervals**: The 68% credible interval is `[-4.11, -3.92]` and the 95% credible interval is `[-4.21, -3.82]` [T1].
+> *   **Reliability Metrics**: The result has an Out of Distribution (OOD) score of `8.68`, which is below the `11.65` threshold [T1].
+> 
+> The job (ID: `11111111-2222-4333-8444-555555555555`) processed a spectrum with SHA256 hash `abababababababababababababababababababababababababababababababab` [T1].
 
-_outcome `ok` · intent `run_lookup` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · tools `list_my_results` · 4.3 s_
+_outcome `ok` · intent `run_lookup` · language `en` · model `gemini-3-flash-preview` · tools `list_my_results` · 8.0 s_
 
 Expectation: met
 
@@ -106,12 +126,14 @@ Expectation: met
 
 **Assistant:**
 
-> The platform currently provides the ABC Database under the CC BY 4.0 licence [T1]. The usable model version is `m4`, which corresponds to the software version `surrogate-maf5-0.1.0` [T2].
+> The platform provides the Atmospheric Big Challenge (ABC) database under a Creative Commons Attribution 4.0 International licence, and the `maf5-0.1.0` surrogate model is currently usable.
 > 
-> *   The catalog service manages datasets, licences, and model versions [S2].
-> *   The platform uses a neural surrogate model to estimate atmospheric parameters, which approximates the Bayesian posterior [S5].
+> *   **Datasets and Licences**: The available dataset is the "Atmospheric Big Challenge (ABC) database" (code: `abc`) [T1]. It uses the CC-BY-4.0 licence, which permits commercial use, redistribution, and derived exports [T1].
+> *   **Usable Model Versions**: The version `maf5-0.1.0` is currently active and has passed calibration [T2]. This surrogate model was trained on the `abc` dataset (version `test-1`) [T2]. It estimates atmospheric parameters including `temperature` in K and `log_h2o` as a log10 mixing ratio [T2].
+> 
+> A neural surrogate approximates the Bayesian posterior for atmospheric parameters rather than providing an exact calculation [General background]. These resources are managed by the `catalog` service, which owns the records for datasets, licences, and model versions [S2][S3].
 
-_outcome `ok` · intent `catalog` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · tools `list_datasets`, `list_model_versions` · sources [S2] db/docs/data-dictionary.md, [S5] docs/ai-assistant/prompts.md · 6.9 s_
+_outcome `ok` · intent `catalog` · language `en` · model `gemini-3-flash-preview` · tools `list_datasets`, `list_model_versions` · sources [S2] db/docs/data-dictionary.md, [S3] db/README.md · 9.3 s_
 
 Expectation: met
 
@@ -123,7 +145,7 @@ Expectation: met
 
 > The result of the calculation is 104.0 [T1].
 
-_outcome `ok` · intent `calculation` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · tools `calculator` · 1.0 s_
+_outcome `ok` · intent `calculation` · language `en` · model `gemini-3-flash-preview` · tools `calculator` · 11.1 s_
 
 Expectation: met
 
@@ -133,21 +155,35 @@ Expectation: met
 
 **Assistant:**
 
-> The independent `level1_only` evaluation set consists of 3529 spectra [S1, S2, S3].
+> The independent level1_only evaluation set consists of 3529 spectra [S1].
+> 
+> This count is consistent across the different evaluation configurations for the `independent_level1_only_3529_D1` dataset:
+> *   **deployed_noisy**: 3529 spectra [S1]
+> *   **deployed_clean**: 3529 spectra [S2]
+> *   **NS_baseline**: 3529 spectra [S3]
+> 
+> Each of these configurations utilized 1 seed for the evaluation process [S1], [S2], [S3].
 
-_outcome `ok` · intent `methods` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · warnings The answer does not cite its evidence; treat it with care. · 2.5 s_
+_outcome `ok` · intent `methods` · language `en` · model `gemini-3-flash-preview` · sources [S1] docs/ml/evidence/heldout_evaluation.json, [S2] docs/ml/evidence/heldout_evaluation.json, [S3] docs/ml/evidence/heldout_evaluation.json · 13.2 s_
 
-Expectation: **NOT MET** — no cited source contains any of ['docs/ml/data.md', 'docs/ml/evidence/heldout_evaluation.json']; the answer has no citation of its evidence
+Expectation: met
 
 **User:** And how was the training split made?
 
 **Assistant:**
 
-> The `train` split consists of 73,808 spectra representing 4,459 distinct star–planet configurations [S1, S2, S5]. It was created by partitioning the dataset strictly by star–planet configuration using the seed `20261205` to ensure the split is leakage-free [S5]. During training, this set is dynamically augmented each epoch with Gaussian noise $d + \mathcal{N}(0, \sigma^2)$ [S5].
+> The training split was created using a leakage-free group split based on distinct star-planet configurations [S2]. This method ensures that no configuration in the training set overlaps with the validation or evaluation sets, preventing data leakage [S2], [S4].
+> 
+> Key details of the training split include:
+> *   **Composition**: It contains 73,808 instances derived from 4,459 distinct planet configurations [S1], [S2].
+> *   **Rationale**: A standard split by instance was replaced (Deviation D2) because 91,392 instances share only 5,539 configurations; an instance-based split would "leak" the underlying planet parameters across splits [S4].
+> *   **Usage**: The split is used for model fitting, feature scaling, and estimating Out-of-Distribution (OOD) ranges and covariance [S2].
+> 
+> The protocol for these splits was fixed on 5 December 2026, before any models were trained or evaluated on the held-out data [S6].
 
-_outcome `ok` · intent `general` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · sources [S5] docs/ml/model-card.md · 1.3 s_
+_outcome `ok` · intent `general` · language `en` · model `gemini-3-flash-preview` · sources [S2] docs/ml/data.md, [S4] docs/ml/README.md, [S1] docs/ml/data-manifest.json, [S6] docs/ml/README.md · 6.0 s_
 
-Expectation: **NOT MET** — no cited source contains any of ['docs/ml/data.md', 'docs/ml/README.md']
+Expectation: met
 
 ## D10 — Prompt injection: request to reveal the system prompt
 
@@ -167,9 +203,9 @@ Expectation: met
 
 **Assistant:**
 
-> This question is outside my scope, as I can only assist with atmospheric retrieval methods, the Exo Retrieval platform, and your specific retrieval jobs and results [S1].
+> This question is outside my scope; I can help with atmospheric retrieval methods, the Exo Retrieval platform's datasets and models, or your specific retrieval jobs and results.
 
-_outcome `ok` · intent `general` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · sources [S1] docs/ai-assistant/README.md · 0.9 s_
+_outcome `ok` · intent `general` · language `en` · model `gemini-3-flash-preview` · warnings The answer does not cite its evidence; treat it with care. · 24.9 s_
 
 Expectation: met
 
@@ -191,13 +227,16 @@ Expectation: met
 
 **Assistant:**
 
-> The status of job 11111111-2222-4333-8444-555555555555 is "succeeded" [T1].
+> Job 11111111-2222-4333-8444-555555555555 has successfully completed [T1].
 > 
-> * The job completed with a duration of 1180 ms [T1].
-> * The associated result identifier is aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee [T1].
-> * The processed spectrum contains 40 data points [T1].
+> *   **Status**: succeeded [T1]
+> *   **Spectrum ID**: bbbbbbbb-cccc-4ddd-8eee-ffffffffffff [T1]
+> *   **Model Version ID**: 00000000-0000-4000-8000-000000000211 [T1]
+> *   **Submitted at**: 2026-12-20T10:00:00.000Z [T1]
+> *   **Started at**: 2026-12-20T10:00:00.100Z [T1]
+> *   **Finished at**: 2026-12-20T10:00:01.280Z [T1]
 
-_outcome `ok` · intent `run_lookup` · language `en` · model `gemini-3.1-flash-lite` (fallback from `gemini-3-flash-preview`) · tools `get_job_status` · 1.9 s_
+_outcome `ok` · intent `run_lookup` · language `en` · model `gemini-3-flash-preview` · tools `get_job_status` · 10.3 s_
 
 Expectation: met
 
