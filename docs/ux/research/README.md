@@ -1,6 +1,6 @@
 # User research and usability test (criterion Refined UX)
 
-**Status on 25 December 2026: prepared, no session held yet.** This folder holds the kit: plan, scripts, forms and empty data
+**Status on 26 December 2026: prepared, no session held yet. The invited people declined the full session, so a [light version](light-version.md) was added.** This folder holds the kit: plan, scripts, forms and empty data
 files. It contains no result of a participant. Results are added to `results/` after the sessions, under the codes P1–P3 only.
 
 Why: the UX specification v0.1 ([ux-specification.pdf](../ux-specification.pdf), Sections 2 and 11) calls its personas
@@ -13,6 +13,7 @@ use case UC-1 in at most 3 minutes without help.
 | File | For whom | What it is |
 |---|---|---|
 | [research-plan.md](research-plan.md) | author, reviewers | Goals, questions, methods, sample and profiles P1–P3, ethics, analysis, limits |
+| [light-version.md](light-version.md) | author, participant | Test of 5–10 minutes without a call: consent message, two tasks, four questions, time from the log |
 | [interview-guide.md](interview-guide.md) | author | 10–15 minute interview about the current work, English and Russian |
 | [usability-test-plan.md](usability-test-plan.md) | author, reviewers | Hypotheses, tasks T0–T4, success criteria, time limits, rules for help and errors, metrics |
 | [participant-tasks.md](participant-tasks.md) | participant | Task cards, English and Russian |
@@ -22,9 +23,9 @@ use case UC-1 in at most 3 minutes without help.
 | [materials/](materials) | participant | Three spectrum files for the tasks and the script that makes them |
 | [results/](results) | analysis | Empty tables `tasks.csv`, `sus.csv`, `problems.csv`, `statements.csv`; columns explained in [usability-test-plan.md](usability-test-plan.md#7-data-tables) |
 
-Summary of the filled tables: `node scripts/ux-summary.mjs` (repository root; no dependencies).
+Summary of the filled tables: `node scripts/ux-summary.mjs`; times of the light version: `bash infra/scripts/ux-times.sh` (both from the repository root).
 
-## Order of one session (45–60 minutes, online, the participant shares the screen)
+## Order of one full session (45–60 minutes, online, the participant shares the screen)
 
 1. Signed consent form received → 2. interview (10–15 min) → 3. tasks T0–T4 (20–30 min) → 4. SUS (3 min) → 5. closing
 questions (up to 10 min).

@@ -18,7 +18,7 @@ const TASKS = ['T0', 'T1a', 'T1b', 'T2', 'T3', 'T4'];
 export const STOP_AT = { T0: 180, T1a: 360, T1b: 420, T2: 360, T3: 240, T4: 420 };
 const OUTCOMES = ['success', 'help', 'fail'];
 const COLUMNS = {
-  tasks: ['participant', 'task', 'outcome', 'time_s', 'errors', 'notes'],
+  tasks: ['participant', 'task', 'outcome', 'time_s', 'errors', 'ease', 'notes'],
   sus: ['participant', ...Array.from({ length: 10 }, (_, i) => `q${i + 1}`)],
   problems: ['id', 'task', 'participants', 'severity', 'problem', 'decision', 'reason', 'change'],
 };
@@ -67,8 +67,9 @@ export function check({ tasks, sus, problems }) {
     if (!TASKS.includes(r.task)) errors.push(`${at}: task must be one of ${TASKS.join(', ')}`);
     if (!OUTCOMES.includes(r.outcome)) errors.push(`${at}: outcome must be one of ${OUTCOMES.join(', ')}`);
     if (r.time_s !== '' && !whole(r.time_s, 1, 3600)) errors.push(`${at}: time_s must be whole seconds`);
-    if (!whole(r.errors, 0, 99)) errors.push(`${at}: errors must be a number, 0 if there were none`);
-    if (r.outcome !== 'fail' && r.time_s === '') errors.push(`${at}: outcome ${r.outcome} needs time_s`);
+    if (r.errors !== '' && !whole(r.errors, 0, 99)) errors.push(`${at}: errors must be a number: 0 if there were none, empty if nobody watched`);
+    if (r.ease !== '' && !whole(r.ease, 1, 7)) errors.push(`${at}: ease must be 1 to 7 or empty`);
+    if (r.task === 'T1a' && r.outcome !== 'fail' && r.time_s === '') errors.push(`${at}: outcome ${r.outcome} needs time_s`);
     if (r.outcome === 'fail' && r.time_s !== '') errors.push(`${at}: outcome fail has no time_s; write when it was stopped in notes`);
     if (r.outcome !== 'fail' && Number(r.time_s) > STOP_AT[r.task]) errors.push(`${at}: ${r.time_s} s is over the stop limit of ${STOP_AT[r.task]} s, so the outcome is fail`);
     if (r.task === 'T1b' && r.time_s !== '') {
@@ -117,10 +118,13 @@ export function summarise({ tasks, sus, problems }) {
   const perTask = TASKS.map((task) => {
     const rows = tasks.filter((r) => r.task === task);
     const good = rows.filter((r) => r.outcome === 'success');
-    const times = good.map((r) => Number(r.time_s));
+    const times = good.filter((r) => r.time_s !== '').map((r) => Number(r.time_s));
+    const watched = rows.filter((r) => r.errors !== '');
+    const ease = rows.filter((r) => r.ease !== '').map((r) => Number(r.ease));
     return {
       task, tried: rows.length, success: good.length, help: rows.filter((r) => r.outcome === 'help').length, fail: rows.filter((r) => r.outcome === 'fail').length,
-      errors: rows.reduce((a, r) => a + Number(r.errors), 0),
+      errors: watched.length ? watched.reduce((a, r) => a + Number(r.errors), 0) : null, watched: watched.length, // null: nobody watched
+      ease: ease.length ? mean(ease) : null,
       time: times.length ? { median: median(times), min: Math.min(...times), max: Math.max(...times) } : null,
     };
   });
@@ -153,8 +157,8 @@ export function toMarkdown(s) {
   const cell = (t) => t.replace(/\|/g, '\\|').replace(/\s+/g, ' ');
   const lines = [
     `Participants: ${s.participants.join(', ') || 'none'}`, '',
-    '| Task | Tried | Without help | With help | Failed | Errors | Time of the successes: median (min to max) |', '|---|---|---|---|---|---|---|',
-    ...s.perTask.map((t) => `| ${t.task} | ${t.tried} | ${t.success}${t.tried ? ` of ${t.tried} (${Math.round((100 * t.success) / t.tried)} %)` : ''} | ${t.help} | ${t.fail} | ${t.errors} | ${t.time ? `${clock(t.time.median)} (${clock(t.time.min)} to ${clock(t.time.max)})` : '-'} |`), '',
+    '| Task | Tried | Without help | With help | Failed | Errors seen (attempts watched) | Ease 1 to 7, mean | Time of the successes: median (min to max) |', '|---|---|---|---|---|---|---|---|',
+    ...s.perTask.map((t) => `| ${t.task} | ${t.tried} | ${t.success}${t.tried ? ` of ${t.tried} (${Math.round((100 * t.success) / t.tried)} %)` : ''} | ${t.help} | ${t.fail} | ${t.errors === null ? 'not observed' : `${t.errors} (${t.watched})`} | ${t.ease === null ? '-' : t.ease.toFixed(1)} | ${t.time ? `${clock(t.time.median)} (${clock(t.time.min)} to ${clock(t.time.max)})` : '-'} |`), '',
     '| NFR-6: UC-1 in at most 3:00 without help | Outcome of T1a | Result page | Met |', '|---|---|---|---|',
     ...s.nfr6.map((r) => `| ${r.participant} | ${r.outcome} | ${clock(r.time)} | ${r.met ? 'yes' : 'no'} |`), '',
     `SUS: ${s.scores.map((x) => `${x.participant} ${x.score}`).join(', ') || 'no answers'}${s.susMean === null ? '' : `; mean ${s.susMean.toFixed(1)} (average of 500 products: ${SUS_AVERAGE})`}`, '',

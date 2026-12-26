@@ -1,5 +1,7 @@
 # Usability test plan
 
+**Light version of 26 December 2026 for participants who decline a full session: [light-version.md](light-version.md).**
+
 Fixed on 25 December 2026, before the first session: hypotheses, success criteria and time limits are not changed after a result is known.
 
 ## 1. Goals
@@ -112,12 +114,12 @@ UTF-8, comma or semicolon as separator, one header row. Only the codes P1, P2 an
 
 | File | Columns |
 |---|---|
-| `results/tasks.csv` | `participant`, `task` (T0, T1a, T1b, T2, T3, T4), `outcome` (success, help, fail), `time_s` (T1a and T1b from the same start), `errors` (number), `notes` |
+| `results/tasks.csv` | `participant`, `task` (T0, T1a, T1b, T2, T3, T4), `outcome` (success, help, fail), `time_s` (T1a and T1b from the same start), `errors` (number, empty if nobody watched), `ease` (1–7, light version only), `notes` |
 | `results/sus.csv` | `participant`, `q1` … `q10` (answers 1–5 as given, not converted) |
 | `results/problems.csv` | `id` (UP-01 …), `task` (as above, or `general`), `participants` (for example `P1 P3`), `severity` (0–4), `problem`, `decision` (fix, later, no), `reason`, `change` (what was changed and the commit, empty until it is done) |
 | `results/statements.csv` | `participant`, `question` (number of the interview guide), `statement` (one idea, paraphrased), `quote` (only with consent), `theme`. For the interview; not read by the script |
 
-`time_s` is empty when the point that ends it was not reached. `node scripts/ux-summary.mjs` checks the tables and prints the results and the hypotheses;
+`time_s` is empty when the point that ends it was not reached or when the time was not measured (T1b and T2 of the light version). `node scripts/ux-summary.mjs` checks the tables and prints the results and the hypotheses;
 with empty tables it says that there are no data.
 
 ## Reference
