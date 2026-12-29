@@ -56,13 +56,14 @@ stops and writes where; that is a useful result too. The introduction about the 
 
 ## How it is measured
 
-- **T1a, NFR-6:** `bash infra/scripts/ux-times.sh` reads the log of the gateway and prints, for each sign-in, the time until the first result page after a started retrieval, rounded up to a second. The precondition of UC-1 is
+- **T1a, NFR-6:** `bash infra/scripts/ux-times.sh [hours]` (default 24 hours; pass a larger window such as `96` for sessions from earlier days, within the 30-day / 720-hour Log Analytics retention) reads the request log of the gateway and prints, for each sign-in, the time until the first result page after a started retrieval, rounded up to a second. The precondition of UC-1 is
   a signed-in user, so the clock starts at the end of the sign-in; everything after it counts, also a second look at the task sheet.
-- If a participant signs in more than once, the clock starts at the **first** sign-in after the go-ahead, not at the last one.
+- If a participant signs in more than once, the clock starts at the **first** sign-in after the go-ahead, not at the last one. If the second sign-in happens *after* a retrieval was started and *before* the result opens, `scripts/ux-times.mjs` attaches the result to the earlier sign-in and marks it `*` with a footnote; if the second sign-in happens *before* any retrieval was started, the earlier sign-in shows `none` and the author adds the gap between the two sign-ins manually.
 - The log holds no user. A row belongs to a participant because only one works at a time; the author checks it with the first 8 characters of the result ID in the
-  participant's account. The title of that result must be `planet_a.csv`; if another file was processed first, the time of the later result of `planet_a.csv` counts.
+  participant's account. The title of that result must be `planet_a.csv`; if another file was processed first (or several spectra were submitted in one batch), the time of the later result of `planet_a.csv` counts.
 - **T1a** is `success` when the result page of `planet_a.csv` opened within 6:00 without help (question 2), `help` if somebody helped, `fail` otherwise. NFR-6 is met within 3:00.
 - **T1b** is `success` when the answer is 685 K and 596 to 793 K. **T2** is `success` under the criteria of the test plan, judged from the written answers. Neither gets a time.
+- Written answers to Questions 1–4 go to `results/statements.csv` under codes `L1`–`L4` (keeping them distinct from the full interview guide numbers); any usability issue goes to `results/problems.csv`.
 - Who took a break in Task 1 gets no T1a row. The attempt is still reported, with its raw time and the reason, and does not count towards the three participants of NFR-6.
 - `planet_b.csv` is refused by the page itself before the upload, so the log does not show it.
 - `errors` stays empty, because nobody watched. If the participant sat next to the author, the author counts errors as in the test plan and keeps silent.

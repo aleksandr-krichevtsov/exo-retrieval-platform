@@ -84,15 +84,16 @@ test('files saved by Excel: semicolons, byte order mark, CR LF, quotes', () => {
 
 test('mistakes in the tables are named', () => {
   const bad = check(load(
-    ['\u0420' + '1,T1a,success,100,0,,', 'P1,T9,ok,1:40,x,8,', 'P2,T1a,help,,0,,', 'P2,T1a,success,100,0,,', 'P3,T3,success,241,0,,', 'P3,T1a,success,100,0,,', 'P3,T1b,success,90,0,,', 'P3,T4,fail,300,1,,'],
-    ['P1,6,1,1,1,1,1,1,1,1,1', 'P1,1,1,1,1,1,1,1,1,1,1'], ['UP-01,T1a,P1 and P2,5,text,maybe,,', 'UP-01,T1,P1 P1,3,text,fix,,'],
+    ['\u0420' + '1,T1a,success,100,0,,', 'P1,T9,ok,1:40,x,8,', 'P2,T1a,help,,0,,', 'P2,T1a,success,100,0,,', 'P3,T3,success,241,0,,', 'P3,T1a,success,100,0,,', 'P3,T1b,success,90,0,,', 'P3,T4,fail,300,1,,', 'P1,T3,success,,0,,'],
+    ['P1,6,1,1,1,1,1,1,1,1,1', 'P1,1,1,1,1,1,1,1,1,1,1'], ['UP-01,T1a,P1 and P2,5,text,maybe,,', 'UP-01,T1,P1 P1,3,,fix,,'],
   )).join('\n');
   for (const part of ['row 1: participant must be a code P1 to P9 with a Latin P', 'row 2: task', 'row 2: outcome', 'row 2: time_s', 'row 2: errors', 'row 2: ease', 'row 3: outcome help needs time_s',
-    'row 4: P2 T1a is there twice', '241 s is over the stop limit of 240 s', 'row 7: T1b is timed from the start of T1a', 'row 8: outcome fail has no time_s', 'q1 must be 1 to 5', 'P1 is there twice', 'severity must be',
-    'decision must be', 'row 1: participants must be', 'row 2: participants must be', 'row 2: the id is empty or is there twice', 'problems.csv, data row 2: task']) assert.ok(bad.includes(part), part);
+    'row 4: P2 T1a is there twice', '241 s is over the stop limit of 240 s', 'row 7: T1b is timed from the start of T1a', 'row 8: outcome fail has no time_s', 'row 9: outcome success needs time_s', 'q1 must be 1 to 5', 'P1 is there twice', 'severity must be',
+    'decision must be', 'row 1: participants must be', 'row 2: participants must be', 'row 2: the id is empty or is there twice', 'problems.csv, data row 2: task', 'problem description must not be empty']) assert.ok(bad.includes(part), part);
   assert.throws(() => parseCsv('a,b\n1,2', 'tasks'), /header/);
   assert.throws(() => parseCsv(`${T}\nP1,T1a,success,100,0,,one, two`, 'tasks'), /8 cells instead of 7/);
   assert.throws(() => parseCsv(`${T}\nP1,T1a,success,100,0,,\uFFFD`, 'tasks'), /not UTF-8/);
+  assert.equal(summarise(load(['P1,T1a,success,,0,,'])).nfr6[0].met, false);
 });
 
 test('problems: severity first, then the number of participants', () => {

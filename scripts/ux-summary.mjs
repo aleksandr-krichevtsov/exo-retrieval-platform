@@ -69,7 +69,7 @@ export function check({ tasks, sus, problems }) {
     if (r.time_s !== '' && !whole(r.time_s, 1, 3600)) errors.push(`${at}: time_s must be whole seconds`);
     if (r.errors !== '' && !whole(r.errors, 0, 99)) errors.push(`${at}: errors must be a number: 0 if there were none, empty if nobody watched`);
     if (r.ease !== '' && !whole(r.ease, 1, 7)) errors.push(`${at}: ease must be 1 to 7 or empty`);
-    if (r.task === 'T1a' && r.outcome !== 'fail' && r.time_s === '') errors.push(`${at}: outcome ${r.outcome} needs time_s`);
+    if (['T0', 'T1a', 'T3', 'T4'].includes(r.task) && r.outcome !== 'fail' && r.time_s === '') errors.push(`${at}: outcome ${r.outcome} needs time_s`);
     if (r.outcome === 'fail' && r.time_s !== '') errors.push(`${at}: outcome fail has no time_s; write when it was stopped in notes`);
     if (r.outcome !== 'fail' && Number(r.time_s) > STOP_AT[r.task]) errors.push(`${at}: ${r.time_s} s is over the stop limit of ${STOP_AT[r.task]} s, so the outcome is fail`);
     if (r.task === 'T1b' && r.time_s !== '') {
@@ -95,6 +95,7 @@ export function check({ tasks, sus, problems }) {
     ids.add(r.id);
     if (r.task !== 'general' && !TASKS.includes(r.task)) errors.push(`${at}: task must be general or one of ${TASKS.join(', ')}`);
     if (!whole(r.severity, 0, 4)) errors.push(`${at}: severity must be 0 to 4`);
+    if (r.problem === '') errors.push(`${at}: problem description must not be empty`);
     if (!['fix', 'later', 'no'].includes(r.decision)) errors.push(`${at}: decision must be fix, later or no`);
     const codes = r.participants.split(/\s+/);
     if (!codes.every(isCode) || new Set(codes).size !== codes.length) errors.push(`${at}: participants must be different codes with spaces between them`);
@@ -130,7 +131,7 @@ export function summarise({ tasks, sus, problems }) {
   });
   const nfr6 = tasks.filter((r) => r.task === 'T1a').map((r) => ({
     participant: r.participant, outcome: r.outcome, time: r.time_s === '' ? null : Number(r.time_s),
-    met: r.outcome === 'success' && Number(r.time_s) <= NFR6_SECONDS,
+    met: r.outcome === 'success' && r.time_s !== '' && Number(r.time_s) <= NFR6_SECONDS,
   }));
   const scores = sus.map((r) => ({ participant: r.participant, score: susScore(r) }));
   const susMean = scores.length ? mean(scores.map((s) => s.score)) : null;

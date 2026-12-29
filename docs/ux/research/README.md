@@ -23,7 +23,7 @@ use case UC-1 in at most 3 minutes without help.
 | [materials/](materials) | participant | Three spectrum files for the tasks and the script that makes them |
 | [results/](results) | analysis | Empty tables `tasks.csv`, `sus.csv`, `problems.csv`, `statements.csv`; columns explained in [usability-test-plan.md](usability-test-plan.md#7-data-tables) |
 
-Summary of the filled tables: `node scripts/ux-summary.mjs`; times of the light version: `bash infra/scripts/ux-times.sh` (both from the repository root).
+Summary of the filled tables: `node scripts/ux-summary.mjs`; times of the light version: `bash infra/scripts/ux-times.sh [hours]` (default 24 hours; both from the repository root).
 
 ## Order of one full session (45–60 minutes, online, the participant shares the screen)
 
@@ -45,6 +45,10 @@ with the trained model `surrogate-maf5-0.1.0` and 50 shared results of held-out 
 
 The number in T4 depends on what the registry holds; on the deployed platform the author reads it in a dry run before the first
 session. These values say that the tasks work; they say nothing about usability.
+
+## UX specification v0.1 source check (for v0.2)
+
+`docs/ux/` holds only the compiled PDF ([ux-specification.pdf](../ux-specification.pdf)) and [design-tokens.json](../design-tokens.json); no editable source file of v0.1 exists in the repository or local stage-2 exports. Session U2 will therefore build UX specification v0.2 from new editable sources using `design-tokens.json`, v0.1's structure, real application screenshots (with any AI-rendered images labelled per thesis rules 7.6 and 10.3), updated personas, usability results, and the interactive-prototype justification (live application + `/design-system`).
 
 ## Attribution
 

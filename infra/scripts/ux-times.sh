@@ -3,6 +3,7 @@
 # prints, for every sign-in, the time until the first result page. Read-only; needs  az login  and node.
 #   bash infra/scripts/ux-times.sh        the last 24 hours
 #   bash infra/scripts/ux-times.sh 3      the last 3 hours
+# shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 HOURS=${1:-24}
 [[ "$HOURS" =~ ^[1-9][0-9]{0,2}$ ]] || die "usage: ux-times.sh [hours]"

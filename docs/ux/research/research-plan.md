@@ -85,7 +85,7 @@ exoplanet or spectral data (yes / no). Not collected in the notes: name, age, em
 3. Interview: the answers are split into single statements, similar statements are grouped, and each group gets a one-sentence finding with
    the codes behind it (for example "P1, P3"). A finding of one person is marked as such.
 4. Problems go to `results/problems.csv`: what happened, task, who met it, severity 0–4 on Nielsen's scale [2] (0 not a problem, 1 cosmetic,
-   2 minor, 3 major, 4 must be fixed before release), decision (fix now / later / no) with the reason.
+   2 minor, 3 major, 4 must be fixed before release), decision (`fix` / `later` / `no`) with the reason.
 5. Order of work: severity first, then the number of participants who met the problem.
 6. Personas: every goal, need and fear of a persona is marked "supported by P…", "contradicted by P…" or "still an assumption".
 

@@ -114,6 +114,42 @@ test('long Later results column stays separated from Failed sign-ins before', ()
   assert.match(line, /11111111 13:22, 22222222 14:05, 33333333 14:15  0 /);
 });
 
+test('a multi-file batch records all opened results (so planet_a is kept even if opened second)', () => {
+  const rows = [
+    login(0),
+    at(20, 'POST', '/api/retrieval/spectra', 201),
+    at(21, 'POST', '/api/retrieval/spectra', 201),
+    at(22, 'POST', '/api/retrieval/batches', 201),
+    at(45, 'GET', `/api/registry/results/${B}`),
+    at(70, 'GET', `/api/registry/results/${A}`),
+  ];
+  assert.deepEqual(sessions(rows)[0].results, [{ id: B, seconds: 45 }, { id: A, seconds: 70 }]);
+});
+
+test('two jobs started before opening results both keep their result times', () => {
+  const rows = [
+    login(0),
+    at(10, 'POST', '/api/retrieval/jobs', 201),
+    at(20, 'POST', '/api/retrieval/jobs', 201),
+    at(35, 'GET', `/api/registry/results/${B}`),
+    at(50, 'GET', `/api/registry/results/${A}`),
+  ];
+  assert.deepEqual(sessions(rows)[0].results, [{ id: B, seconds: 35 }, { id: A, seconds: 50 }]);
+});
+
+test('409 duplicate upload reuse and malformed status rows do not inflate failure counters', () => {
+  const rows = [
+    login(0, null),
+    login(5),
+    at(10, 'POST', '/api/retrieval/spectra', 201),
+    at(15, 'POST', '/api/retrieval/spectra', 409),
+    at(20, 'POST', '/api/retrieval/spectra', null),
+    at(25, 'POST', '/api/retrieval/spectra', 422),
+  ];
+  const [s] = sessions(rows);
+  assert.deepEqual([s.failedSignIns, s.uploads, s.rejectedUploads], [0, 1, 1]);
+});
+
 test('no data and a failed query are said in words', async () => {
   const out = [];
   assert.equal(await main(Readable.from(['[]']), (x) => out.push(x)), 0);

@@ -1,5 +1,7 @@
 # Consent to take part in a user study
 
+*Author: replace the two `[...]` placeholders (your e-mail and the call service) in the copy sent to a participant; keep personal contact details out of the public repository.*
+
 **Project:** Bachelor thesis "Neural Surrogate Models for Exoplanet Atmospheric Retrieval from Transit Spectra: A Comparison with Classical Bayesian Inference",
 European Humanities University, programme Informatics.
 **Author of the study, responsible for your data:** Aleksandr Krichevtsov, e-mail: [e-mail of the author].
