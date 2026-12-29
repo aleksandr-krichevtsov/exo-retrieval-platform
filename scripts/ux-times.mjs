@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Task times of the light usability test (docs/ux/research/light-version.md) from the request log of the gateway. A session starts with a
 // successful sign-in and lasts until the next one; the log holds no user, so participants must not work at the same time. It prints
-// the time from the sign-in to the first result page after a retrieval was started, i.e. BA use case UC-1 (NFR-6).
+// the time from the sign-in to the first result page after a retrieval was started, i.e. BA use case UC-1 (NFR-6). If a result opens
+// after another sign-in while a started job has not yet shown a result (and before another job is started), it is attached to
+// the earlier sign-in and marked with *.
 //
 //   bash infra/scripts/ux-times.sh [hours]        reads the log of the deployed platform and pipes it to this script
 //   node scripts/ux-times.mjs < log.json          input: JSON array of {time, method, path, status}
@@ -20,6 +22,8 @@ export function sessions(rows) {
   const out = [];
   let failedSignIns = 0;
   let s = null;
+  let pending = null;
+  const seen = new Set();
   for (const r of log) {
     const post = r.method === 'POST';
     if (post && r.path === '/api/identity/auth/login') {
@@ -28,13 +32,21 @@ export function sessions(rows) {
       failedSignIns = 0;
       out.push(s);
     } else if (!s) continue;
-    else if (post && r.path === '/api/retrieval/spectra') r.status < 300 ? s.uploads++ : s.rejectedUploads++;
-    else if (post && (r.path === '/api/retrieval/jobs' || r.path === '/api/retrieval/batches') && r.status < 300) s.waiting = true;
-    else if (r.method === 'GET' && s.waiting && r.status < 400) {
+    else if (post && r.path === '/api/retrieval/spectra') r.status >= 200 && r.status < 300 ? s.uploads++ : s.rejectedUploads++;
+    else if (post && (r.path === '/api/retrieval/jobs' || r.path === '/api/retrieval/batches') && r.status >= 200 && r.status < 300) {
+      s.waiting = true;
+      pending = s;
+    } else if (r.method === 'GET' && r.status >= 200 && r.status < 400) {
+      const target = s.waiting ? s : pending;
+      if (!target?.waiting) continue;
       const id = RESULT_PAGE.exec(r.path)?.[1];
-      if (id && !s.results.some((x) => x.id === id)) {
-        s.results.push({ id, seconds: Math.ceil((r.at - s.signIn) / 1000) }); // rounded up: 180.2 s is not "within 180 s"
-        s.waiting = false;
+      if (id && !seen.has(id)) {
+        const entry = { id, seconds: Math.ceil((r.at - target.signIn) / 1000) }; // rounded up: 180.2 s is not "within 180 s"
+        if (target !== s) entry.afterReLogin = true;
+        target.results.push(entry);
+        seen.add(id);
+        target.waiting = false;
+        if (pending === target) pending = null;
       }
     }
   }
@@ -42,18 +54,28 @@ export function sessions(rows) {
 }
 
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+const mark = (x) => (x.afterReLogin ? '*' : '');
 export function toText(list) {
   if (!list.length) return 'No sign-in found. The log of the last minutes may not have arrived yet: try again in 10 minutes.';
-  return [
+  const hasReLogin = list.some((s) => s.results.some((x) => x.afterReLogin));
+  const pad = (text, width) => (text.length >= width ? `${text}  ` : text.padEnd(width));
+  const lines = [
     'Sign-in (UTC)        First result  Seconds  Result ID  Later results (ID, time)        Failed sign-ins before  Uploads rejected by the server',
     ...list.map((s) => {
       const [first, ...later] = s.results;
       return [
-        new Date(s.signIn).toISOString().slice(0, 19).replace('T', ' ').padEnd(21), (first ? clock(first.seconds) : 'none').padEnd(14), String(first?.seconds ?? '-').padEnd(9),
-        (first?.id.slice(0, 8) ?? '-').padEnd(11), (later.map((x) => `${x.id.slice(0, 8)} ${clock(x.seconds)}`).join(', ') || '-').padEnd(32), String(s.failedSignIns).padEnd(24), s.rejectedUploads,
+        new Date(s.signIn).toISOString().slice(0, 19).replace('T', ' ').padEnd(21),
+        (first ? `${clock(first.seconds)}${mark(first)}` : 'none').padEnd(14),
+        String(first?.seconds ?? '-').padEnd(9),
+        (first?.id.slice(0, 8) ?? '-').padEnd(11),
+        pad(later.map((x) => `${x.id.slice(0, 8)} ${clock(x.seconds)}${mark(x)}`).join(', ') || '-', 32),
+        String(s.failedSignIns).padEnd(24),
+        s.rejectedUploads,
       ].join('');
     }),
-  ].join('\n');
+  ];
+  if (hasReLogin) lines.push('* Opened after a later sign-in; time is from the earlier sign-in. Verify the Result ID in the account.');
+  return lines.join('\n');
 }
 
 export async function main(input, log = console.log) {
