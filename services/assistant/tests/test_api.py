@@ -685,6 +685,80 @@ class TestOperations(ApiCase):
         self.assertNotIn("secret zebra", buffer.getvalue())
         self.assertNotIn("test-key", buffer.getvalue())
 
+    def test_stream_works_after_restart_on_existing_data_dir_def035(self):
+        """Regression test for DEF-035: restarting the assistant on a persisted DATA_DIR with LocalEmbedder
+        reuses the Qdrant index (load_corpus returns unchanged=True) and must still fit LocalEmbedder so
+        /v1/chat/stream succeeds instead of failing with 'the embedder is not fitted'."""
+        import tempfile
+        from api import create_app
+        from config import Config
+        from llm import GeminiClient, ModelRouter
+        from orchestrator import Orchestrator
+        from retrieval import KnowledgeBase, LocalEmbedder, VectorStore
+        from sessions import SessionStore
+        from tests.fakes import FakeGemini, FakePlatform, SECRET
+
+        corpus = subset_corpus()
+        with tempfile.TemporaryDirectory() as tmp:
+            def open_stack():
+                cfg = Config(jwt_secret=SECRET, data_dir=tmp, corpus_path=corpus, gemini_api_key="test-key", min_relevance=0.25)
+                gemini = FakeGemini()
+                gemini_http = httpx.AsyncClient(transport=gemini.transport())
+                router = ModelRouter(GeminiClient("test-key", "https://gemini.test/v1beta", 5, gemini_http), cfg)
+                store = VectorStore(path=os.path.join(tmp, "qdrant"))
+                kb = KnowledgeBase(os.path.join(tmp, "knowledge.sqlite"), store, LocalEmbedder(), cfg.min_relevance)
+                sessions = SessionStore(os.path.join(tmp, "assistant.sqlite"))
+                platform_http = httpx.AsyncClient(transport=FakePlatform().transport())
+                platform = tools.PlatformClient("http://gateway.test", 3, platform_http)
+                orch = Orchestrator(cfg, kb, sessions, router, platform)
+                load_info = {}
+
+                async def startup():
+                    load_info.update(await kb.load_corpus(cfg.corpus_path))
+
+                async def shutdown():
+                    await orch.drain()
+                    await platform_http.aclose()
+                    await gemini_http.aclose()
+                    kb.close()
+                    sessions.close()
+
+                return create_app(cfg, orch, kb, sessions, router, startup, shutdown), load_info
+
+            # First boot: indexes corpus from scratch
+            app1, info1 = open_stack()
+            with TestClient(app1) as c1:
+                self.assertFalse(info1["unchanged"])
+                r1 = c1.post("/v1/chat/stream", json={"message": QUESTION}, headers=auth())
+                self.assertEqual(r1.status_code, 200)
+                self.assertIn("event: done", r1.text)
+                self.assertNotIn("event: error", r1.text)
+
+            # Second boot on the same persisted volume: load_corpus takes the unchanged path
+            app2, info2 = open_stack()
+            with TestClient(app2) as c2:
+                self.assertTrue(info2["unchanged"])
+                r2 = c2.post("/v1/chat/stream", json={"message": QUESTION}, headers=auth())
+                self.assertEqual(r2.status_code, 200)
+                self.assertIn("event: done", r2.text)
+                self.assertNotIn("event: error", r2.text)
+                self.assertNotIn("The answer could not be completed", r2.text)
+
+    def test_mid_stream_llm_error_degrades_cleanly_instead_of_internal_error(self):
+        """A transient provider failure after streaming started must emit a degraded replace+done instead of crashing."""
+        from llm import LlmTransient
+
+        async def broken_stream(tier, req):
+            yield "Partial "
+            raise LlmTransient("connection reset mid-stream")
+
+        with mock.patch.object(self.stack.orchestrator.router, "stream", side_effect=broken_stream):
+            r = self.client.post("/v1/chat/stream", json={"message": QUESTION}, headers=auth())
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("event: replace", r.text)
+        self.assertIn("event: done", r.text)
+        self.assertNotIn("event: error", r.text)
+
 
 if __name__ == "__main__":
     unittest.main()

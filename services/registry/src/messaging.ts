@@ -51,9 +51,13 @@ export class RegistryMessaging implements OnModuleInit, OnApplicationShutdown {
     await this.broker.subscribe({
       queue: QUEUES.registryResultEvents.name,
       prefetch: 10,
-      handlers: { ResultProduced: (b, e) => this.onResultProduced(b, e) },
+      handlers: { ResultProduced: (b, e) => this.onResultProduced(b as CreateResultDto, e) },
       onExhausted: (b, e, err) =>
-        this.reject(b?.jobId, `It could not be stored after ${e.attempt} attempts (${err.message}).`, e),
+        this.reject(
+          (b as { jobId?: unknown } | undefined)?.jobId,
+          `It could not be stored after ${e.attempt} attempts (${err.message}).`,
+          e,
+        ),
       // A ResultProduced that breaks its contract still names a job: tell retrieval, so the job fails instead of waiting.
       onInvalid: (b, _e, problem) =>
         this.reject(

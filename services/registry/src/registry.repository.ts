@@ -7,6 +7,47 @@ import { ResultEntity } from './entities';
 const VIS = { private: 1, shared: 2, public: 3 } as const;
 const VIS_NAME: Record<number, string> = { 1: 'private', 2: 'shared', 3: 'public' };
 
+interface ResultRow {
+  result_id: string;
+  job_id: string;
+  owner_user_id: string;
+  model_version_id: string;
+  is_in_distribution: boolean;
+  ood_score: number;
+  ood_threshold: number | null;
+  ood_reason: string | null;
+  visibility_id: number;
+  public_identifier: string | null;
+  created_at: Date;
+  shared_at: Date | null;
+}
+
+interface ResultParamRow {
+  result_id: string;
+  parameter_id: number;
+  median: number;
+  ci68_low: number;
+  ci68_high: number;
+  ci95_low: number;
+  ci95_high: number;
+}
+
+interface ProvenanceRow {
+  result_id: string;
+  spectrum_sha256: string;
+  model_artifact_sha256: string;
+  dataset_version_id: string;
+  software_version: string;
+  activity_started_at: string;
+  activity_ended_at: string;
+  agent_user_id: string;
+  agent_service: string;
+}
+
+interface ResultIdRow {
+  result_id: string;
+}
+
 /**
  * Data access of the registry service: reads and writes only its own schema. Single-row reads and the share update
  * through the ResultEntity repository; the result with its values and provenance (several tables, one transaction,
@@ -75,18 +116,21 @@ export class RegistryRepository {
   /** Loads full results (values and provenance) in three queries, whatever the number of results. */
   async load(ids: string[]): Promise<(ResultDto & { ownerUserId: string })[]> {
     if (!ids.length) return [];
-    const rows = await this.db.query('SELECT * FROM registry.results WHERE result_id = ANY($1)', [ids]);
-    const params = await this.db.query(
+    const rows: ResultRow[] = await this.db.query('SELECT * FROM registry.results WHERE result_id = ANY($1)', [ids]);
+    const params: ResultParamRow[] = await this.db.query(
       'SELECT * FROM registry.result_parameters WHERE result_id = ANY($1) ORDER BY parameter_id',
       [ids],
     );
-    const prov = await this.db.query('SELECT * FROM registry.provenance_records WHERE result_id = ANY($1)', [ids]);
-    const byId = new Map(rows.map((r: any) => [r.result_id, r]));
+    const prov: ProvenanceRow[] = await this.db.query(
+      'SELECT * FROM registry.provenance_records WHERE result_id = ANY($1)',
+      [ids],
+    );
+    const byId = new Map<string, ResultRow>(rows.map((r) => [r.result_id, r]));
     return ids
       .filter((id) => byId.has(id))
       .map((id) => {
-        const r: any = byId.get(id);
-        const p: any = prov.find((x: any) => x.result_id === id);
+        const r = byId.get(id)!;
+        const p = prov.find((x) => x.result_id === id)!;
         return {
           id,
           jobId: r.job_id,
@@ -101,8 +145,8 @@ export class RegistryRepository {
           createdAt: r.created_at,
           sharedAt: r.shared_at ?? undefined,
           parameters: params
-            .filter((x: any) => x.result_id === id)
-            .map((x: any) => ({
+            .filter((x) => x.result_id === id)
+            .map((x) => ({
               parameterId: x.parameter_id,
               median: x.median,
               ci68Low: x.ci68_low,
@@ -137,11 +181,11 @@ export class RegistryRepository {
     }
     const [{ total }] = await this.db.query(`SELECT count(*)::int AS total FROM registry.results WHERE ${where}`, args);
     const dir = f.order === 'oldest' ? 'ASC' : 'DESC';
-    const rows = await this.db.query(
+    const rows: ResultIdRow[] = await this.db.query(
       `SELECT result_id FROM registry.results WHERE ${where} ORDER BY created_at ${dir}, result_id LIMIT ${f.limit} OFFSET ${f.offset}`,
       args,
     );
-    return { total, ids: rows.map((r: any) => r.result_id as string) };
+    return { total, ids: rows.map((r) => r.result_id) };
   }
 
   async visibilityOfJob(jobId: string): Promise<string | undefined> {
@@ -198,11 +242,11 @@ export class RegistryRepository {
     }
     const sql = `FROM registry.results r WHERE ${where.join(' AND ')}`;
     const [{ total }] = await this.db.query(`SELECT count(*)::int AS total ${sql}`, args);
-    const rows = await this.db.query(
+    const rows: ResultIdRow[] = await this.db.query(
       `SELECT r.result_id ${sql} ORDER BY r.shared_at DESC, r.result_id LIMIT ${f.limit} OFFSET ${f.offset}`,
       args,
     );
-    return { total, ids: rows.map((r: any) => r.result_id as string) };
+    return { total, ids: rows.map((r) => r.result_id) };
   }
 
   async share(id: string): Promise<void> {

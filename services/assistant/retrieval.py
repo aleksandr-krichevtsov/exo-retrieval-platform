@@ -504,6 +504,8 @@ class KnowledgeBase:
         digest = hashlib.sha256(raw).hexdigest()
         if self._meta("corpus_sha256") == digest and self._meta("embedder") == self.embedder.name and self.store.count() > 0:
             self._reload()
+            if self.embedder.needs_fit and self.rows:
+                await asyncio.to_thread(self.embedder.fit, [indexed(r) for r in self.rows])
             return {"loaded": 0, "unchanged": True}
         async with self.write_lock:
             with self.lock:

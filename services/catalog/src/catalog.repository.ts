@@ -10,9 +10,42 @@ const DATASET_SQL = `
          l.code AS licence_code, l.name AS licence_name, l.url AS licence_url, l.commercial_use_allowed
   FROM catalog.datasets d JOIN catalog.licences l ON l.licence_id = d.licence_id`;
 
-type Row = Record<string, any>;
+interface DatasetRow {
+  dataset_id: string;
+  code: string;
+  name: string;
+  source_url: string;
+  licence_code: string;
+  licence_name: string;
+  licence_url: string;
+  commercial_use_allowed: boolean;
+  redistribution_allowed: boolean;
+  derived_export_allowed: boolean;
+  terms_note: string | null;
+}
 
-function toDataset(r: Row): DatasetDto {
+interface ModelVersionRow {
+  model_version_id: string;
+  model: string;
+  stage: number;
+  version_label: string;
+  status: string;
+  calibration_passed: boolean;
+  artifact_sha256: string;
+  trained_on_dataset_version_id: string;
+  dataset_id: string;
+  dataset_version_label: string;
+}
+
+interface ModelVersionParamRow {
+  model_version_id: string;
+  parameter_id: number;
+  code: string;
+  name: string;
+  unit: string;
+}
+
+function toDataset(r: DatasetRow): DatasetDto {
   return {
     id: r.dataset_id,
     code: r.code,
@@ -42,7 +75,8 @@ export class CatalogRepository {
   ) {}
 
   async datasets(): Promise<DatasetDto[]> {
-    return (await this.db.query(`${DATASET_SQL} ORDER BY d.code`)).map(toDataset);
+    const rows: DatasetRow[] = await this.db.query(`${DATASET_SQL} ORDER BY d.code`);
+    return rows.map(toDataset);
   }
 
   async parameters(): Promise<ParameterDto[]> {
@@ -62,7 +96,7 @@ export class CatalogRepository {
       args.push(MODEL_STATUS_ACTIVE, MODEL_STAGE.retrieval);
       where.push(`s.code = $${args.length - 1} AND mv.calibration_passed AND m.stage = $${args.length}`);
     }
-    const rows: Row[] = await this.db.query(
+    const rows: ModelVersionRow[] = await this.db.query(
       `
       SELECT mv.model_version_id, m.code AS model, m.stage, mv.version_label, s.code AS status, mv.calibration_passed,
              mv.artifact_sha256, mv.trained_on_dataset_version_id, dv.dataset_id, dv.version_label AS dataset_version_label
@@ -76,7 +110,7 @@ export class CatalogRepository {
     );
     if (!rows.length) return [];
     const datasets = new Map((await this.datasets()).map((d) => [d.id, d]));
-    const params: Row[] = await this.db.query(
+    const params: ModelVersionParamRow[] = await this.db.query(
       `
       SELECT mvp.model_version_id, p.parameter_id, p.code, p.name, p.unit
       FROM catalog.model_version_parameters mvp JOIN catalog.parameters p ON p.parameter_id = mvp.parameter_id

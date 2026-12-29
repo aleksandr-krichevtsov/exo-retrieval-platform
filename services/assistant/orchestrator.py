@@ -27,7 +27,7 @@ import metrics as m
 import prompts
 from config import Config
 from limits import ConcurrencyGate, UserLimiter
-from llm import (LlmBlocked, LlmRequest, LlmResponse, LlmUnavailable, ModelRouter, estimate_tokens)
+from llm import (LlmBlocked, LlmError, LlmRequest, LlmResponse, LlmUnavailable, ModelRouter, estimate_tokens)
 from observability import log
 from preprocess import (InputError, TypoCorrector, UUID, check_toxicity, classify_intent, detect_language, neutralise, retrieval_query, normalise,
                         sanitize_untrusted, scan_injection)
@@ -364,6 +364,9 @@ class Orchestrator:
             except LlmUnavailable as exc:
                 degraded = "llm_unavailable"
                 log("error", "no model available", reasons={k: v[:80] for k, v in exc.reasons.items()})
+            except LlmError as exc:
+                degraded = "llm_unavailable"
+                log("error", "model stream interrupted", error=str(exc)[:120], type=type(exc).__name__)
         if degraded:
             m.DEGRADED.labels(degraded).inc()
             outcome = "degraded"

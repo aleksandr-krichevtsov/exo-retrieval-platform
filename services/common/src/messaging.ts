@@ -162,14 +162,14 @@ export interface Envelope {
   correlationId?: string;
 }
 
-export type Handler = (body: any, envelope: Envelope) => Promise<void>;
+export type Handler = (body: unknown, envelope: Envelope) => Promise<void>;
 
 interface Subscription {
   queue: string;
   handlers: Partial<Record<MessageType, Handler>>;
   prefetch: number;
   /** Called once when a message has failed MAX_ATTEMPTS times, before it is dead-lettered. */
-  onExhausted?: (body: any, envelope: Envelope, error: Error) => Promise<void>;
+  onExhausted?: (body: unknown, envelope: Envelope, error: Error) => Promise<void>;
   /**
    * Called before a message that breaks its contract is dead-lettered, with the parsed body (if it is JSON), so the
    * consumer can close the work it belongs to (e.g. fail the job) instead of leaving it waiting.

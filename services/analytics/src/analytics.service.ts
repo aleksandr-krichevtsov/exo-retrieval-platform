@@ -214,8 +214,8 @@ export class AnalyticsService implements OnModuleInit, BeforeApplicationShutdown
   }
 
   /** Layer 1 handler for RabbitMQ `exo.events` deliveries. */
-  async handleBrokerEvent(type: AnalyticsEventType, body: Record<string, unknown>, env: Envelope): Promise<void> {
-    await this.ingestRawEvent(type, body, env.messageId, 'rabbitmq');
+  async handleBrokerEvent(type: AnalyticsEventType, body: unknown, env: Envelope): Promise<void> {
+    await this.ingestRawEvent(type, body as Record<string, unknown>, env.messageId, 'rabbitmq');
   }
 
   /** Layer 1 handler for authenticated internal ML training epoch events. */

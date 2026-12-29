@@ -270,14 +270,21 @@ export class RetrievalRepository {
   }
 
   async spectraOf(owner: string): Promise<SpectrumRow[]> {
-    const rows = await this.db.query(
+    const rows: {
+      spectrum_id: string;
+      original_filename: string;
+      checksum_sha256: string;
+      code: string;
+      bin_count: number;
+      uploaded_at: Date;
+    }[] = await this.db.query(
       `
       SELECT s.spectrum_id, s.original_filename, s.checksum_sha256, g.code, g.bin_count, s.uploaded_at
       FROM retrieval.spectra s JOIN retrieval.wavelength_grids g ON g.grid_id = s.grid_id
       WHERE s.owner_user_id = $1 ORDER BY s.uploaded_at DESC LIMIT 200`,
       [owner],
     );
-    return rows.map((r: any) => ({
+    return rows.map((r) => ({
       id: r.spectrum_id,
       fileName: r.original_filename,
       checksumSha256: r.checksum_sha256,
