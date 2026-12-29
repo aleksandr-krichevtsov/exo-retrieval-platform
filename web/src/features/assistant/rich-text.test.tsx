@@ -42,6 +42,22 @@ describe('RichText', () => {
     expect(screen.getByText('S7')).not.toHaveAttribute('title');
   });
 
+  it('splits grouped citations like [S1, S2] and [S1; T1] into separate source chips', () => {
+    const second = { ...source, label: 'S2', title: 'Model Card', section: 'Calibration' };
+    const tool = { name: 'get_result', arguments: {}, outcome: 'ok' };
+    render(
+      <RichText
+        text="Calibration holds [S1, S2] and matches the run [S1; T1, S9]."
+        sources={[source, second]}
+        tools={[tool]}
+      />,
+    );
+    expect(screen.getAllByText('S1')).toHaveLength(2);
+    expect(screen.getByText('S2')).toHaveAttribute('title', 'Model Card, Calibration');
+    expect(screen.getByText('T1')).toHaveAttribute('title', 'Result of a platform tool');
+    expect(screen.getByText('S9')).not.toHaveAttribute('title');
+  });
+
   it('keeps consecutive list items together and splits paragraphs at blank lines', () => {
     expect(toBlocks('a\n\nb\n- c\n- d')).toEqual([
       { kind: 'p', lines: ['a'] },

@@ -14,7 +14,14 @@ const csvCell = (v: unknown) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-/** CSV: one row per result and parameter; every value is marked as model-derived (BA R9). */
+/** Marks stub results explicitly as demonstration values so exported files are never mistaken for scientific results. */
+export function methodLabel(softwareVersion: string): string {
+  return softwareVersion.startsWith('stub-')
+    ? 'demonstration values (inference stub; not a scientific result)'
+    : 'model-derived (neural surrogate)';
+}
+
+/** CSV: one row per result and parameter; every value is marked as model-derived (BA R9) or demonstration values when stub-generated. */
 export function toCsv(results: ResultDto[], meta: Map<string, ExportMeta>): string {
   const head = [
     'result_id',
@@ -47,7 +54,7 @@ export function toCsv(results: ResultDto[], meta: Map<string, ExportMeta>): stri
       p.ci95Low,
       p.ci95High,
       r.isInDistribution,
-      'model-derived (neural surrogate)',
+      methodLabel(r.provenance.softwareVersion),
       `${m.model} ${m.version}`,
       m.calibrationPassed ? 'passed' : 'not passed',
       m.dataset,
@@ -68,7 +75,7 @@ export function toJson(results: ResultDto[], meta: Map<string, ExportMeta>): str
       return {
         resultId: r.id,
         publicIdentifier: r.publicIdentifier,
-        method: 'model-derived (neural surrogate)',
+        method: methodLabel(r.provenance.softwareVersion),
         reliability: { inDistribution: r.isInDistribution, oodScore: r.oodScore, reason: r.oodReason },
         parameters: r.parameters.map((p) => ({
           parameter: m.parameterCodes.get(p.parameterId) ?? p.parameterId,

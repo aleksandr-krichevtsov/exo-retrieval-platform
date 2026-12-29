@@ -110,3 +110,19 @@ test.describe('touch screens', () => {
     await expect(tabs).toBeVisible();
   });
 });
+
+test('desktop /sign-in and /register fit within a desktop viewport without vertical scroll (DEF-036)', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'Desktop viewport check');
+  await mockApi(page);
+  for (const path of ['/sign-in', '/register']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const { scrollHeight, innerHeight } = await page.evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+    }));
+    expect(scrollHeight, `${path} should fit inside ${innerHeight}px`).toBeLessThanOrEqual(innerHeight);
+  }
+});

@@ -92,9 +92,16 @@ export function BatchesPage() {
                       <JobStatusChip status={batchStatus(b)} />
                     </span>
                     <span className="text-[0.8125rem] text-muted">
-                      {formatDate(b.submittedAt)} · <span className="num font-mono text-text">{b.jobsSucceeded}</span>{' '}
-                      of <span className="num font-mono text-text">{b.jobsTotal}</span> done
-                      {b.jobsFailed > 0 && `, ${b.jobsFailed} failed`}
+                      {formatDate(b.submittedAt)} ·{' '}
+                      {b.jobsTotal === 0 ? (
+                        'Already processed (no new jobs)'
+                      ) : (
+                        <>
+                          <span className="num font-mono text-text">{b.jobsSucceeded}</span> of{' '}
+                          <span className="num font-mono text-text">{b.jobsTotal}</span> done
+                          {b.jobsFailed > 0 && `, ${b.jobsFailed} failed`}
+                        </>
+                      )}
                     </span>
                   </Link>
                 </li>
@@ -131,6 +138,7 @@ export function BatchesPage() {
                       <Td className="whitespace-nowrap text-muted">{formatDate(b.submittedAt)}</Td>
                       <Td>
                         <JobStatusChip status={batchStatus(b)} />
+                        {b.jobsTotal === 0 && <span className="ml-2 text-[0.75rem] text-muted">Already processed</span>}
                       </Td>
                       <Td className="num text-right font-mono">{b.jobsTotal}</Td>
                       <Td className="num text-right font-mono">{b.jobsSucceeded}</Td>

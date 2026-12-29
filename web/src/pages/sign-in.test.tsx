@@ -81,4 +81,13 @@ describe('Sign-in form', () => {
       password: 'Test-password-1',
     });
   });
+
+  it('constrains the decorative artwork inside a clipped relative container so desktop auth screens do not overflow (DEF-036)', () => {
+    const { container } = renderPage();
+    const art = container.querySelector('svg[viewBox="0 0 900 900"]');
+    expect(art).not.toBeNull();
+    expect(art?.getAttribute('class')).toContain('absolute');
+    expect(art?.parentElement?.className).toContain('relative');
+    expect(art?.parentElement?.className).toContain('overflow-hidden');
+  });
 });

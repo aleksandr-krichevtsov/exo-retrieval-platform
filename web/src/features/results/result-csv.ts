@@ -6,9 +6,17 @@ const cell = (v: unknown) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
+/** Marks stub results explicitly as demonstration values so exported files are never mistaken for scientific results. */
+export function methodLabel(softwareVersion: string): string {
+  return softwareVersion.startsWith('stub-')
+    ? 'demonstration values (inference stub; not a scientific result)'
+    : 'model-derived (neural surrogate)';
+}
+
 /**
  * "Download CSV" of one result (UX spec, Figure 7): one row per parameter, with the same columns as the registry
- * export, so every value is marked as model-derived and carries the model version and the calibration report.
+ * export, so every value is marked as model-derived (or demonstration values when stub-generated) and carries the
+ * model version and the calibration report.
  */
 export function resultCsv(r: Result, params?: Parameter[], model?: ModelVersion, spectrum?: SpectrumDetail): string {
   const head = [
@@ -49,7 +57,7 @@ export function resultCsv(r: Result, params?: Parameter[], model?: ModelVersion,
       r.isInDistribution,
       r.oodScore,
       r.oodThreshold,
-      'model-derived (neural surrogate)',
+      methodLabel(r.provenance.softwareVersion),
       model ? `${model.model} ${model.version}` : r.modelVersionId,
       model ? (model.calibrationPassed ? 'passed' : 'not passed') : '',
       model?.trainedOn.name,

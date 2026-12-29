@@ -132,4 +132,53 @@ describe('Assistant page', () => {
     renderWithProviders(<AssistantPage />);
     expect(screen.getByRole('button', { name: /add document/i })).toBeInTheDocument();
   });
+
+  it('aligns the Send button with the textarea rather than the character counter (DEF-038)', () => {
+    renderWithProviders(<AssistantPage />);
+    const textarea = screen.getByLabelText('Your question');
+    const sendBtn = screen.getByRole('button', { name: /send/i });
+    const counter = screen.getByText('0 / 4000');
+    const row = sendBtn.parentElement!;
+    expect(row.contains(textarea)).toBe(true);
+    expect(row.contains(counter)).toBe(false);
+  });
+
+  it('uses a styled file picker and controlled licence selector in Add document dialog (DEF-039)', async () => {
+    useAuth.setState({
+      session: { token: 'tok', userId: 'u2', roles: ['curator'], expiresAt: Date.now() + 3_600_000 },
+    });
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('/v1/sessions')) return jsonResponse({ sessions: [] });
+      if (url.endsWith('/v1/knowledge')) return jsonResponse({ stats: { documents: 5, pages: 40 }, documents: [] });
+      if (url.includes('/v1/knowledge/documents')) return jsonResponse({ id: 'u-1', chunks: 3 }, 201);
+      return jsonResponse({}, 404);
+    });
+
+    renderWithProviders(<AssistantPage />);
+    await userEvent.click(screen.getByRole('button', { name: /add document/i }));
+    const fileInput = screen.getByLabelText(/File \(PDF/);
+    expect(fileInput.className).toContain('sr-only');
+    expect(screen.getByRole('button', { name: 'Choose file' })).toBeInTheDocument();
+
+    const licenceSelect = screen.getByLabelText('Licence');
+    expect(licenceSelect.tagName).toBe('SELECT');
+    await userEvent.selectOptions(licenceSelect, 'CC BY 4.0');
+    expect(licenceSelect).toHaveValue('CC BY 4.0');
+
+    // Selecting "Other open licence…" reveals the custom licence input
+    await userEvent.selectOptions(licenceSelect, '__other__');
+    const custom = screen.getByLabelText('Specify licence');
+    await userEvent.type(custom, 'CC BY-SA 4.0');
+
+    const mdFile = new File(['# Notes\n\nContent about retrieval.'], 'notes.md', { type: 'text/markdown' });
+    await userEvent.upload(fileInput, mdFile);
+    expect(screen.getByText(/notes\.md/)).toBeInTheDocument();
+
+    const submit = screen.getAllByRole('button', { name: 'Add document' }).at(-1)!;
+    expect(submit).toBeEnabled();
+    await userEvent.click(submit);
+    expect(await screen.findByText('Document added')).toBeInTheDocument();
+    const uploadCall = fetchMock.mock.calls.find((c) => String(c[0]).includes('/v1/knowledge/documents'))!;
+    expect(String(uploadCall[0])).toContain('licence=CC+BY-SA+4.0');
+  });
 });

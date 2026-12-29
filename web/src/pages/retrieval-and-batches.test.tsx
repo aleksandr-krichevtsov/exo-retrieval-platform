@@ -261,4 +261,58 @@ describe('Retrieve, Batches, BatchDetail and NewBatch pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Run batch of 1' }));
     await waitFor(() => expect(screen.getByText('Batch detail opened')).toBeInTheDocument());
   });
+
+  it('tells the user when every spectrum of a batch was already processed instead of showing 0 of 0', async () => {
+    const alreadyDone: Batch = {
+      id: '88888888-8888-4888-8888-888888888888',
+      label: 'Repeat Survey',
+      submittedAt: '2026-12-29T10:00:00Z',
+      jobsTotal: 0,
+      jobsSucceeded: 0,
+      jobsFailed: 0,
+      jobsOpen: 0,
+    };
+
+    // BatchDetailPage: explains already-processed batch and links to existing results (no "0 of 0")
+    fetchMock.mockResolvedValueOnce(jsonResponse(alreadyDone));
+    const detail = renderWithProviders(
+      <Routes>
+        <Route path="/batches/:id" element={<BatchDetailPage />} />
+      </Routes>,
+      { route: `/batches/${alreadyDone.id}` },
+    );
+    expect(await screen.findByText('All spectra were already processed')).toBeInTheDocument();
+    expect(screen.queryByText(/0 of 0/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Open existing results' })[0]).toHaveAttribute('href', '/results');
+    detail.unmount();
+
+    // BatchesPage: shows "Already processed" instead of "0 of 0"
+    fetchMock.mockResolvedValueOnce(jsonResponse([alreadyDone]));
+    const list = renderWithProviders(<BatchesPage />);
+    expect((await screen.findAllByText(/Already processed/)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/0 of 0/)).not.toBeInTheDocument();
+    list.unmount();
+
+    // NewBatchPage: info toast when createBatch returns jobsTotal === 0
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.includes('/model-versions?usable=true')) return jsonResponse([MODEL]);
+      if (url.includes('/retrieval/grid')) return jsonResponse(GRID);
+      if (url.includes('/retrieval/spectra') && init?.method === 'POST') return jsonResponse({ id: 'spec-1' }, 201);
+      if (url.includes('/retrieval/batches') && init?.method === 'POST') return jsonResponse(alreadyDone, 201);
+      return jsonResponse({});
+    });
+    renderWithProviders(
+      <Routes>
+        <Route path="/batches/new" element={<NewBatchPage />} />
+        <Route path="/batches/:id" element={<p>Opened repeat batch</p>} />
+      </Routes>,
+      { route: '/batches/new' },
+    );
+    expect(await screen.findByText(/2 values on the test-2 grid/)).toBeInTheDocument();
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.upload(input, [makeCsv('good.csv', VALID_CSV)]);
+    await userEvent.click(screen.getByRole('button', { name: 'Run batch of 1' }));
+    await waitFor(() => expect(screen.getByText('Opened repeat batch')).toBeInTheDocument());
+    expect(useToasts.getState().toasts.some((t) => t.title === 'All spectra already processed')).toBe(true);
+  });
 });

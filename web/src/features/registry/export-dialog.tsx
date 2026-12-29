@@ -175,7 +175,8 @@ export function ExportDialog({
             </Field>
           </div>
           <p className="text-[0.8125rem] text-muted">
-            Each exported value is marked as model-derived and carries the model version and the calibration report.
+            Each exported value is marked as model-derived (or as demonstration values for stub runs) and carries the
+            model version and the calibration report.
           </p>
         </>
       )}

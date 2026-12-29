@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Download, RotateCcw, Search, SearchX } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, RotateCcw, Search, SearchX } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { registryApi } from '@/api/endpoints';
 import type { Result } from '@/api/types';
 import { PageHeader } from '@/components/layout/page-header';
@@ -32,20 +32,79 @@ import { modelLabel, resultLabel } from '@/lib/labels';
 import { cn, formatDay, formatNumber } from '@/lib/utils';
 
 const PAGE = 20;
+const SORT_COLUMNS = ['result', 'model', 'reliability', 'median', 'visibility', 'sharedAt'] as const;
+type SortColumn = (typeof SORT_COLUMNS)[number];
+type SortDir = 'asc' | 'desc';
+
+function readSortFromParams(sp: URLSearchParams): { sortBy: SortColumn; sortDir: SortDir } {
+  const rawCol = sp.get('sort');
+  const sortBy: SortColumn = (SORT_COLUMNS as readonly string[]).includes(rawCol ?? '')
+    ? (rawCol as SortColumn)
+    : 'sharedAt';
+  const rawDir = sp.get('dir');
+  const sortDir: SortDir = rawDir === 'asc' || rawDir === 'desc' ? rawDir : 'desc';
+  return { sortBy, sortDir };
+}
+
+function readFilterFromParams(sp: URLSearchParams): FilterValues {
+  const raw = {
+    q: sp.get('q') ?? '',
+    modelVersionId: sp.get('model') ?? '',
+    reliability: (sp.get('reliability') ?? 'any') as FilterValues['reliability'],
+    parameterId: sp.get('param') ?? '',
+    min: sp.get('min') ?? '',
+    max: sp.get('max') ?? '',
+  };
+  const parsed = filterSchema.safeParse(raw);
+  return parsed.success ? parsed.data : emptyFilter();
+}
+
+function readPageFromParams(sp: URLSearchParams): number {
+  const n = Number(sp.get('page'));
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+}
+
+function buildSearchParams(
+  f: FilterValues,
+  page: number,
+  defaultParam: string,
+  sortBy: SortColumn,
+  sortDir: SortDir,
+): URLSearchParams {
+  const next = new URLSearchParams();
+  if (f.q) next.set('q', f.q);
+  if (f.modelVersionId) next.set('model', f.modelVersionId);
+  if (f.reliability !== 'any') next.set('reliability', f.reliability);
+  if (f.parameterId && (f.parameterId !== defaultParam || f.min || f.max)) next.set('param', f.parameterId);
+  if (f.min) next.set('min', f.min);
+  if (f.max) next.set('max', f.max);
+  if (page > 1) next.set('page', String(page));
+  if (sortBy !== 'sharedAt' || sortDir !== 'desc') {
+    next.set('sort', sortBy);
+    next.set('dir', sortDir);
+  }
+  return next;
+}
 
 /** Registry (UC-2, UX spec S2, Figures 10–12): search shared results, select, export. */
 export function RegistryPage() {
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const params = useParameters();
   const models = useModelVersions();
   const defaultParam = params.data?.[0] ? String(params.data[0].id) : '';
+  const initialFilter = useMemo(() => readFilterFromParams(searchParams), [searchParams]);
   const form = useForm<FilterValues>({
     resolver: zodResolver(filterSchema),
     mode: 'onTouched',
-    defaultValues: emptyFilter(),
+    defaultValues: initialFilter,
   });
   const { errors } = form.formState;
-  const [filter, setFilter] = useState<FilterValues>(emptyFilter());
-  const [page, setPage] = useState(1);
+  const initialSort = useMemo(() => readSortFromParams(searchParams), [searchParams]);
+  const [filter, setFilter] = useState<FilterValues>(initialFilter);
+  const [page, setPage] = useState<number>(() => readPageFromParams(searchParams));
+  const [sortBy, setSortBy] = useState<SortColumn>(initialSort.sortBy);
+  const [sortDir, setSortDir] = useState<SortDir>(initialSort.sortDir);
   const [selected, setSelected] = useState<Map<string, Result>>(new Map());
   const [exporting, setExporting] = useState(false);
 
@@ -55,6 +114,14 @@ export function RegistryPage() {
       setFilter((f) => ({ ...f, parameterId: defaultParam }));
     }
   }, [defaultParam, form]);
+
+  // Keep filters, page and sort order in the URL so returning from a result detail preserves the view (DEF-037).
+  useEffect(() => {
+    const next = buildSearchParams(filter, page, defaultParam, sortBy, sortDir);
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [filter, page, defaultParam, sortBy, sortDir, searchParams, setSearchParams]);
 
   // The table and the counter follow the filters while the curator types (S2 step 1); invalid values wait.
   const values = form.watch();
@@ -81,14 +148,58 @@ export function RegistryPage() {
     queryFn: () => registryApi.search(toQuery(filter, PAGE, (page - 1) * PAGE)),
     placeholderData: keepPreviousData,
   });
-  const items = useMemo(() => search.data?.items ?? [], [search.data]);
   const total = search.data?.total ?? 0;
   const shownParam = Number(filter.parameterId || defaultParam) || undefined;
-  const onPage = items.filter((r) => selected.has(r.id)).length;
-  const modelName = (id: string) => {
-    const m = models.data?.find((x) => x.id === id);
-    return m ? `${m.model} ${m.version}` : '—';
+  const modelName = useCallback(
+    (id: string) => {
+      const m = models.data?.find((x) => x.id === id);
+      return m ? `${m.model} ${m.version}` : '—';
+    },
+    [models.data],
+  );
+  const items = useMemo(() => {
+    const raw = search.data?.items ?? [];
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...raw].sort((a, b) => {
+      let cmp = 0;
+      if (sortBy === 'result') cmp = resultLabel(a).localeCompare(resultLabel(b));
+      else if (sortBy === 'model') cmp = modelName(a.modelVersionId).localeCompare(modelName(b.modelVersionId));
+      else if (sortBy === 'reliability') cmp = Number(a.isInDistribution) - Number(b.isInDistribution);
+      else if (sortBy === 'visibility') cmp = a.visibility.localeCompare(b.visibility);
+      else if (sortBy === 'median') {
+        const av = a.parameters.find((x) => x.parameterId === shownParam)?.median;
+        const bv = b.parameters.find((x) => x.parameterId === shownParam)?.median;
+        if (av === bv) cmp = 0;
+        else if (av === undefined) cmp = -1;
+        else if (bv === undefined) cmp = 1;
+        else cmp = av - bv;
+      } else {
+        cmp = (a.sharedAt ?? '').localeCompare(b.sharedAt ?? '');
+      }
+      return cmp !== 0 ? cmp * dir : a.id.localeCompare(b.id);
+    });
+  }, [search.data, sortBy, sortDir, shownParam, modelName]);
+
+  const toggleSort = (col: SortColumn) => {
+    if (sortBy === col) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSortBy(col);
+      setSortDir(col === 'sharedAt' || col === 'median' ? 'desc' : 'asc');
+    }
   };
+  const sortIcon = (col: SortColumn) =>
+    sortBy !== col ? (
+      <ArrowUpDown className="size-3.5 text-muted" aria-hidden />
+    ) : sortDir === 'asc' ? (
+      <ArrowUp className="size-3.5 text-primary" aria-hidden />
+    ) : (
+      <ArrowDown className="size-3.5 text-primary" aria-hidden />
+    );
+  const ariaSort = (col: SortColumn): 'ascending' | 'descending' | 'none' =>
+    sortBy !== col ? 'none' : sortDir === 'asc' ? 'ascending' : 'descending';
+
+  const onPage = items.filter((r) => selected.has(r.id)).length;
+  const backTo = `${location.pathname}${location.search}`;
 
   // Stable callback: together with the memoised rows, ticking one result re-renders only that row (Direction 3).
   const toggle = useCallback(
@@ -295,6 +406,7 @@ export function RegistryPage() {
                         {/* A public identifier is one long word: it may break anywhere, so it never widens a watch screen. */}
                         <Link
                           to={`/results/${r.id}`}
+                          state={{ backTo }}
                           className="inline-flex min-h-touch min-w-0 items-center break-all font-mono"
                         >
                           {resultLabel(r)}
@@ -333,14 +445,60 @@ export function RegistryPage() {
                         label="Select all results on this page"
                       />
                     </Th>
-                    <Th scope="col">Result</Th>
-                    <Th scope="col">Model</Th>
-                    <Th scope="col">Reliability</Th>
-                    <Th scope="col" className="text-right">
-                      {shownParam ? parameterLabel(params.data, shownParam) : 'Parameter'}
+                    <Th scope="col" aria-sort={ariaSort('result')}>
+                      <button
+                        type="button"
+                        onClick={() => toggleSort('result')}
+                        className="inline-flex items-center gap-1 hover:text-text"
+                      >
+                        Result {sortIcon('result')}
+                      </button>
                     </Th>
-                    <Th scope="col">Visibility</Th>
-                    <Th scope="col">Shared on</Th>
+                    <Th scope="col" aria-sort={ariaSort('model')}>
+                      <button
+                        type="button"
+                        onClick={() => toggleSort('model')}
+                        className="inline-flex items-center gap-1 hover:text-text"
+                      >
+                        Model {sortIcon('model')}
+                      </button>
+                    </Th>
+                    <Th scope="col" aria-sort={ariaSort('reliability')}>
+                      <button
+                        type="button"
+                        onClick={() => toggleSort('reliability')}
+                        className="inline-flex items-center gap-1 hover:text-text"
+                      >
+                        Reliability {sortIcon('reliability')}
+                      </button>
+                    </Th>
+                    <Th scope="col" className="text-right" aria-sort={ariaSort('median')}>
+                      <button
+                        type="button"
+                        onClick={() => toggleSort('median')}
+                        className="ml-auto inline-flex items-center gap-1 hover:text-text"
+                      >
+                        {shownParam ? parameterLabel(params.data, shownParam) : 'Parameter'} {sortIcon('median')}
+                      </button>
+                    </Th>
+                    <Th scope="col" aria-sort={ariaSort('visibility')}>
+                      <button
+                        type="button"
+                        onClick={() => toggleSort('visibility')}
+                        className="inline-flex items-center gap-1 hover:text-text"
+                      >
+                        Visibility {sortIcon('visibility')}
+                      </button>
+                    </Th>
+                    <Th scope="col" aria-sort={ariaSort('sharedAt')}>
+                      <button
+                        type="button"
+                        onClick={() => toggleSort('sharedAt')}
+                        className="inline-flex items-center gap-1 hover:text-text"
+                      >
+                        Shared on {sortIcon('sharedAt')}
+                      </button>
+                    </Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -351,6 +509,7 @@ export function RegistryPage() {
                       selected={selected.has(r.id)}
                       median={r.parameters.find((x) => x.parameterId === shownParam)?.median}
                       model={modelName(r.modelVersionId)}
+                      backTo={backTo}
                       onToggle={toggle}
                     />
                   ))}

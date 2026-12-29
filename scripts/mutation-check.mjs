@@ -238,8 +238,8 @@ const MUTANTS = [
     module: 'export-format',
     category: 'disclosure',
     description: 'Alter mandatory model-derived method label in CSV',
-    find: "'model-derived (neural surrogate)',",
-    replace: "'observed',",
+    find: "'model-derived (neural surrogate)'",
+    replace: "'observed'",
   },
 ];
 

@@ -56,3 +56,12 @@ test('CSV writes times in ISO 8601 (UTC), not in the server locale', () => {
   const row = toCsv([dated], meta).trim().split('\n')[1];
   assert.ok(row.endsWith(',2026-11-24T17:08:29.587Z'), row);
 });
+
+test('CSV and JSON exports keep the demonstration-values mark for inference stub results', () => {
+  const stubResult = { ...r, provenance: { ...r.provenance, softwareVersion: 'stub-0.1.0' } };
+  const csvLines = toCsv([stubResult], meta).trim().split('\n');
+  assert.match(csvLines[1], /,demonstration values \(inference stub; not a scientific result\),/);
+  assert.doesNotMatch(csvLines[1], /model-derived \(neural surrogate\)/);
+  const [doc] = JSON.parse(toJson([stubResult], meta));
+  assert.equal(doc.method, 'demonstration values (inference stub; not a scientific result)');
+});

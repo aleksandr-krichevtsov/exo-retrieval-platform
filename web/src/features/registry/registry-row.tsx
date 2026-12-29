@@ -13,6 +13,7 @@ interface Props {
   /** Median of the parameter shown in the table. */
   median?: number;
   model: string;
+  backTo?: string;
   onToggle: (r: Result) => void;
 }
 
@@ -20,14 +21,14 @@ interface Props {
  * One row of the registry table. Memoised: when the curator ticks a result, only that row renders again, not the
  * whole page of rows (component memoisation, Direction 3).
  */
-export const RegistryRow = memo(function RegistryRow({ result: r, selected, median, model, onToggle }: Props) {
+export const RegistryRow = memo(function RegistryRow({ result: r, selected, median, model, backTo, onToggle }: Props) {
   return (
     <tr className={selected ? 'bg-surface2' : 'hover:bg-surface2'}>
       <Td>
         <Checkbox checked={selected} onChange={() => onToggle(r)} label={`Select result ${resultLabel(r)}`} />
       </Td>
       <Td>
-        <Link to={`/results/${r.id}`} className="font-mono">
+        <Link to={`/results/${r.id}`} state={backTo ? { backTo } : undefined} className="font-mono">
           {resultLabel(r)}
         </Link>
       </Td>

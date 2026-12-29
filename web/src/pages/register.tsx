@@ -45,7 +45,7 @@ export function RegisterPage() {
           {register.error.message}
         </Alert>
       )}
-      <form noValidate className="flex flex-col gap-4" onSubmit={form.handleSubmit((v) => register.mutate(v))}>
+      <form noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit((v) => register.mutate(v))}>
         <Field label="Full name" error={errors.fullName?.message}>
           {({ id, describedBy, invalid }) => (
             <Input

@@ -184,45 +184,47 @@ export function AssistantPage() {
               </Alert>
             )}
             <form
-              className="flex items-end gap-2"
+              className="flex flex-col gap-1"
               onSubmit={(e) => {
                 e.preventDefault();
                 submit();
               }}
             >
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <label htmlFor="assistant-question" className="sr-only">
-                  Your question
-                </label>
-                <textarea
-                  id="assistant-question"
-                  ref={input}
-                  value={draft}
-                  maxLength={MAX_CHARS}
-                  rows={2}
-                  placeholder="Ask a question… (Enter sends, Shift+Enter starts a new line)"
-                  className="w-full resize-y rounded-control border border-control-border bg-bg px-3 py-2 text-sm text-text placeholder:text-muted"
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                      e.preventDefault();
-                      submit();
-                    }
-                  }}
-                />
-                <span className="text-right text-[0.75rem] text-muted" aria-hidden>
-                  {draft.length} / {MAX_CHARS}
-                </span>
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <label htmlFor="assistant-question" className="sr-only">
+                    Your question
+                  </label>
+                  <textarea
+                    id="assistant-question"
+                    ref={input}
+                    value={draft}
+                    maxLength={MAX_CHARS}
+                    rows={2}
+                    placeholder="Ask a question… (Enter sends, Shift+Enter starts a new line)"
+                    className="block w-full resize-y rounded-control border border-control-border bg-bg px-3 py-2 text-sm text-text placeholder:text-muted"
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        submit();
+                      }
+                    }}
+                  />
+                </div>
+                {chat.busy ? (
+                  <Button type="button" variant="secondary" onClick={chat.stop}>
+                    <Square aria-hidden /> Stop
+                  </Button>
+                ) : (
+                  <Button type="submit" disabled={!draft.trim()}>
+                    <SendHorizontal aria-hidden /> Send
+                  </Button>
+                )}
               </div>
-              {chat.busy ? (
-                <Button type="button" variant="secondary" onClick={chat.stop}>
-                  <Square aria-hidden /> Stop
-                </Button>
-              ) : (
-                <Button type="submit" disabled={!draft.trim()}>
-                  <SendHorizontal aria-hidden /> Send
-                </Button>
-              )}
+              <span className="text-right text-[0.75rem] text-muted" aria-hidden>
+                {draft.length} / {MAX_CHARS}
+              </span>
             </form>
             <p className="mt-2 text-[0.75rem] text-muted">
               The assistant can be wrong: check important numbers in the sources shown. Do not enter passwords or

@@ -128,6 +128,17 @@ describe('Results pure utilities (barDomain, provenanceJson, resultCsv, queries)
     const fallbackCsv = resultCsv(RESULT);
     expect(fallbackCsv).toContain('Parameter 1,,1240');
     expect(fallbackCsv).toContain(RESULT.modelVersionId);
+
+    const stubResult: Result = {
+      ...RESULT,
+      provenance: { ...RESULT.provenance, softwareVersion: 'stub-0.1.0' },
+    };
+    const stubCsv = resultCsv(stubResult, PARAMS, MODEL, SPECTRUM);
+    expect(stubCsv).toContain('demonstration values (inference stub; not a scientific result)');
+    expect(stubCsv).not.toContain('model-derived (neural surrogate)');
+    expect(provenanceJson(stubResult, MODEL, SPECTRUM).method).toBe(
+      'demonstration values (inference stub; not a scientific result)',
+    );
   });
 
   it('formats parameter names, labels and validates UUID strings', () => {

@@ -14,8 +14,7 @@ function Art() {
   return (
     <svg
       viewBox="0 0 900 900"
-      width="100%"
-      height="100%"
+      className="absolute inset-0 h-full w-full"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
       focusable="false"
@@ -53,24 +52,24 @@ function Art() {
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[1fr_minmax(26rem,32rem)]">
-      <div className="hidden border-r border-border bg-surface lg:block">
+      <div className="relative hidden overflow-hidden border-r border-border bg-surface lg:block">
         <Art />
       </div>
       <div className="flex min-h-dvh flex-col">
-        <header className="flex items-center justify-between gap-3 py-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:pl-[max(2rem,env(safe-area-inset-left))] sm:pr-[max(2rem,env(safe-area-inset-right))]">
+        <header className="flex items-center justify-between gap-3 py-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] sm:pl-[max(2rem,env(safe-area-inset-left))] sm:pr-[max(2rem,env(safe-area-inset-right))]">
           <Logo />
           <ThemeSwitch compact />
         </header>
         <main
           id="main"
-          className="flex flex-1 items-start justify-center px-4 pb-10 pt-4 sm:items-center sm:px-8 sm:pt-0"
+          className="flex flex-1 items-start justify-center px-4 pb-6 pt-3 sm:items-center sm:px-8 sm:py-4"
         >
-          <div className="flex w-full max-w-[26rem] flex-col gap-5">
+          <div className="flex w-full max-w-[26rem] flex-col gap-4">
             <div>
               <h1 tabIndex={-1} className="outline-none">
                 {title}
               </h1>
-              {subtitle && <p className="mt-1.5 text-muted">{subtitle}</p>}
+              {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
             </div>
             {children}
           </div>

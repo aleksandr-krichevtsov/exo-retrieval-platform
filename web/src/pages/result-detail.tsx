@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Download, RotateCcw, Share2 } from 'lucide-react';
+import { ArrowLeft, Download, RotateCcw, Share2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '@/api/client';
@@ -39,7 +39,9 @@ export function ResultDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { fresh, reused } = (location.state as { fresh?: boolean; reused?: boolean } | null) ?? {};
+  const { fresh, reused, backTo } =
+    (location.state as { fresh?: boolean; reused?: boolean; backTo?: string } | null) ?? {};
+  const registryBack = typeof backTo === 'string' && backTo.startsWith('/registry') ? backTo : undefined;
   const session = useAuth((s) => s.session);
   const researcher = useAuth((s) => s.hasRole('researcher'));
   const valid = isUuid(id);
@@ -69,10 +71,10 @@ export function ResultDetailPage() {
   const name = spectrum.data?.fileName ?? (result.data ? `Result ${result.data.id.slice(0, 8)}` : 'Result');
   const crumbs = (
     <>
-      {researcher && (own || !result.data) ? (
+      {!registryBack && researcher && (own || !result.data) ? (
         <Link to="/results">My results</Link>
       ) : (
-        <Link to="/registry">Registry</Link>
+        <Link to={registryBack ?? '/registry'}>Registry</Link>
       )}{' '}
       / <span className="font-mono">{name}</span>
     </>
@@ -116,6 +118,13 @@ export function ResultDetailPage() {
         badge={<ReliabilityChip inDistribution={r.isInDistribution} />}
         actions={
           <>
+            {registryBack && (
+              <Button asChild variant="secondary">
+                <Link to={registryBack}>
+                  <ArrowLeft aria-hidden /> Back to registry
+                </Link>
+              </Button>
+            )}
             <Button variant="secondary" onClick={download}>
               <Download aria-hidden /> Download CSV
             </Button>

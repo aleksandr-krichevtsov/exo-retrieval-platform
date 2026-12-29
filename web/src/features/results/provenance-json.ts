@@ -1,11 +1,12 @@
 import type { ModelVersion, Result, SpectrumDetail } from '@/api/types';
+import { methodLabel } from './result-csv';
 
 /** Provenance record in the terms of W3C PROV: what was used, which activity, who started it. */
 export function provenanceJson(result: Result, model?: ModelVersion, spectrum?: SpectrumDetail) {
   const p = result.provenance;
   return {
     resultId: result.id,
-    method: 'model-derived (neural surrogate)',
+    method: methodLabel(p.softwareVersion),
     entity: {
       spectrumFile: spectrum?.fileName,
       spectrumSha256: p.spectrumSha256,

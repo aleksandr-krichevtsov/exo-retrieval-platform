@@ -90,7 +90,14 @@ export function NewBatchPage() {
     },
     onSuccess: (b) => {
       void qc.invalidateQueries({ queryKey: keys.batches });
-      toast.success('Batch started', `${b.jobsTotal} spectra are queued.`);
+      if (b.jobsTotal === 0) {
+        toast.info(
+          'All spectra already processed',
+          'Every spectrum in this batch already has a result for this model version.',
+        );
+      } else {
+        toast.success('Batch started', `${b.jobsTotal} spectra are queued.`);
+      }
       navigate(`/batches/${b.id}`);
     },
     onSettled: () => setProgress(null),

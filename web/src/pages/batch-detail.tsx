@@ -55,8 +55,9 @@ export function BatchDetailPage() {
     );
 
   const b = batch.data;
+  const alreadyProcessed = b.jobsTotal === 0;
   const finished = b.jobsSucceeded + b.jobsFailed;
-  const pct = b.jobsTotal ? Math.round((finished / b.jobsTotal) * 100) : 0;
+  const pct = b.jobsTotal ? Math.round((finished / b.jobsTotal) * 100) : 100;
   const status = batchStatus(b);
   return (
     <>
@@ -66,7 +67,15 @@ export function BatchDetailPage() {
         description={`Submitted ${formatDate(b.submittedAt)}`}
         badge={<JobStatusChip status={status} />}
       />
-      {status === 'running' ? (
+      {alreadyProcessed ? (
+        <Alert tone="info" title="All spectra were already processed">
+          Every spectrum in this batch already has a result for this model version, so no new jobs were queued.{' '}
+          <Link to="/results" className="font-semibold underline">
+            Open existing results
+          </Link>
+          .
+        </Alert>
+      ) : status === 'running' ? (
         <Alert tone="info" title="Batch is running">
           {finished} of {b.jobsTotal} spectra are done. You can leave this page; the results appear in My results as
           they finish.
@@ -91,20 +100,22 @@ export function BatchDetailPage() {
       )}
       <Panel title="Progress">
         <div className="flex flex-col gap-4 p-4 sm:p-5">
-          <div
-            role="progressbar"
-            aria-label="Spectra finished"
-            aria-valuemin={0}
-            aria-valuemax={b.jobsTotal}
-            aria-valuenow={finished}
-            aria-valuetext={`${finished} of ${b.jobsTotal} spectra finished`}
-            className="h-2.5 w-full overflow-hidden rounded-full bg-surface2"
-          >
+          {!alreadyProcessed && (
             <div
-              className="h-full bg-primary-solid transition-[width] duration-500"
-              style={{ width: `${pct}%` /* computed share of finished jobs */ }}
-            />
-          </div>
+              role="progressbar"
+              aria-label="Spectra finished"
+              aria-valuemin={0}
+              aria-valuemax={b.jobsTotal}
+              aria-valuenow={finished}
+              aria-valuetext={`${finished} of ${b.jobsTotal} spectra finished`}
+              className="h-2.5 w-full overflow-hidden rounded-full bg-surface2"
+            >
+              <div
+                className="h-full bg-primary-solid transition-[width] duration-500"
+                style={{ width: `${pct}%` /* computed share of finished jobs */ }}
+              />
+            </div>
+          )}
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {[
               ['Spectra', b.jobsTotal],
@@ -119,7 +130,7 @@ export function BatchDetailPage() {
             ))}
           </dl>
           <Button asChild variant="secondary" className="self-start">
-            <Link to="/results">Open My results</Link>
+            <Link to="/results">{alreadyProcessed ? 'Open existing results' : 'Open My results'}</Link>
           </Button>
         </div>
       </Panel>

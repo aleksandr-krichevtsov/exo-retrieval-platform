@@ -3,11 +3,13 @@ import type { AssistantSource, AssistantTool } from '@/api/assistant';
 import { toBlocks } from './blocks';
 
 /**
- * Renders the answer of the assistant: paragraphs, bullet and numbered lists, **bold**, `code` and the citation marks [S1] / [T1].
+ * Renders the answer of the assistant: paragraphs, bullet and numbered lists, **bold**, `code` and citation marks
+ * [S1] / [T1] (including grouped forms such as [S1, S2] or [S1; T1], split into separate source chips).
  * Everything is built from React elements, so the text of a model (or of a hostile document it quoted) is never interpreted as HTML:
  * there is no dangerouslySetInnerHTML and no link syntax, so no link can be injected either.
  */
-const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[ST]\d{1,2}\])/g;
+const CITATION_BRACKET = /^\[([ST]\d{1,2}(?:\s*[,;]\s*[ST]\d{1,2})*)\]$/;
+const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[ST]\d{1,2}(?:\s*[,;]\s*[ST]\d{1,2})*\])/g;
 
 function Inline({ text, cite }: { text: string; cite: (label: string) => ReactNode }) {
   return (
@@ -20,7 +22,17 @@ function Inline({ text, cite }: { text: string; cite: (label: string) => ReactNo
               {part.slice(1, -1)}
             </code>
           );
-        if (/^\[[ST]\d{1,2}\]$/.test(part)) return <span key={i}>{cite(part.slice(1, -1))}</span>;
+        const match = CITATION_BRACKET.exec(part);
+        if (match) {
+          const labels = match[1].split(/\s*[,;]\s*/);
+          return (
+            <span key={i}>
+              {labels.map((label, j) => (
+                <span key={`${label}-${j}`}>{cite(label)}</span>
+              ))}
+            </span>
+          );
+        }
         return part;
       })}
     </>

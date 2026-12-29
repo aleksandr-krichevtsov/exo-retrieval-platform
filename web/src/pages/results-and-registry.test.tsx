@@ -235,4 +235,63 @@ describe('ResultsPage, ResultDetailPage and RegistryPage', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0]);
     expect((await screen.findAllByText('exo.test.result-0001')).length).toBeGreaterThan(0);
   });
+
+  it('sorts registry columns, renders custom inset Select chevron, and preserves filters via Back to registry (DEF-037)', async () => {
+    useAuth.getState().signIn(makeJwt('u-cur', ['curator']));
+    const secondShared: Result = {
+      ...SHARED_RESULT,
+      id: '99999999-9999-4999-8999-999999999999',
+      publicIdentifier: 'exo.test.result-0002',
+      sharedAt: '2026-12-16T11:00:00Z',
+      parameters: [{ parameterId: 1, median: 900, ci68Low: 850, ci68High: 950, ci95Low: 800, ci95High: 1000 }],
+    };
+
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/catalog/parameters')) return jsonResponse(PARAMS);
+      if (url.includes(`/catalog/model-versions/${MODEL.id}`)) return jsonResponse(MODEL);
+      if (url.includes('/catalog/model-versions')) return jsonResponse([MODEL]);
+      if (url.includes(`/registry/results/${secondShared.id}`)) return jsonResponse(secondShared);
+      if (url.includes(`/retrieval/jobs/${secondShared.jobId}/spectrum`)) return jsonResponse(SPECTRUM);
+      if (url.includes('/registry/registry/results')) {
+        return jsonResponse({ total: 2, items: [SHARED_RESULT, secondShared] });
+      }
+      return jsonResponse({});
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/registry" element={<RegistryPage />} />
+        <Route path="/results/:id" element={<ResultDetailPage />} />
+      </Routes>,
+      { route: '/registry?q=exo.test&reliability=in' },
+    );
+
+    expect((await screen.findAllByText('exo.test.result-0002')).length).toBeGreaterThan(0);
+    // Filter values restored from URL and custom chevron applied on Select
+    expect(screen.getByLabelText('Search')).toHaveValue('exo.test');
+    const relSelect = screen.getByLabelText('Reliability');
+    expect(relSelect).toHaveValue('in');
+    expect(relSelect.className).toContain('appearance-none');
+    expect(relSelect.className).toContain('pr-9');
+
+    // Sort by Result ascending then descending
+    const resultSortBtn = screen.getByRole('button', { name: 'Result' });
+    await userEvent.click(resultSortBtn);
+    const rowsAsc = screen.getAllByRole('row').slice(1);
+    expect(rowsAsc[0].textContent).toContain('exo.test.result-0001');
+    expect(rowsAsc[1].textContent).toContain('exo.test.result-0002');
+
+    await userEvent.click(resultSortBtn);
+    const rowsDesc = screen.getAllByRole('row').slice(1);
+    expect(rowsDesc[0].textContent).toContain('exo.test.result-0002');
+
+    // Open a result from the filtered registry and return via Back to registry preserving filters
+    await userEvent.click(screen.getAllByRole('link', { name: 'exo.test.result-0002' })[1]);
+    const backLink = await screen.findByRole('link', { name: /Back to registry/ });
+    expect(backLink).toHaveAttribute('href', expect.stringContaining('q=exo.test'));
+    expect(backLink).toHaveAttribute('href', expect.stringContaining('reliability=in'));
+    await userEvent.click(backLink);
+    expect(await screen.findByLabelText('Search')).toHaveValue('exo.test');
+    expect(screen.getByLabelText('Reliability')).toHaveValue('in');
+  });
 });
