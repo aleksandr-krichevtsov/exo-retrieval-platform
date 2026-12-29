@@ -4,10 +4,10 @@
 [![Integrity](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/workflows/integrity.yml/badge.svg?branch=main)](https://github.com/aleksandr-krichevtsov/exo-retrieval-platform/actions/workflows/integrity.yml)
 
 **Status:** All local offline test suites (including `@vitest/coverage-v8` frontend coverage gate), property-based tests, mutation checks, load/stress benchmarks, Page Object Model
-Playwright E2E + `axe-core` WCAG 2.1 AA checks, and qualitative audits are implemented and executed on **16 December 2026**.
+Playwright E2E + `axe-core` WCAG 2.1 AA checks, and qualitative audits are implemented and executed on **16 December 2026** *(defect register updated 29 December 2026 after fixing `DEF-035`–`DEF-039` and deploying to Azure on 19 December 2026)*.
 GitHub Actions CI (`.github/workflows/ci.yml`, `.github/workflows/integrity.yml`) executes all automated backend, frontend,
-ML, cryptography, container, database, and infrastructure suites on clean `ubuntu-24.04` runners (all 11 `ci.yml` jobs + 3 `integrity.yml` jobs green on `73b0276`; the newly added `web` V8 coverage gate (`coverage-web`) and Playwright Chromium E2E step in `web` are verified locally and marked 🟡 until their first GitHub Actions run on S7 push).
-Marks: ✅ = verified by command or recorded evidence · 🟡 = logic verified locally/offline, live cloud / first CI run / external-user run pending · ⚠️ = known limitation.
+ML, cryptography, container, database, and infrastructure suites on clean `ubuntu-24.04` runners (all 11 `ci.yml` jobs — including the `web` V8 coverage gate `coverage-web` and Playwright Chromium E2E step added in S7 — plus 3 `integrity.yml` jobs passed green from run `#12` on `c941f13` through `#26` on `3749aa5`).
+Marks: ✅ = verified by command or recorded evidence · 🟡 = logic verified locally/offline, external-user or optional check pending · ⚠️ = known limitation.
 
 > **Quick navigation:**
 > - [Requirements Traceability Matrix, 42 Test Cases & Checklists](test-cases.md) ([machine-readable JSON](test-cases.json))
@@ -74,7 +74,7 @@ addresses both testing criteria declared in the approved diploma application:
 | 5b | Qualitative: heuristic evaluation (Nielsen 10) & cognitive walkthroughs (`CW-01`–`CW-03`) | ✅ | [qualitative-audit.md](qualitative-audit.md) §2–§3 | Inspect severity ratings (`0`–`4`) and Wharton Q1–Q4 tables |
 | 5c | Qualitative: UX issues supported with screenshots, guidelines & live logs | ✅ | Links to `docs/adaptive/screens/` (61 screenshots), `docs/frontend/lighthouse/`, `docs/ux/ux-specification.pdf`, `docs/ai-assistant/evidence/dialogs-gemini.md` | Follow embedded evidence links in [qualitative-audit.md](qualitative-audit.md) |
 | 6 | Automated checks (UI, API, load, static) with proper architecture (Page Object Model, reusable fixtures) | ✅ | `web/e2e/pages/` (4 Page Objects actively used in `retrieval.spec.ts`, `registry.spec.ts`, `assistant.spec.ts`), `web/e2e/mock-api.ts`, `tests/load/gateway-load.k6.js`, `scripts/check-containers.mjs` | Inspect `web/e2e/pages/*.page.ts` and `web/e2e/{retrieval,registry,assistant}.spec.ts` |
-| 7 | CI/CD pipelines automatically executing tests and producing logs & coverage artifacts | ✅ (`web` coverage gate & Playwright step 🟡 pending S7 push) | `.github/workflows/ci.yml` (11 jobs) + `.github/workflows/integrity.yml` (3 jobs) | Check GitHub Actions logs & uploaded coverage/trace artifacts (green on `73b0276`); see [docs/cicd/README.md](../cicd/README.md) |
+| 7 | CI/CD pipelines automatically executing tests and producing logs & coverage artifacts | ✅ (passed green from run `#12` on `c941f13` through `#26` on `3749aa5`) | `.github/workflows/ci.yml` (11 jobs) + `.github/workflows/integrity.yml` (3 jobs) | Check GitHub Actions logs & uploaded coverage/trace artifacts; see [docs/cicd/README.md](../cicd/README.md) |
 | 8 | Advanced visualizations in a consolidated dashboard | ✅ | §7 (`fig1` coverage, `fig2` pyramid/LOC, `fig3` cycle & mutation trends, `fig4` defect analytics, `fig5` load curves, `fig6` RTM) | Inspect figures in §7 and reproduce with `ml/.venv/Scripts/python.exe scripts/make-testing-charts.py` |
 | 9 | Comparisons of testing tools/methodologies with justified conclusions & future recommendations | ✅ | §9 (Tools & Methodologies Comparison + Roadmap) | Read §9 comparison matrix and prioritized recommendations |
 
@@ -103,8 +103,8 @@ and its configuration are documented."
 charts (§7), 39-defect execution report ([test-report.md](test-report.md)), qualitative exploratory (`ET-01`–`ET-06`, incl. live 35-min `ET-06` session), heuristic, cognitive & transcript
 audits ([qualitative-audit.md](qualitative-audit.md)), and documented + executed professional tools (live **Postman/Newman**
 `11/11` requests / `21/21` assertions in [newman-run-2026-12-16.txt](evidence/newman-run-2026-12-16.txt), Playwright + `axe-core`,
-Lighthouse, Ajv, k6); **Pending** for external volunteer timed usability test (BA NFR-6, scheduled before pre-defense)
-and live Azure cloud batch/uptime runs (subscription expired).
+Lighthouse, Ajv, k6), plus live Azure deployment and 1,000-spectrum K1/K4 verification completed 19–24 December 2026
+([docs/cloud](../cloud/README.md)); **Pending** for external volunteer timed usability test (BA NFR-6, scheduled before pre-defense).
 
 ---
 
@@ -119,7 +119,7 @@ and live Azure cloud batch/uptime runs (subscription expired).
 | 3 | Comprehensive unit tests following FIRST principles (common + edge cases) | ✅ | 675 unit/component/property checks across 2 languages (TypeScript/JS & Python) and 8 local suites; §4.2 FIRST table | Inspect `spectrum-csv.test.ts`, `rate-limiter.test.ts`, `registry.service.test.ts`, `web/src/{features,pages}/`, `test_api.py`, `test_dsse_keys.py` |
 | 4 | Integration tests validating component interactions (API, DB, auth/RBAC, config) | ✅ | `services/*/*.int.test.ts` (16 real PG/MQ/Redis tests), `db/scripts/verify.sh` (39), `db/cloud/test-cloud-setup.sh` (15), `infra/scripts/test-scripts.sh` (79), `contract-test.mjs` (103) | Run CI `integration`, `db-cloud`, `infra` jobs or `scripts/check-all.sh` |
 | 5 | Frontend UI automated tests (component + E2E) | ✅ | `web/src/**/*.test.ts(x)` (103 Vitest tests across 20 files + V8 coverage gate `≥ 70%` across all `web/src/`) + `web/e2e/*.spec.ts` (108 Playwright tests incl. 64 `axe-core` WCAG 2.1 AA checks) | `cd web && npm run coverage && npm run test:e2e` |
-| 6 | All automated tests run in CI on clean infrastructure with visible logs | ✅ (`web` coverage gate & Playwright step 🟡 pending S7 push) | `.github/workflows/ci.yml` (11 jobs incl. `web` coverage + Playwright E2E) + `.github/workflows/integrity.yml` (3 jobs) | Inspect Actions runs (all existing jobs green on `73b0276`; new `web` coverage + Playwright steps verified locally and run on S7 push) |
+| 6 | All automated tests run in CI on clean infrastructure with visible logs | ✅ (all 11 `ci.yml` jobs + 3 `integrity.yml` jobs green from run `#12` through `#26`) | `.github/workflows/ci.yml` (11 jobs incl. `web` coverage + Playwright E2E) + `.github/workflows/integrity.yml` (3 jobs) | Inspect Actions runs (`c941f13`..`3749aa5`); see [docs/cicd/README.md](../cicd/README.md) |
 | 7 | Testing strategy, test types, tools, local run instructions & justified coverage gaps | ✅ | §3, §4, §10, §11 | Read §3.4 (coverage gaps) and §10 (reproduction commands) |
 | 8 | Clear naming convention & directory structure | ✅ | §4.1 (`*.test.ts(x)`, `*.property.test.ts`, `*.int.test.ts`, `*.spec.ts`, `test_*.py`, `e2e/pages/*.page.ts`) | Inspect repository layout |
 
@@ -159,7 +159,7 @@ CI on a clean environment, description of testing strategy and known coverage ga
 `74.1 %` / CI unit+integration `86.9 %`, `web/` all `web/src/` `93.8 %` L / `85.9 %` B / `83.7 %` F and core `90.6 %` L via `@vitest/coverage-v8`, `services/inference` `93 %`, `services/assistant` `91 %`, `ml/exo_ml` `92 %`,
 `integrity/exo_integrity` `96 %` Win / `97 %` Linux CI), plus `103` Vitest unit/component tests, `106` passing (`+2` desktop-touch
 skipped = `108` total) Playwright E2E/accessibility checks, `103` OpenAPI contract tests, and `23/24` mutation-test kill
-rate. Root [`README.md` §Tests and coverage](../../README.md#tests-and-coverage) documents every local command and CI coverage artifact path; the newly added `web` coverage gate and Playwright CI steps are verified locally and pending their first GitHub Actions run on S7 push.
+rate. Root [`README.md` §Tests and coverage](../../README.md#tests-and-coverage) documents every local command and CI coverage artifact path; the `web` coverage gate and Playwright CI steps passed green on GitHub Actions from run `#12` (`c941f13`) onwards.
 
 ---
 
@@ -184,12 +184,12 @@ rate. Root [`README.md` §Tests and coverage](../../README.md#tests-and-coverage
 
 ### 3.2 Entry and Exit Criteria
 
-| Gate | Criteria | Current Status (16 Dec 2026) |
+| Gate | Criteria | Current Status (updated 29 Dec 2026) |
 |---|---|---|
 | **Entry** | Requirements frozen in revised BA (`2026-11-11`); OpenAPI/AsyncAPI specs linted; migrations & deterministic test seeds (`db/test-data/`) load cleanly; CI runner definitions committed. | ✅ Met |
-| **Exit — Functional & Automated** | 100 % of offline automated suites exit `0`; every coverage-gated module meets its CI floor (`≥ 70%` / `≥ 80%` / `≥ 90%`); `0` open Critical defects; all `Must` requirements traced in RTM; core UC-1/UC-2 have `0` open High defects. | ✅ Met for core UC-1/UC-2 (`0` failed local suites; `0` open Critical); ⚠️ `1` open High defect in optional AI Assistant (`DEF-035`, live SSE failure caught in `ET-06`, scheduled for fix) |
-| **Exit — Security & Accessibility** | `0` moderate+ vulnerabilities in audited backend/DB/Python manifests; `131/131` container security checks & `21/21` digest pins pass; `0` `axe-core` WCAG 2.1 A/AA violations across all 16 pages × 2 themes × 2 devices. | ✅ Met (`web/` npm audit limitation explicitly disclosed) |
-| **Exit — Non-Functional & Live Cloud** | Per-spectrum latency `≤ 1,000 ms` (NFR-1); live 1,000-spectrum Azure batch (K1/K4), live HTTPS uptime (NFR-5), and ≥ 3 external volunteer usability sessions (NFR-6) completed. | 🟡 Partial — NFR-1 **PASS** (`180.9 ms` standalone / `322.1 ms` 1-VU HTTP p50 across 20 runs); cloud & volunteer runs pending Azure subscription & next session |
+| **Exit — Functional & Automated** | 100 % of offline automated suites exit `0`; every coverage-gated module meets its CI floor (`≥ 70%` / `≥ 80%` / `≥ 90%`); `0` open Critical defects; all `Must` requirements traced in RTM; `0` open High defects. | ✅ Met (`0` failed local suites; `0` open Critical, `0` open High — `DEF-035`–`DEF-039` fixed with regression tests on 29 Dec 2026; only `DEF-031` Medium concurrent free-tier latency remains open) |
+| **Exit — Security & Accessibility** | `0` moderate+ vulnerabilities in audited backend/DB/Python manifests; `140/140` container security checks & `22/22` digest pins pass; `0` `axe-core` WCAG 2.1 A/AA violations across all 17 pages × 2 themes × 2 devices. | ✅ Met (`web/` npm audit limitation explicitly disclosed) |
+| **Exit — Non-Functional & Live Cloud** | Per-spectrum latency `≤ 1,000 ms` (NFR-1); live 1,000-spectrum Azure batch (K1/K4), live HTTPS uptime (NFR-5), and ≥ 3 external volunteer usability sessions (NFR-6) completed. | 🟡 Partial — NFR-1 **PASS** (`180.9 ms` standalone / `322.1 ms` 1-VU HTTP p50), live Azure deployment (19 Dec) & K1 `4.3 min` / K4 `95.5 %` **PASS** (24 Dec, [docs/cloud](../cloud/README.md)); external volunteer test (NFR-6) pending |
 
 ### 3.3 Risk-Based Test Prioritization
 
@@ -205,7 +205,7 @@ Prioritization maps directly to the nine project risks in Business Analysis §5 
 
 ### 3.4 What Is NOT Tested and Why (Explicit Scope Exclusions)
 
-1. **Live Azure cloud deployment (`cd.yml`, `uptime.yml`, NFR-5 uptime ≥ 99 %, live HTTPS TLS, live K1/K4 1,000-spectrum batch, 10k-row cloud DB search):** The student's Azure for Students subscription expired before cloud provisioning. All IaC templates (`infra/*.bicep`), deployment/rollback scripts (`79` fake-`az` checks), managed-DB setup (`15` live non-superuser Postgres checks), and KPI harness (`6` unit tests + `5` exporter tests) are verified offline; live cloud runs stay marked `NOT EXECUTED` / `PARTIAL`.
+1. **Live Azure cloud deployment (`cd.yml`, `uptime.yml`, NFR-5 uptime, live K1/K4 1,000-spectrum batch):** At the 16 December Cycle 5 snapshot, the Azure subscription had not yet been renewed so those RTM items were marked `NOT EXECUTED` / `PARTIAL`. On **19–24 December 2026**, the platform was deployed live on Azure (`cd` `#27`, `#32`, `#33`), `uptime.yml` began continuous checks, and the live 1,000-spectrum benchmark passed K1 (`4.3 min ≤ 20 min`) and K4 (`95.5 %`) — see [docs/cloud/README.md](../cloud/README.md); the Cycle 5 RTM snapshot below retains the 16 December numbers unchanged for provenance.
 2. **External volunteer usability test (BA NFR-6: ≥ 3 volunteers complete UC-1 in ≤ 3 min without help):** Scheduled prior to pre-defense with informed consent; no volunteer timings are invented.
 3. **Stage-1 ADC 2025/2024 signal extraction (`US-1.2`, `US-3.1`–`US-3.3`):** `Should`/`Could` priority, deferred under BA MoSCoW cut order. Repository compliance (zero Kaggle raw files stored) IS verified (`TC-003`).
 4. **Web Worker thread & `web/` `npm audit` gate:** `@vitest/coverage-v8` enforces a hard `≥ 70 %` line-coverage gate across **all `web/src/`** (measured **`93.8 %` lines**, `85.9 %` branches, `83.7 %` functions across 103 Vitest tests in 20 files; core `api+features+lib+stores` = `90.6 %` lines) and uploads `coverage-web` in CI. Only the 40-line browser Web Worker wrapper `web/src/features/retrieval/check.worker.ts` remains uncovered in jsdom (its CSV validation core `spectrum-csv.ts` is at `100 %` lines, and batch worker execution runs in real Chromium via Playwright `e2e/retrieval.spec.ts`). Separately, `web/` has 34 pre-existing `npm audit` findings (4 high in production dependencies, disclosed in `docs/cicd/README.md` Limitation #9) and is not yet gated on `npm audit`.
@@ -465,7 +465,7 @@ All numbers below come directly from `node scripts/collect-test-metrics.mjs --wr
 | **Code coverage range (7 gated suites)** | **`74.1 %` – `97.0 %`** (`web/` all `web/src/` **`93.8 %`**, core `90.6 %`) | `≥ 70 %` (gates `70/80/90 %`) | Every gated backend, frontend, ML, assistant, and cryptography suite clears its threshold with margin |
 | **Mutation kill score (24 targeted mutants)** | **`95.8 %` raw (`23/24`) / `100.0 %` non-equivalent** | `≥ 85 %` | Up from `87.5 %` after fixing M15 & M23 assertion gaps (`DEF-033`) |
 | **WCAG 2.1 Level AA automated checks** | **64 / 64 checks (`0` violations)** | `0` violations | 16 pages (incl. `/assistant`) × 2 themes × 2 viewports via `@axe-core/playwright` |
-| **Real defects logged (`C1`–`C5`)** | **39 total · 33 Fixed & Retested · 6 Open (`DEF-031`, `DEF-035`–`DEF-039`)** | `0` open Critical | 84.6 % closure rate; 5 real open defects (`DEF-035` High live `/assistant` SSE + `DEF-036`–`DEF-039` Low UI) were caught during live exploratory session `ET-06` |
+| **Real defects logged (`C1`–`C5`)** | **39 total · 38 Fixed & Retested (`97.4 %`) · 1 Open (`DEF-031` Medium)** | `0` open Critical / High | 97.4 % closure rate (`0` open Critical, `0` open High); `DEF-035`–`DEF-039` caught in live `ET-06` on 16 Dec were fixed with regression tests on 29 Dec 2026 |
 | **Defect density** | **`1.36` / KLOC** (app code, `28.7 KLOC`) · **`1.23` / KLOC** (full repo, `31.7 KLOC`) | Industry benchmark 1–5 / KLOC | Healthy defect density; test-to-code ratio averages `0.42` (`13,276` test LOC / `31,719` prod LOC), peaking at `0.85` (`integrity`) and `0.82` (`inference`) |
 | **Defect leakage to CI / Live Runtime** | **3 CI (`7.7 %`) + 8 Live Runtime (`20.5 %`)** | Minimize late leakage | **71.8 %** (`28/39`) caught before CI/runtime (Code Review `16` = `41.0 %`, Unit/Local `6` = `15.4 %`, Cross-OS `6` = `15.4 %`); live human exploration `ET-06` caught `5` defects (`12.8 %`) missed by mocked automated suites |
 
@@ -497,7 +497,7 @@ All numbers below come directly from `node scripts/collect-test-metrics.mjs --wr
 | **C2** | 4 Dec | Async RabbitMQ, Outbox/Inbox, Observability | 0 | `387` | `5 / 5` | Not yet gated | Adding async messaging introduced failure modes (`DEF-012`–`DEF-015`), proving the need for fault-injection testing (`resilience.mjs`). |
 | **C3** | 5–8 Dec | S1 Back-end + S2 Containerization + CI | 6 | `685` | `4 / 4` | Node `72.6 %` (`87.6 %` int), Inf `90 %` | First GitHub Actions runs (`#2`, `#3`) immediately caught lint/hadolint regressions; coverage gates locked floor at `70 %`/`80 %`. |
 | **C4** | 11–14 Dec | S3 ML + S4 Cryptography + S5 Cloud/CI-CD | 13 | `1,076` | `7 / 7` | ML `92 %`, Int `97 %`, Inf `92 %` | Windows-with-spaces testing caught Critical fail-open verifier (`DEF-021`); code review caught CI password leak (`DEF-023`). |
-| **C5** | 15–16 Dec | S6 AI Assistant + S7 Testing Consolidation | **14** | **`1,323`** *(of 1,326)* | `12 / 6` *(6 open)* | Node `74.1 %` (`86.9 %` int), Web `93.8 %` all (`90.6 %` core), Inf `93 %`, Asst `91 %`, ML `92 %`, Int `97 %` CI | Live Gemini testing exposed hidden thinking truncation (`DEF-029`) & fallback polarity error (`DEF-031`); mutation testing tightened assertions (`DEF-033`); `@vitest/coverage-v8` (`93.8 %` all `web/src/`), Playwright E2E/axe, and live Newman (`11/11`, `21/21`) verified; live `ET-06` caught 5 real runtime/UI defects (`DEF-035`–`DEF-039`) missed by mocked tests. |
+| **C5** | 15–16 Dec *(R2 fixes 29 Dec)* | S6 AI Assistant + S7 Testing Consolidation | **14** | **`1,323`** *(of 1,326)* | `12 / 11` *(1 open)* | Node `74.1 %` (`86.9 %` int), Web `93.8 %` all (`90.6 %` core), Inf `93 %`, Asst `91 %`, ML `92 %`, Int `97 %` CI | Live Gemini testing exposed hidden thinking truncation (`DEF-029`) & fallback polarity error (`DEF-031`); mutation testing tightened assertions (`DEF-033`); `@vitest/coverage-v8` (`93.8 %` all `web/src/`), Playwright E2E/axe, and live Newman (`11/11`, `21/21`) verified; live `ET-06` caught 5 real runtime/UI defects (`DEF-035`–`DEF-039`), all 5 fixed with regression tests on 29 Dec 2026. |
 
 ### 7.4 How Automated Testing & Reviews Improved Code Quality (Selected Case Studies)
 
@@ -522,12 +522,7 @@ table, and three step-by-step Wharton cognitive walkthroughs (`CW-01`–`CW-03`)
   across all 64 page-theme-viewport checks, and 100/100 Lighthouse Accessibility scores (`docs/frontend/lighthouse/summary.md`).
 - **UX defects found and fixed (Cycles 1–5):** mobile Result page CLS `0.165 → 0.000` (`DEF-005`), 200 px watch overflow (`DEF-008`),
   Tailwind touch-target collision on desktop (`DEF-010`), and missing `/assistant` Playwright E2E/a11y coverage (`DEF-034`).
-- **Open qualitative & live-runtime findings (disclosed honestly from `ET-05` & `ET-06`):** live Docker Compose `/assistant`
-  SSE returned `"The answer could not be completed."` (`DEF-035`, High, `ET-06` `17:27`, blocking live streaming & `Sources (n)` verification);
-  four real visual/UI defects logged (`DEF-036` `/sign-in` desktop vertical scroll, `DEF-037` flush native `<Select>` arrows + missing
-  `/registry` sort/Back-with-filters, `DEF-038` `/assistant` Send button misalignment, `DEF-039` `<Input type="file">` visual clash & free-text licence);
-  NFR-6 external volunteer test (`≥ 3` users, UC-1 ≤ 3 min) is scheduled before pre-defense; and live fallback model `gemini-3.1-flash-lite`
-  showed a factual polarity error in D05 and false uncited warning on grouped `[S1, S2]` citations in D09 (`DEF-031`).
+- **Qualitative & live-runtime follow-up (`ET-05` & `ET-06`, updated 29 Dec 2026):** all five defects discovered during live session `ET-06` (`DEF-035` High live `/assistant` restart `LocalEmbedder` error and `DEF-036`–`DEF-039` Low UI polish defects) plus the grouped-citation & tool-label fixes for `DEF-031` (`83b8007` + `rich-text.tsx`, 25 Dec live dialog re-run `15/15` with no errors in D02/D05) have been fixed and verified with regression tests. Remaining open items: NFR-6 external volunteer test (`≥ 3` users, UC-1 ≤ 3 min) scheduled before pre-defense, and live free-tier concurrent latency `p95 = 13.03 s > 10 s` (`DEF-031`).
 
 ---
 
@@ -546,10 +541,8 @@ table, and three step-by-step Wharton cognitive walkthroughs (`CW-01`–`CW-03`)
 
 ### 9.2 Prioritized Recommendations for Future Improvements
 
-1. **Execute NFR-6 external usability study & live Azure K1/K4 benchmark (Pre-Defense Priority 1):** Recruit ≥ 3 unassisted
-   volunteers (with consent form) to time UC-1 (`≤ 3 min`), and run `cd.yml` + `scripts/measure-kpi.mjs` + `uptime.yml`
-   once an Azure subscription is active.
-2. **Fix AI Assistant live-runtime & UI defects (`DEF-035`, `DEF-031`, `DEF-036`–`DEF-039`):** Diagnose and fix the unhandled live Docker Compose `/v1/chat/stream` exception (`DEF-035`, `api.py:298`), update `_CITATION` regex in `services/assistant/orchestrator.py` for `[S1, S2]` tags, add a polarity reminder to prompt T2, and resolve the four `ET-06` UI polish defects (`DEF-036`–`DEF-039`).
+1. **Execute NFR-6 external usability study (Pre-Defense Priority 1):** Recruit ≥ 3 unassisted volunteers (with consent form) to time UC-1 (`≤ 3 min`). *(Live Azure deployment `cd.yml`, `uptime.yml`, and the 1,000-spectrum K1/K4 benchmark were completed on 19–24 December 2026 — see [docs/cloud](../cloud/README.md).)*
+2. **Re-test AI Assistant concurrent latency under paid/higher-RPM quotas (`DEF-031`):** `DEF-035`–`DEF-039` and grouped `[S1, S2]` citation parsing (backend `83b8007` + frontend `rich-text.tsx`) were resolved on 25–29 December 2026; only the free-tier concurrent p95 (`13.03 s > 10 s`) remains open.
 3. **Resolve `web/` dependency audit:** Upgrade transitive frontend dependencies to clear the 34 `npm audit` advisories (4 high in prod deps) so `npm audit` can be promoted to a hard CI gate alongside `services/` and `db/`.
 4. **Expand cross-browser & Stryker/Hypothesis coverage:** Add WebKit/Firefox projects to Playwright CI on nightly runs,
    replace hand-rolled PRNG loops with `fast-check` / `hypothesis` shrinking, and enable `SONAR_TOKEN` so SonarCloud acts
@@ -594,10 +587,10 @@ RABBITMQ_PASSWORD=<from .env> node scripts/resilience.mjs
 
 ## 11. Known Limitations, Decisions & Use of AI Tools
 
-- **Known limitations:** Summarized in §3.4 (no live Azure cloud deployment yet; NFR-6 external volunteer test scheduled;
+- **Known limitations:** Summarized in §3.4 (NFR-6 external volunteer test pending;
   Stage-1 ADC deferred per MoSCoW; `web/` has 34 pre-existing `npm audit` advisories not yet gated in CI and its 40-line `check.worker.ts` wrapper is covered in Playwright Chromium rather than jsdom; live Gemini
-  concurrent p95 `13.03 s > 10 s` and D05 polarity slip open as `DEF-031`; live Docker Compose `/assistant` SSE failure (`DEF-035`, High) and four UI polish bugs (`DEF-036`–`DEF-039`, Low) discovered during `ET-06` open for next sprint; H1 `temperature` K2a `2.890 > 1.0` disclosed
-  in `docs/ml/README.md`; physical foldable/Safari/Firefox untested).
+  concurrent p95 `13.03 s > 10 s` remains open as `DEF-031` while `DEF-035`–`DEF-039` were fixed on 29 Dec 2026; H1 `temperature` K2a `2.890 > 1.0` disclosed
+  in `docs/ml/README.md`; physical foldable/Safari/Firefox untested; live Azure deployment and K1/K4 benchmark were completed 19–24 Dec 2026 after the Cycle 5 snapshot).
 - **Decisions recorded:** All architectural choices (Page Object Model scope, targeted mutation engine, Windows/Linux
   parity skips, excluding `docs/testing/evidence/` from the RAG corpus snapshot while indexing `docs/testing/README.md`,
   wiring Playwright Chromium E2E into CI `web` job) are traceable directly in repository commit history (`git log`) and

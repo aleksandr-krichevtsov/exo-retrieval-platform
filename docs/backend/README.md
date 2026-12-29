@@ -1,8 +1,8 @@
 # Back-end (criterion 2)
 
-**Status:** implemented and checked locally; the CI workflow ran green on GitHub Actions for commit `86e2a14` (8 December 2026) · **Date:** 10 December 2026 · **Scope:** the services in `services/`,
-the database migrations in `db/`, the local stack in `docker-compose.yml` and `deploy/`, the CI workflow in
-`.github/workflows/ci.yml`.
+**Status:** implemented, checked locally and in GitHub Actions CI (green from `86e2a14` on 8 December 2026 through run `#26` on `3749aa5`, [docs/cicd](../cicd/README.md)), and **deployed on Azure since 19 December 2026** ([docs/cloud](../cloud/README.md)) · **Date:** 10 December 2026 *(updated 29 December 2026 after Stage 4 additions and pre-defense audit)* · **Scope:** the services in `services/`,
+the database migrations in `db/`, the local stack in `docker-compose.yml` and `deploy/`, the CI/CD workflows in
+`.github/workflows/`.
 
 The back end of Exo Retrieval stores spectra, runs retrievals and keeps the results with their provenance (BA:
 UC-1, UC-2, US-2.x, US-5.x). It is built as six services: an API gateway, four business services on NestJS
@@ -38,7 +38,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 | API description | OpenAPI generated from the code for every service (`docs/api/reference/openapi.yaml`, Redoc page, guides; inference: `docs/api/reference/services/inference.openapi.json`); AsyncAPI for the messages (`docs/architecture/asyncapi.yaml`) | https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/ ; `GET /api/<service>/openapi.json` through the gateway |
 | Global error handling | `common/src/errors.ts` (one filter for every Nest service: one error body, database errors mapped to 409/422, server errors logged with stack, the cause never shown to the client); the gateway and the inference service answer with the same body | unit tests `common/src/web.test.ts`, `services/inference/test_api.py`; e.g. `curl -i localhost:8080/api/catalog/datasets` (no token) → 401 with `{statusCode, error, message, correlationId}` |
 | Structured logs | One JSON line per event in every service (time, level, service, correlation ID, trace and span IDs), pushed to Loki; Python: `observability.py` | Grafana → Explore → Loki `{app="exo-retrieval"}`; unit tests `test_observability.py`, `web.test.ts` |
-| Production deployment, accessible to external users | **Prepared, not yet running** — Azure Container Apps with Infrastructure as Code and a deployment pipeline are in the repository (criteria Cloud and CI/CD: [docs/cloud](../cloud/README.md), [docs/cicd](../cicd/README.md)); the public URL exists after the author's first deployment. Until then: the whole stack from the repository with `docker compose up -d --build` | [Known limitations](#known-limitations) |
+| Production deployment, accessible to external users | **Deployed on Azure since 19 December 2026** — Azure Container Apps with Bicep Infrastructure as Code (`infra/`) and `.github/workflows/cd.yml` (public URL, approved releases `#27` / `#32`, smoke test and K1/K4 measurements in [docs/cloud](../cloud/README.md) and [docs/cicd](../cicd/README.md)); locally the stack runs with `docker compose up -d --build` | [docs/cloud](../cloud/README.md); [docs/cicd](../cicd/README.md) |
 | Unit tests, coverage ≥ 70 % with a tool | Node: 107 unit tests, **72.5 % of lines** (Node.js test coverage, `services/scripts/coverage.mjs`; every source file counts, files no test loads as 0 %; not counted: tests, test support in `common/src/testing/`, the six `main.ts` entry points and `common/src/tracing.ts`; the figure moves by ±0.1 between runs because some paths depend on timing); Python: 65 unit tests, **92 %** with branch coverage (coverage.py) | `cd services && npm run coverage`; `cd services/inference && python -m coverage run -m unittest && python -m coverage report`; tables in [evidence](evidence/) |
 | No paid libraries | All dependencies are open source (licences in the package files; code shipped from other projects in `THIRD_PARTY_NOTICES.md`); Redis 8 runs unmodified as a separate container under its AGPLv3 option | package files |
 | No vulnerable packages | `npm audit`: services **0** (was 18: 9 moderate, 8 high, 1 critical), db **0** (was 4); `pip-audit`: **0** | `npm audit` in `services/` and `db/`; `python -m pip_audit -r services/inference/requirements.txt`; CI job `node`/`python` |
@@ -55,14 +55,14 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 
 | Claimed | Where | How to check |
 |---|---|---|
-| CI/CD: image → registry → deployment, secrets injected | CI builds 9 images (shared `node-base`, five Node services, inference, migration job, web) through `scripts/build-images.sh` and pushes them to GitHub Container Registry from `main` only after every check, including the SonarCloud and Containerization gates, passed. Deployment is a separate workflow, `cd.yml` (Azure, OIDC login, secrets from Key Vault, manual approval, automatic rollback): see [docs/cicd](../cicd/README.md); it has not yet run against Azure | Actions → workflow `ci` → job `images`; Packages of the repository |
+| CI/CD: image → registry → deployment, secrets injected | CI builds 11 images (shared `node-base`, six Node services incl. `analytics`, `inference`, `assistant`, `migrate`, `web`) through `scripts/build-images.sh` and pushes them to GitHub Container Registry from `main` only after every check passes. `.github/workflows/cd.yml` deploys the exact CI-built `sha-` images to Azure Container Apps (OIDC login, secrets from Key Vault, manual approval, health-gated rollout, automatic rollback): live since 19 December 2026 (`cd` `#27`, `#32`, refused bad release `#33`, [docs/cicd](../cicd/README.md)) | Actions → `ci` / `cd`; Packages of the repository |
 | Microservices, each deployable alone | identity, catalog, retrieval, registry, inference + gateway; one image and one Compose service each | `docker compose up -d --build catalog` rebuilds only the catalog |
 | Asynchronous communication | RabbitMQ: commands and events with outbox/inbox, retries with delay, dead-letter queues, idempotent handlers | `docs/architecture/README.md` (Communication), `asyncapi.yaml`; `scripts/resilience.mjs` (11 checks) |
 | Caching | Redis, cache-aside with TTLs, invalidation on change, hit/miss/error metrics, works without Redis | [Cache](#cache); `redis-cli --scan --pattern 'exo:*'` after using the app; Grafana panels "Cache hit ratio", "Cache look-ups" |
 | Monitoring (Prometheus + Grafana) | Every service exposes metrics (HTTP, messages, outbox, dependency calls, jobs, inference, cache, process); dashboard `deploy/grafana/dashboards/exo-overview.json` | http://localhost:3000 → dashboard "Exo Retrieval — overview"; http://localhost:9090/targets |
 | Central log management | Loki; filter by service, level, correlation ID | Grafana → Explore → Loki `{service="retrieval", level="error"}` |
 | Request tracing | Correlation ID through gateway, services and messages; OpenTelemetry traces in Jaeger across HTTP and RabbitMQ (Node and Python) | http://localhost:16686; any response header `x-correlation-id` |
-| Alerting | Six Prometheus rules → **Alertmanager** → e-mail (locally into Mailpit); critical alerts go to a second recipient at once, warnings are grouped; a down service suppresses its own warnings | [Alerts](#alerts); [evidence/alerting.txt](evidence/alerting.txt); stop a service: `docker compose stop catalog`, wait ~1.5 min, open http://localhost:8025 |
+| Alerting | 14 Prometheus rules (6 core platform + 6 AI assistant + 2 real-time analytics) → **Alertmanager** → e-mail (locally into Mailpit); critical alerts go to a second recipient at once, warnings are grouped; a down service suppresses its own warnings | [Alerts](#alerts); [evidence/alerting.txt](evidence/alerting.txt); stop a service: `docker compose stop catalog`, wait ~1.5 min, open http://localhost:8025 |
 | Quality gates in CI | ESLint, pyflakes; unit tests with coverage gates (Node lines ≥ 70 %, Python ≥ 80 %); unit + integration tests against real PostgreSQL/RabbitMQ/Redis with a gate of **≥ 80 % of lines** (local run: 86.9 %); database rule checks; end-to-end, HTTP contract and AsyncAPI checks; `npm audit` / `pip-audit`; SonarCloud quality gate (when its token is set); images are published only if all of them pass | [CI](#ci-and-quality-gates) |
 
 ### Penalty list of the rubric
@@ -85,7 +85,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 | Modern framework, layers, SOLID, ORM, REST, central error handling, structured logs | ✅ (above) |
 | Orchestration of **inference** runs | ✅ jobs and batches through RabbitMQ, retries, dead letters, timeouts |
 | Orchestration of **training** runs | ⚠️ not in the platform: training runs as scripts in `ml/` (criterion Machine Learning); a training-run service is not built |
-| Production deployment with public access | ⚠️ templates, scripts and pipeline are ready ([docs/cloud](../cloud/README.md)); the public URL exists after the author's first deployment |
+| Production deployment with public access | ✅ Deployed on Azure since 19 December 2026 ([docs/cloud](../cloud/README.md), [docs/cicd](../cicd/README.md)) |
 
 ## Layers and SOLID
 
@@ -150,7 +150,7 @@ every password).
 
 ## Alerts
 
-`deploy/prometheus/rules.yml` (six rules of the platform; six more for the AI assistant, see [docs/ai-assistant](../ai-assistant/README.md)) → `deploy/alertmanager/alertmanager.yml` → e-mail through Mailpit.
+`deploy/prometheus/rules.yml` (14 rules total: six core platform rules below, six for the AI assistant in [docs/ai-assistant](../ai-assistant/README.md), and two for real-time analytics in [docs/realtime-analytics](../realtime-analytics/README.md)) → `deploy/alertmanager/alertmanager.yml` → e-mail through Mailpit.
 
 | Rule | Severity | Meaning |
 |---|---|---|
@@ -182,14 +182,14 @@ or Slack webhook) and keep its credentials in secrets.
 | `ml` | `pyflakes`, `exo_ml` unit & integration tests with **coverage ≥ 80 %**, model-bundle / DB-seed / inference-service SHA-256 and version sync check (`ml/scripts/check_model_sync.py`) |
 | `integration` | PostgreSQL 16, RabbitMQ 3.13.7, Redis 8.2.12 as service containers: roles, migrations, test data, `verify.sh`; unit + integration tests with **lines ≥ 80 %**; services started (`scripts/start-services.sh`); `scripts/e2e.sh`; HTTP contract test; AsyncAPI validation |
 | `sonarcloud` | SonarCloud analysis with `sonar.qualitygate.wait=true`; runs when the repository secret `SONAR_TOKEN` exists (`sonar-project.properties`) |
-| `containers` | `hadolint` on all 9 Dockerfiles, `scripts/check-containers.mjs` (120 checks across Dockerfiles, `.dockerignore` and 5 Compose combinations), `scripts/pin-digests.mjs --check` |
-| `images` | builds 9 images via `scripts/build-images.sh`; pushes `ghcr.io/<owner>/exo-<name>:<VERSION>` and `:sha-<commit>` only on `main` and only after `node`, `python`, `ml`, `integration`, `sonarcloud` and `containers` passed |
+| `containers` | `hadolint` on all 11 Dockerfiles, `scripts/check-containers.mjs` (140 checks across Dockerfiles, `.dockerignore` and 5 Compose combinations), `scripts/pin-digests.mjs --check`, `web/scripts/test-nginx-template.sh` (15 checks) |
+| `images` | builds 11 images via `scripts/build-images.sh`; pushes `ghcr.io/<owner>/exo-<name>:<VERSION>` and `:sha-<commit>` only on `main` and only after all upstream jobs (`node`, `web`, `python`, `assistant`, `ml`, `integration`, `sonarcloud`, `containers`, `db-cloud`, `infra`) passed |
 
 Integration tests (`*.int.test.ts`) start the real Nest application of a service in the test process (with the
 services it calls) against the real database, broker and cache, and call it over HTTP; they run when
 `INTEGRATION=1` and are skipped otherwise. The workflow file was checked with actionlint 1.7.12, and every action's
 version and inputs against the action's own `action.yml` ([evidence/ci-static-check.txt](evidence/ci-static-check.txt)).
-**The workflow ran green on GitHub Actions** for commit `86e2a14` on `main` (8 December 2026); the `ml` job added with the Machine Learning criterion runs from the next push. The SonarCloud
+**The workflow runs green on GitHub Actions** (from `86e2a14` on 8 December through run `#26` on `3749aa5`, covering all 11 jobs in `ci.yml` plus the 3 jobs in `integrity.yml`; see [docs/cicd](../cicd/README.md)). The SonarCloud
 organization and project keys in `sonar-project.properties` are the defaults SonarCloud gives an imported GitHub
 repository; they are confirmed when the project is created.
 
@@ -197,8 +197,7 @@ repository; they are confirmed when the project is created.
 
 Local run of `bash scripts/check-all.sh` on 10 December 2026, repeated after the ML change set (cloud workspace, native stack: PostgreSQL 16.15,
 RabbitMQ 3.12.1, Redis 7.0.15, Node.js 22.23, Python 3.13 — CI and the image use Python 3.12; fresh test data).
-The files in [evidence/](evidence/) are the saved outputs; the resilience, Redis, password-reset, alerting and
-graceful-stop checks are from 5 December and were not repeated.
+The files in [evidence/](evidence/) are the saved outputs of the 5–10 December back-end baseline; the resilience, Redis, password-reset, alerting and graceful-stop checks are from 5 December and were not repeated. *(Subsequent updates through 29 December 2026 added `services/analytics`, resolved all 16 ESLint `no-explicit-any` warnings via typed SQL row interfaces, `unknown`/`Envelope` message handlers, and test-helper ESLint scoping, and verified `services/` locally at **ESLint 0 errors / 0 warnings**, Prettier clean, and Node unit coverage **78.8 % lines / 87.9 % branches / 77.8 % functions**.)*
 
 | Check | Result | Evidence |
 |---|---|---|
@@ -240,13 +239,10 @@ file was validated with `docker compose config`.
 
 | Limitation | Impact | Plan |
 |---|---|---|
-| No production deployment running yet | The rubric's minimum "accessible to external users" is met only after the author's first deployment | Everything is prepared: [docs/cloud](../cloud/README.md#deployment) (Azure for Students, public URL, before the review window 11–23 December) |
-| Default `MODEL_BACKEND=stub` in `.env.example` / CI integration suite | Automated e2e (`scripts/e2e.sh`) and OpenAPI contract tests use the 8-bin `demo-8` test fixture (`db/test-data/01_test_data.sql`) | Switch to `MODEL_BACKEND=surrogate` + `db/scripts/load-abc-model.sh` for 52-bin scientific retrievals (`surrogate-maf5-0.1.0`, see `docs/ml/README.md`) |
-| Training runs are not orchestrated by the platform | Part of the application text for this criterion is not built | Training as reproducible scripts in `ml/`; a training-run service is not planned before the defense |
+| Default `MODEL_BACKEND=stub` in `.env.example` / CI integration suite | Automated e2e (`scripts/e2e.sh`) and OpenAPI contract tests use the 8-bin `demo-8` test fixture (`db/test-data/01_test_data.sql`) | Switch to `MODEL_BACKEND=surrogate` + `db/scripts/load-abc-model.sh` for 52-bin scientific retrievals (`surrogate-maf5-0.1.0`, active on Azure; see `docs/ml/README.md`) |
+| Training runs are not orchestrated by the platform | Part of the application text for this criterion is not built | Training as reproducible scripts in `ml/`; optional live epoch streaming via `ml/exo_ml/telemetry.py` (`docs/realtime-analytics`) |
 | SonarCloud needs the owner's sign-in and the `SONAR_TOKEN` secret | Until then the job prints that it was skipped | The student signs in with GitHub and sets the secret |
-| ESLint: 16 warnings for `any` in SQL row mappings | Weaker typing in those lines | Typed row interfaces (as in `retrieval.repository.ts`) |
-| The unit-test coverage is 2.5 points above its 70 % gate | A large untested addition can fail the CI job | Add tests with new code (the combined gate is 80 %, at 86.9 %) |
-| `web/` and `docs/api/tools/` dependencies have audit findings (31 and 12, including dev tools) | Outside the back end; the web image ships only built static files | Upgrade in the front-end and documentation tooling |
+| `web/` and `docs/api/tools/` dependencies have audit findings (34 and 12, including dev tools) | Outside the back end; the web image ships only built static files | Upgrade in the front-end and documentation tooling (`docs/cicd` Limitation #9) |
 | One RabbitMQ user for every service; outbox and inbox rows are never deleted | See `docs/architecture/README.md` | Per-service broker accounts and daily cleanup job (later work; base-image digest pinning was completed in Containerization) |
 
 ## Use of AI tools

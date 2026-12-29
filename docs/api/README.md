@@ -3,9 +3,11 @@
 Documentation of the HTTP API of the Exo Retrieval platform (criterion **API documentation** of the diploma project).
 Status: **1.0.0, 27 November 2026**.
 
-> The platform runs locally (Docker Compose); it is not deployed on the internet. Retrieval values come from an
-> inference stub until the model is trained (`softwareVersion` starts with `stub-`). The test users and data are
-> invented.
+> The platform runs locally (Docker Compose) and is deployed on Azure since 19 December 2026 (see
+> [docs/cloud](../cloud/README.md)); the guides and captured examples below target the local Docker Compose sandbox
+> (`http://localhost:8080`). The trained neural surrogate (`surrogate-maf5-0.1.0`, [docs/ml](../ml/README.md)) is
+> integrated behind `MODEL_BACKEND=surrogate`, while the 8-bin test fixture and the recorded examples below use the
+> deterministic inference stub (`softwareVersion` starts with `stub-`). The test users and data are invented.
 
 ## Contents
 
@@ -134,8 +136,8 @@ result, exports). Run it on the sandbox only.
 
 | Gap | Effect | Plan |
 |---|---|---|
-| No deployed server | The examples use `http://localhost`; a reader runs the sandbox or the mock server | Deployment with the Cloud criterion |
-| Values come from the inference stub | Example parameter values are placeholders | Re-record the examples when the model is trained |
+| Local sandbox URLs in OpenAPI | The OpenAPI `servers` list uses `http://localhost` and the local mock server (`127.0.0.1:4010`) so contract tests run locally; the live Azure URL (deployed 19 December 2026) is documented in [docs/cloud](../cloud/README.md) | Re-bundle with a production server entry if a permanent custom domain is attached |
+| Recorded examples use the 8-bin stub fixture | Example parameter values in `examples/captured/` are deterministic placeholders from `MODEL_BACKEND=stub` (`demo-8` grid), while the trained 52-bin surrogate (`surrogate-maf5-0.1.0`) is integrated via `MODEL_BACKEND=surrogate` ([docs/ml](../ml/README.md)) | Keep `demo-8` for fast CI contract checks or capture a second 52-bin example set |
 | The internal endpoints are documented only in the per-service files and the architecture guide | Not part of the public reference (the gateway refuses them) | — |
 | No consumer-driven contracts (Pact) | The contract test checks the provider against the reference, not each consumer's expectations | Pact between the web client and the gateway if more clients appear |
 | The web client's data models are written by hand | A change of the API is caught by the contract test and `scripts/e2e.sh`, not by the web type check | Generate `web/src/api/types.ts` from `reference/openapi.yaml` |

@@ -1,6 +1,6 @@
 # Cryptography: integrity and authenticity of models, data and published results (Criterion 7)
 
-**Status:** implemented and tested; the signing key in the repository is a **demo key** (see 7) · **Date:** 11 December 2026 · **Component:** `integrity/` (Python package `exo_integrity` and a zero-dependency Node.js verifier), model pin in `services/inference/surrogate_backend.py` · **Full report:** [`report.md`](report.md) · **Threat model:** [`threat-model.md`](threat-model.md)
+**Status:** implemented, tested and verified on GitHub Actions (`integrity.yml`); the publisher's **production key** (`kid` `1ad34b6f7dc6d65a…`, created `2026-12-11T16:02:05Z`) is active and signs all committed artefacts (`--require-purpose production` passes; initial demo key `e5f6ca2d…` retired `2026-12-11T16:06:14Z`, see 7) · **Date:** 11 December 2026 · **Component:** `integrity/` (Python package `exo_integrity` and a zero-dependency Node.js verifier), model pin in `services/inference/surrogate_backend.py` · **Full report:** [`report.md`](report.md) · **Threat model:** [`threat-model.md`](threat-model.md)
 
 ## 1. Context
 
@@ -47,7 +47,7 @@ Diagrams: [`diagrams/architecture.png`](diagrams/architecture.png) (where crypto
 | 12 | Theory compared with measurement | `scripts/birthday.py`, `scripts/timing.py` | `evidence/birthday.json`, `evidence/timing.json`; report section 5 |
 | 13 | Automated tests with coverage | `integrity/tests`, `verify/verify.test.mjs` | 205 Python tests, 97 % branch coverage of `exo_integrity` (gate 90 %, `evidence/coverage-integrity.txt`), 5 Node test groups |
 | 14 | Existing platform cryptography inventoried and checked | section 4 and `report.md` section 4 | `cd services && node ../integrity/scripts/argon2-params.mjs` (`evidence/argon2-params.json`); source files named in section 4 |
-| 15 | CI | `.github/workflows/integrity.yml` | jobs `python`, `node`, `artefacts` (not yet run on GitHub); `actionlint` reports no findings (`evidence/actionlint.txt`) |
+| 15 | CI | `.github/workflows/integrity.yml` | jobs `python`, `node`, `artefacts` (green on GitHub Actions); `actionlint` reports no findings (`evidence/actionlint.txt`) |
 | 16 | Standards and literature | `report.md` references | opened and checked (see section 9 for the two exceptions) |
 | 17 | End-to-end on the running platform | `scripts/e2e-publish.sh`, `evidence/e2e-publish-transcript.txt` | needs the platform stack running (`MODEL_BACKEND=surrogate`) |
 
@@ -114,7 +114,7 @@ Theory comparison: SHA-256 collision resistance is 128 bits (NIST SP 800-107 Rev
 * **D-3 Canonical JSON with integers only.** Floats are excluded to avoid platform-dependent formatting; shared test vectors for Python and Node.
 * **D-4 Checkpoint and prefix check as anchors.** The chain alone cannot detect rewrite or truncation (measured above).
 * **D-5 Pin optional, fail closed when set.** A pin is off by default to keep existing deployments working; a malformed pin raises an error rather than being ignored. The pin is read only by the surrogate backend: with `MODEL_BACKEND=stub` it is ignored without a warning. A mismatch stops the service with exit code 3, a malformed pin with exit code 1.
-* **D-6 Demo key in the repository.** Its private key was destroyed after signing the artefacts. `--require-purpose production` refuses it.
+* **D-6 Production key active; initial demo key retired.** During the initial 11 December session, a `demo` key (`e5f6ca2d…`, created `12:56:12Z`) signed the initial demonstration artefacts and its private part was destroyed. Later the same day the publisher generated the offline `production` key (`kid` `1ad34b6f7dc6d65a7cd66c5bdba97859a3bb74a76d88bd9bf75075ebd397b390`, `16:02:05Z`) on their own machine, retired the demo key (`16:06:14Z`), and re-signed the release manifest (`16:07:00Z`), the published result (`16:08:16Z`), and the log checkpoint (`16:08:29Z`). All three committed artefacts pass verification with `--require-purpose production`, which refuses the retired demo key.
 * **D-7 Private key container (defect found in my own first design).** The first version used PKCS#8 `BestAvailableEncryption`. Inspection with `openssl asn1parse` showed PBKDF2-HMAC-SHA256 with only 2,048 iterations (unlock 0.33 ms; `evidence/key-container-kdf.json`, reproduced by `integrity/scripts/legacy_kdf_check.py`), which makes passphrase guessing cheap, and the library documentation says the algorithm is a curated choice that can change. It was replaced by the OpenSSH container with bcrypt_pbkdf (64 rounds, about 0.48 s per guess). The change needs the `bcrypt` package; PKCS#8 keys made elsewhere can still be loaded.
 * **D-8 Azure Key Vault has no Ed25519.** The Key Vault documentation (key types, algorithms and operations) lists ECDSA, RSA and HMAC for signing. A production key therefore lives in an encrypted file on the publisher's machine. If hosting in Key Vault is required later, either keep the encrypted file as a Key Vault secret with a separate passphrase, or move to ECDSA P-256 (and change the verifiers).
 * **D-9 Verifier that did nothing (found by running the tests on Windows).** The Node verifier decided whether it was started as a program by comparing its module URL with `file://` + `argv[1]`. In a directory whose name contains a space (the student's `DIPLOMA PROJECT`) and on Windows the two strings differ; the program then did nothing and exited with code 0, that is, a verifier that reports success without checking. The comparison is now made on real file paths, and a regression test runs the verifier from a directory with a space and requires exit codes 0, 1 and 2. The Linux CI could not see it because the repository path there has no space.
@@ -125,7 +125,7 @@ Theory comparison: SHA-256 collision resistance is 128 bits (NIST SP 800-107 Rev
 
 * The chain proves integrity only from the moment an entry exists in a place the attacker cannot rewrite; it says nothing about earlier history.
 * Truncation and a full rewrite are detected only with an anchor (signed checkpoint, git history, CI check).
-* The demo key proves integrity of content, not who published it.
+* A retired demo key (`e5f6ca2d…`, retired `2026-12-11T16:06:14Z`) remains in `integrity/keys/keys.json` as history and is refused by `--require-purpose production`. All committed DSSE artefacts are signed by the active production key (`1ad34b6f7dc6d65a…`); associating that key with the real publisher still relies on out-of-band distribution of its `kid`.
 * A compromised publisher machine can sign anything; the platform does not protect against that.
 * A valid signature does not mean that the model's answer is scientifically correct (see the ML criterion for accuracy and calibration).
 * **What the signed claim "released model" rests on.** The model digest in a result's provenance is taken from the catalog record of the model version (`catalog.model_versions.artifact_sha256`), not computed from the file the service loaded. The service keeps the digest of the loaded bytes in memory (`artifact_sha256`) but does not log or return it. Only with the pin set is the loaded file tied to the released digest; without it a substituted file with an unchanged catalog record would still produce results carrying the released digest.
@@ -135,7 +135,7 @@ Theory comparison: SHA-256 collision resistance is 128 bits (NIST SP 800-107 Rev
 * The Node verifier is deliberately smaller than the Python one. It checks signatures, key policy, canonical form, the chain and the model digest, but not every semantic rule of the Python verifier (for example it does not check that a result has parameters, the format of the spectrum digest, duplicate or unsorted manifest paths, the line-length limit, or the status and creation date of key-ring entries). A result accepted by Node and rejected by Python is possible; the reverse was fixed during review. Python is the reference verifier; Node requires `--release` (or `--no-release-required`).
 * **Platforms.** All measurements and the CI run on Linux. On Windows the Python tests that need a working `bash` are skipped when `bash` is the WSL launcher without a distribution, the file-mode check of the key file is skipped (Windows does not keep POSIX permission bits; the passphrase and the NTFS access rules protect the file), and the log lock falls back to a lock file. A Windows checkout may also convert line endings of text files to CRLF in the working copy (the repository's `.gitattributes` keeps LF in the index and in the commits, and CI checks out LF). Manifests hash exact bytes, so such a copy fails verification (`SIZE_MISMATCH`, with a message that names the line endings as the cause); `git checkout -- <file>` or a fresh clone gives the bytes that were signed. Normalising line endings before hashing was rejected because it would make two different byte sequences verify as one. The parallel-append test was rewritten to start separate interpreters because Windows has no `fork`; whether the lock file is safe under Windows contention was **not** measured in the cloud session and is confirmed only by the student's run of the tests on Windows (see the decision log, S4-E7).
 * The append of a log entry reads the whole file, so its cost grows with the log; the 6,615 entries/s apply to logs of a few hundred entries.
-* The CI workflow `integrity.yml` was checked with `actionlint` and its commands were run locally, but it has not yet run on GitHub; `pip-audit` reported no known vulnerabilities for the pinned runtime requirements on 11 December 2026 (the result changes as vulnerabilities are published).
+* The CI workflow `integrity.yml` runs green on GitHub Actions on every push and pull request; `pip-audit` reported no known vulnerabilities for the pinned runtime requirements on 11 December 2026 (the result changes as vulnerabilities are published).
 
 ## 8. Requirements checklist
 
@@ -147,8 +147,8 @@ Theory comparison: SHA-256 collision resistance is 128 bits (NIST SP 800-107 Rev
 | Security assumptions, key management and dependencies documented | ✅ | `threat-model.md`, section 7, `integrity/requirements.txt` |
 | Confidentiality | ⚠️ not claimed | No requirement; explained in section 1 and in the threat model |
 | Integrity | ✅ | sections 2, 3, 6 |
-| Authentication | ✅ relative to a key | demo key limits what it proves |
-| Non-repudiation | ⚠️ conditional | holds for a production key under the publisher's sole control; the production key is generated by the student, not by this session |
+| Authentication | ✅ relative to a key | active production key `1ad34b6f7dc6d65a…` since 11 Dec 2026 (`kid` communicated out of band); initial demo key `e5f6ca2d…` retired |
+| Non-repudiation | ⚠️ conditional | holds while the offline production key (`1ad34b6f7dc6d65a…`) remains under the publisher's sole control (no software can prove host non-compromise) |
 | Threat model | ✅ | `threat-model.md` |
 | Performance analysis (latency, throughput, complexity) | ✅ | section 6, `report.md` section 5 |
 | Standards (NIST, RFC) | ✅ | FIPS 180-4, FIPS 186-5, SP 800-107, RFC 8032, RFC 9106 |
@@ -157,7 +157,7 @@ Theory comparison: SHA-256 collision resistance is 128 bits (NIST SP 800-107 Rev
 | Attack simulation | ✅ for integrity attacks; N/A for encryption attacks | `attacks.json`; no encryption |
 | Report with the required sections and references | ✅ | `report.md` |
 | Source code with documentation | ✅ | `integrity/README.md` |
-| Production key and the real publisher identity | ❌ not done in the session | The student generates it (instructions in the commit notes) |
+| Production key and the real publisher identity | ✅ production key active (11 Dec 2026) | Offline production key `1ad34b6f7dc6d65a…` generated by the student; release manifest, checkpoint and published result re-signed and verified with `--require-purpose production`; initial demo key `e5f6ca2d…` retired |
 
 ## 9. References
 

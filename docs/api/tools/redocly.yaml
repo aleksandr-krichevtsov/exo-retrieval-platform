@@ -5,7 +5,7 @@ telemetry: off
 extends:
   - recommended-strict
 rules:
-  # The platform is not deployed: the servers are the local stack and the local mock server (docs/api/README.md).
+  # The OpenAPI spec targets the local Docker Compose sandbox and local mock server (the live Azure URL is in docs/cloud/README.md).
   no-server-example.com: off
   # Health endpoints answer 200/503 only; they have no 4xx case.
   operation-4xx-response:

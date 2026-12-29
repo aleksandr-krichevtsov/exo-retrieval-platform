@@ -2,7 +2,11 @@
 
 **Status:** implemented, built and verified with Docker Desktop 29.1.3 / Compose 2.40.3 (`Passed: 120  Failed: 0` static checks in `scripts/check-containers.mjs`; base images pinned by `@sha256` digest; `Passed: 69  Failed: 0` runtime build, size, startup, end-to-end, memory, audit and graceful-stop measurements in [evidence/container-metrics-2026-12-05.md](evidence/container-metrics-2026-12-05.md); development and production Docker-secrets stacks verified). · **Date:** 5–8 December 2026 · **Scope:** `services/*/Dockerfile`, `services/base/`, `web/Dockerfile`, `db/Dockerfile`, the five `docker-compose*.yml` files, `.dockerignore` files, `scripts/` (build, pin, clean, measure, check), the `images` and `containers` jobs of `.github/workflows/ci.yml`.
 
-> **Addition after these measurements (14–15 December 2026):** the AI assistant ([docs/ai-assistant](../ai-assistant/README.md)) adds a tenth image, `exo/assistant` (`services/assistant/Dockerfile`, Python 3.12 slim, non-root, read-only root file system, 384 MiB / 0.5 CPU), a thirteenth production secret `gemini_api_key` (created empty by `make-secrets.mjs`, filled by the owner) and a network `llm` that only this service joins (the only service container with a route to the Internet; containers that publish a port, such as the web server and Grafana, are on the `public` network). `scripts/check-containers.mjs` now runs 131 static checks (`Passed: 131  Failed: 0`), including the rule that only the assistant is on the network `llm`. On 15 December 2026 `exo/assistant:0.1.0` was built and started healthy in local Docker Compose (`gateway /health/ready` → `"assistant":"ok"`), but container-size and startup-time metrics were not re-measured for it: the figures below (nine images, 120 checks, sizes, startup times) are the measurements of 5–8 December and do not include the tenth image.
+> **Additions after these measurements (14–16 December 2026):**
+> - **AI assistant (14–15 December 2026, [docs/ai-assistant](../ai-assistant/README.md)):** adds a tenth image, `exo/assistant` (`services/assistant/Dockerfile`, Python 3.12 slim, non-root, read-only root file system, 384 MiB / 0.50 CPU), a thirteenth production secret `gemini_api_key` (created empty by `make-secrets.mjs`, filled by the owner) and a network `llm` that only this service joins (the only service container with a route to the Internet; containers that publish a port, such as the web server and Grafana, are on the `public` network). On 15 December 2026 `exo/assistant:0.1.0` was built and started healthy in local Docker Compose (`gateway /health/ready` → `"assistant":"ok"`).
+> - **Real-time analytics (16 December 2026, [docs/realtime-analytics](../realtime-analytics/README.md)):** adds an eleventh image, `exo/analytics` (`services/analytics/Dockerfile`, built on `exo/node-base`, non-root, read-only root file system, 384 MiB / 0.50 CPU) and a fourteenth production secret `analytics_anon_salt` (`ANALYTICS_ANON_SALT_FILE`).
+>
+> `scripts/check-containers.mjs` now runs **140** static checks (`Passed: 140  Failed: 0`, up from 120 baseline and 131 with the assistant), including the rule that only the assistant joins `llm`, and `scripts/pin-digests.mjs --check` verifies **22** pinned base/third-party image references. Container-size and startup-time metrics were not re-measured for the tenth and eleventh images: the measured baseline figures below (nine images, 120 checks, sizes, startup times) are the measurements of 5–8 December and do not include `assistant` or `analytics`.
 
 Exo Retrieval is delivered as nine container images and run as sixteen containers (eleven without the observability tools in the test stack). The aim of the containerization is that the same system starts from a clean clone with one command, runs with the least privilege that works, survives the failure of one part, and can be rebuilt quickly after a code change. This document shows how the setup meets the Containerization rubric and how to check each point.
 
@@ -33,7 +37,7 @@ Archives and researchers run the platform on their own servers (BA: stakeholders
 | Compose: `depends_on` with conditions | ✅ | gateway waits for four healthy services; the services wait for the healthy db and (retrieval, registry, inference) rabbitmq; Redis is an optional cache, nobody waits for it | `docker compose config` shows `condition: service_healthy` |
 | Isolated networks | ✅ | four internal networks (`app`, `data`, `monitoring`, `mail`) + `public` | `check-containers` ("network … is internal"); [networks](#networks) |
 | `.env` and `.env.example` | ✅ | `.env.example` lists every variable; `.env` is ignored by Git | `check-containers` (".gitignore keeps .env and secrets/ out of Git") |
-| README, per-image description, ENV list, architecture diagram, resource requirements | ✅ | this document | sections below |
+| README, per-image description, ENV list, architecture diagram, resource requirements | ✅ | this document ([Images](#images), [Containers](#containers), [Minimum host resources](#minimum-host-resources), [ENV variables](#env-variables), [Build pipeline](#build-pipeline), [Networks](#networks)) | sections below |
 
 ### Maximum requirements
 
@@ -137,7 +141,9 @@ Limits are `deploy.resources.limits` (memory / CPU) from `docker-compose.yml`. P
 | `catalog` | spectra catalogue | app, data, monitoring | none | none | image | 384 MiB / 0.5 |
 | `retrieval` | retrieval jobs | app, data, monitoring | none | none | image | 384 MiB / 0.5 |
 | `registry` | model and result registry | app, data, monitoring | none | none | image | 384 MiB / 0.5 |
+| `analytics` *(added 16 Dec)* | real-time event analytics & SSE stream | app, data, monitoring | none | none | image | 384 MiB / 0.5 |
 | `inference` | FastAPI inference worker (reads jobs from RabbitMQ) | data, monitoring | none | none | image (HTTP `/health/ready`) | 256 MiB / 0.5 |
+| `assistant` *(added 14–15 Dec)* | AI assistant (RAG + read-only platform tools + Gemini) | app, monitoring, llm | `exo-assistant-data` | none | image (HTTP `/health/ready`) | 384 MiB / 0.5 |
 | `web` | nginx with the single-page application | app, public | none | 8081 | `wget` on `/healthz` (image) | 64 MiB / 0.25 |
 | `db` | PostgreSQL 16 | data, public (dev only) | `exo-db-data` | 5432 | `pg_isready` | 512 MiB / 1 |
 | `rabbitmq` | job and result queues | data, monitoring, public (dev UI) | `exo-rabbitmq-data` | 15672 | `rabbitmq-diagnostics ping` | 768 MiB / 1 |
@@ -153,7 +159,14 @@ Limits are `deploy.resources.limits` (memory / CPU) from `docker-compose.yml`. P
 
 Settings of every long-running service: `restart: unless-stopped` and the JSON log driver with rotation. The own images (gateway, identity, catalog, retrieval, registry, inference, web) are additionally hardened (`x-hardened` anchor): `init: true`, `cap_drop: [ALL]`, `no-new-privileges`, and, except for web (nginx writes caches), a read-only root file system with a `tmpfs` at `/tmp`. The third-party images are not hardened this way: their entrypoints start as root and drop privileges themselves (PostgreSQL, Redis, RabbitMQ), and capability dropping would break that step. The exact numbers above are read from the merged configuration; to print them: `docker compose --profile '*' config --format json`.
 
-The sum of the memory limits of the sixteen long-running containers is 6080 MiB; the test stack (without the five observability tools) has 3904 MiB. These are **limits, not measured use**; measured idle memory (649 MiB across the 11 test-stack containers) is in [Metrics](#metrics).
+The sum of the configured limits of the sixteen original long-running containers is **6,080 MiB RAM / 8.25 vCPU** (including `assistant` and `analytics`, all eighteen long-running containers sum to **6,848 MiB RAM / 9.25 vCPU**); the eleven-container test stack (without the five observability tools, `assistant`, or `analytics`) sums to **3,904 MiB RAM / 6.00 vCPU**. These are **limits, not measured use**; measured idle memory (**649 MiB** across the 11 test-stack containers) is in [Metrics](#metrics).
+
+### Minimum host resources
+
+Derived directly from the configured Compose limits above and the measured idle footprint ([evidence/container-metrics-2026-12-05.md](evidence/container-metrics-2026-12-05.md)):
+
+- **Minimum host to launch and run the stack under light load:** **4 GiB RAM, 2 vCPUs**, and **15 GB free disk space** (for image builds and BuildKit cache). This covers the measured **649 MiB** idle footprint of the 11 core containers plus headroom for the 5 observability containers, `assistant` (384 MiB limit), `analytics` (384 MiB limit), host OS, and Docker Engine.
+- **Recommended host for the full 18-container stack under concurrent load:** **8 GiB RAM** (at least 7–8 GiB allocated to Docker Desktop / VM) and **4 vCPUs**. This accommodates the full sum of configured memory limits (**6,080 MiB** for the original 16 containers; **6,848 MiB** for all 18 containers) plus engine overhead without OOM kills or CPU throttling (the 5–8 December runtime metrics were captured on Docker Desktop with **7.40 GiB RAM** and 16 logical CPUs).
 
 ### ENV variables
 

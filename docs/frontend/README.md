@@ -7,13 +7,22 @@ Architecture Decision Record of the web interface of the Exo Retrieval platform.
 ## Status
 
 - **Status:** Accepted
-- **Date:** 2026-11-27
-- **State of the work:** the interface covers every section of the UX specification
-  ([docs/ux/ux-specification.pdf](../ux/ux-specification.pdf)) for the three roles and the guest. It runs against the real
-  services (Docker Compose) and is covered by 44 unit and component tests and 50 end-to-end scenarios, run on a desktop
-  and a phone profile (98 runs; two touch-only scenarios run on the phone profile only). What is not done is in "Known Limitations".
-- **Values shown by the interface come from the inference stub** until the model is trained; the result page says so
-  (notice "Placeholder values"). They are not scientific results.
+- **Date:** 2026-11-27 *(updated 2026-12-29 after Stage 4 additions and pre-defense fixes)*
+- **State of the work:** the Stage 3 interface covers every section of the UX specification
+  ([docs/ux/ux-specification.pdf](../ux/ux-specification.pdf)) for the three roles and the guest, running against the
+  real services (Docker Compose) and deployed on Azure since 19 December 2026 ([docs/cloud](../cloud/README.md)). At
+  Stage 3 submission (27 November 2026) it was covered by 44 unit/component tests and 50 Playwright E2E scenarios
+  (98 runs across desktop and phone); Stage 4 added the `/assistant` and `/analytics` routes (17 pages total), V8 line
+  coverage gating (`≥ 70 %` across all `web/src/`), and pre-defense UX fixes (demonstration-values marking in CSV/JSON
+  exports for stub runs, clear handling of already-processed batches with `jobsTotal === 0`, grouped assistant
+  citations `[S1, S2]`, desktop auth viewport fit, inset `<Select>` chevron, `/registry` column sorting and
+  filter-preserving Back navigation, `/assistant` composer alignment, and styled upload/licence picker).
+- **Trained model and stub fixture:** the trained neural surrogate (`surrogate-maf5-0.1.0`, [docs/ml](../ml/README.md))
+  is integrated behind `MODEL_BACKEND=surrogate` (active on Azure). When a local sandbox runs with the default 8-bin
+  test fixture (`MODEL_BACKEND=stub`, `softwareVersion` starting with `stub-`), the result page displays a
+  `"Placeholder values"` notice and both single-result and registry CSV/JSON exports carry an explicit
+  `"demonstration values (inference stub; not a scientific result)"` label so stub output cannot be mistaken for
+  scientific results.
 
 ## Context
 
@@ -466,8 +475,8 @@ Legend: ✅ fully implemented · ⚠️ partially implemented · ❌ not impleme
 
 | Limitation | Impact | Potential Solution |
 |---|---|---|
-| No public deployment | The interface runs on the user's computer (Docker Compose) | Deployment with the Cloud criterion |
-| Values come from the inference stub | Results show the platform, not science; marked on every result page | Replace the stub when the model is trained |
+| Public deployment | Deployed on Azure since 19 December 2026 ([docs/cloud](../cloud/README.md)); local Docker Compose remains the development stack | Keep live until the final defense (`docs/cloud` operating schedule) |
+| 8-bin test fixture uses the inference stub | Local `MODEL_BACKEND=stub` results are demonstration placeholders (marked on the result page and in CSV/JSON exports); `MODEL_BACKEND=surrogate` runs the trained 52-bin surrogate (`surrogate-maf5-0.1.0`, active on Azure) | Use `MODEL_BACKEND=surrogate` + `db/scripts/load-abc-model.sh` for scientific retrievals |
 | Reports show only the outcome of each calibration report | No coverage figures per parameter yet | Evaluation service |
 | Metrics, learning curves, comparison of runs (topic application) | Not available | Evaluation service and the trained model |
 | Models and data is read-only; no user administration page | Administrators change the catalog with migrations | Admin endpoints and forms after the evaluation service |

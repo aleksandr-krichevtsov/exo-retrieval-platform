@@ -12,7 +12,7 @@ From nothing to your first API answer in about ten minutes. Then continue with t
 
 ## 2. Start the sandbox
 
-The platform is not deployed on the internet. Your sandbox is the local stack with invented test data:
+A live deployment runs on Azure (see [docs/cloud](../../cloud/README.md)). For local development and testing against invented data, start the Docker Compose sandbox:
 
 ```bash
 git clone https://github.com/aleksandr-krichevtsov/exo-retrieval-platform.git

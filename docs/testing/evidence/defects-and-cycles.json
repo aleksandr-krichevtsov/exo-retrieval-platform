@@ -96,7 +96,7 @@
       "automatedChecksExecuted": 1326,
       "passRatePct": 99.77,
       "defectsFound": 12,
-      "defectsFixed": 6,
+      "defectsFixed": 11,
       "coverage": {
         "servicesNodeUnit": 74.1,
         "servicesNodeAll": 86.9,
@@ -107,7 +107,7 @@
         "integrityPython": 97.0,
         "assistantPython": 91.0
       },
-      "notes": "1,323 passing / 1,326 executed checks (99.77 %, 3 failed live Gemini dialog checks). Added AI assistant (140 tests, 91%, live Gemini eval), Web Vitest 103 tests across 20 files with @vitest/coverage-v8 gate >= 70% on ALL web/src/ (93.8% lines / 85.9% branches / 83.7% functions; 90.6% core), Playwright 106+2 (4 Page Objects + /assistant + 64 axe-core), live Newman 11/11 (21/21 assertions), property tests (Node + Python), mutation check (23/24 killed), platform load benchmark, and live 35-min exploratory session ET-06. Six open defects disclosed (DEF-031, DEF-035..DEF-039)."
+      "notes": "1,323 passing / 1,326 executed checks (99.77 %, 3 failed live Gemini dialog checks on 15 Dec; 15/15 passed on 25 Dec re-run). Added AI assistant (140 tests, 91%, live Gemini eval), Web Vitest 103 tests across 20 files with @vitest/coverage-v8 gate >= 70% on ALL web/src/ (93.8% lines / 85.9% branches / 83.7% functions; 90.6% core), Playwright 106+2 (4 Page Objects + /assistant + 64 axe-core), live Newman 11/11 (21/21 assertions), property tests (Node + Python), mutation check (23/24 killed), platform load benchmark, and live 35-min exploratory session ET-06. Pre-defense follow-up (29 Dec 2026) resolved DEF-035..DEF-039 with regression tests; only DEF-031 (free-tier concurrent live latency p95 13.03 s > 10 s) remains open."
     }
   ],
   "defects": [
@@ -539,11 +539,11 @@
       "severity": "Medium",
       "discoveryPhase": "Live API/Runtime",
       "logRef": "S6-D20 / S6-E11",
-      "fixCommit": "disclosed-open",
-      "summary": "Live fallback model gemini-3.1-flash-lite inverted OOD threshold inequality in D05 (8.68 < 11.65 called OOD) and concurrent p95 latency was 13.03 s > 10 s limit",
-      "rootCause": "Free-tier RPM throttling + small fallback model reasoning error; grouped [S1, S2] citations missed by single-label regex.",
+      "fixCommit": "83b8007 (partial; latency open)",
+      "summary": "Live fallback model gemini-3.1-flash-lite inverted OOD threshold inequality in D05 (8.68 < 11.65 called OOD), grouped [S1, S2] citations missed D09, and concurrent p95 latency was 13.03 s > 10 s limit",
+      "rootCause": "Free-tier RPM throttling + small fallback model reasoning error; grouped [S1, S2] citations missed by single-label regex. Backend citation splitting & tool parameter labels fixed in 83b8007 (25 Dec re-run 15/15, no factual errors in D02/D05) and frontend grouped-citation parsing fixed in web/src/features/assistant/rich-text.tsx (29 Dec); free-tier concurrent latency remains > 10 s.",
       "status": "Known Limitation / Open",
-      "regressionTest": "Disclosed in docs/ai-assistant/README.md and docs/testing/qualitative-audit.md"
+      "regressionTest": "Disclosed in docs/ai-assistant/README.md and docs/testing/qualitative-audit.md; grouped-citation tests in services/assistant/tests/test_units.py & web/src/features/assistant/rich-text.test.tsx"
     },
     {
       "id": "DEF-032",
@@ -595,11 +595,11 @@
       "severity": "High",
       "discoveryPhase": "Live API/Runtime",
       "logRef": "ET-06 (17:27 UTC+4, live Docker Compose)",
-      "fixCommit": "open",
+      "fixCommit": "pre-defense R2 (2026-12-29)",
       "summary": "Live /assistant chat failed on both example and typed questions with 'The question was not answered — The answer could not be completed.'",
-      "rootCause": "Unhandled exception in services/assistant/api.py:296-298 (/v1/chat/stream SSE handler) during live Docker Compose execution; missed by mocked Playwright E2E and FakeGeminiClient unit tests.",
-      "status": "Open (ET-06)",
-      "regressionTest": "Logged in docs/testing/qualitative-audit.md (ET-06); container log diagnosis & fix scheduled for next sprint"
+      "rootCause": "On container restart against a persisted DATA_DIR volume with LocalEmbedder, KnowledgeBase.load_corpus took the unchanged Qdrant fast-path and returned without fitting LocalEmbedder, causing search() to raise RuntimeError('the embedder is not fitted') into api.py:296-298; additionally mid-stream LlmError was uncaught in orchestrator.py.",
+      "status": "Fixed & Retested",
+      "regressionTest": "services/assistant/tests/test_api.py (test_stream_works_after_restart_on_existing_data_dir_def035, test_mid_stream_llm_error_degrades_cleanly_instead_of_internal_error)"
     },
     {
       "id": "DEF-036",
@@ -609,11 +609,11 @@
       "severity": "Low",
       "discoveryPhase": "Live API/Runtime",
       "logRef": "ET-06 (17:02 UTC+4, live Docker Compose)",
-      "fixCommit": "open",
+      "fixCommit": "pre-defense R2 (2026-12-29)",
       "summary": "/sign-in and /register auth screens exceed desktop browser viewport height and introduce vertical scrolling",
-      "rootCause": "Auth layout spacing exceeds single desktop viewport height.",
-      "status": "Open (ET-06)",
-      "regressionTest": "Logged in docs/testing/qualitative-audit.md (ET-06)"
+      "rootCause": "Decorative 900x900 SVG panel in auth-layout.tsx stretched the CSS grid height beyond 100dvh and form vertical spacing pushed /register past standard desktop viewport heights.",
+      "status": "Fixed & Retested",
+      "regressionTest": "web/src/pages/sign-in.test.tsx + web/e2e/adaptive.spec.ts (desktop /sign-in and /register fit within viewport without vertical scroll)"
     },
     {
       "id": "DEF-037",
@@ -623,11 +623,11 @@
       "severity": "Low",
       "discoveryPhase": "Live API/Runtime",
       "logRef": "ET-06 (17:17 UTC+4, live Docker Compose)",
-      "fixCommit": "open",
+      "fixCommit": "pre-defense R2 (2026-12-29)",
       "summary": "Native <Select> dropdown arrows sit flush against the right border across the app, and /registry lacks column sorting and filter-preserving Back navigation",
-      "rootCause": "web/src/components/ui/field.tsx:48 renders native <select> without custom inset chevron icon; registry table lacks sort controls and state preservation on detail return.",
-      "status": "Open (ET-06)",
-      "regressionTest": "Logged in docs/testing/qualitative-audit.md (ET-06)"
+      "rootCause": "web/src/components/ui/field.tsx rendered native <select> without custom inset chevron; registry.tsx kept filters in component state rather than URL search params and lacked sortable column headers or Back-to-registry state passing to result-detail.tsx (desktop sidebar remains fixed per UX spec Section 4).",
+      "status": "Fixed & Retested",
+      "regressionTest": "web/src/pages/results-and-registry.test.tsx (inset Select chevron, /registry column sorting, filter-preserving Back round-trip)"
     },
     {
       "id": "DEF-038",
@@ -637,11 +637,11 @@
       "severity": "Low",
       "discoveryPhase": "Live API/Runtime",
       "logRef": "ET-06 (17:22 UTC+4, live Docker Compose)",
-      "fixCommit": "open",
+      "fixCommit": "pre-defense R2 (2026-12-29)",
       "summary": "/assistant question textarea and Send button are vertically misaligned (Send button drops below textarea bottom edge)",
-      "rootCause": "web/src/pages/assistant.tsx:187-226 uses flex items-end on a column wrapping both <textarea> and the '0 / 4000' counter span underneath it.",
-      "status": "Open (ET-06)",
-      "regressionTest": "Logged in docs/testing/qualitative-audit.md (ET-06)"
+      "rootCause": "web/src/pages/assistant.tsx used flex items-end on a row wrapping both <textarea> and the '0 / 4000' counter span underneath it; fixed by placing <textarea> and Send/Stop in their own items-end flex row above the counter.",
+      "status": "Fixed & Retested",
+      "regressionTest": "web/src/pages/assistant.test.tsx (Send button aligned in same flex row as textarea above counter)"
     },
     {
       "id": "DEF-039",
@@ -651,11 +651,11 @@
       "severity": "Low",
       "discoveryPhase": "Live API/Runtime",
       "logRef": "ET-06 (17:29 UTC+4, live Docker Compose)",
-      "fixCommit": "open",
+      "fixCommit": "pre-defense R2 (2026-12-29)",
       "summary": "/assistant Add document dialog renders native browser file button inside styled text <Input>, and Licence field is free text instead of a licence selector",
-      "rootCause": "web/src/features/assistant/upload-dialog.tsx:59-81 passes type='file' into styled text <Input> and uses raw <Input> for licence instead of a controlled selector.",
-      "status": "Open (ET-06)",
-      "regressionTest": "Logged in docs/testing/qualitative-audit.md (ET-06)"
+      "rootCause": "web/src/features/assistant/upload-dialog.tsx passed type='file' into styled text <Input> and used free-text <Input> for Licence; replaced with accessible hidden file input + styled Choose file button + filename readout and controlled open-licence <Select> (with custom option).",
+      "status": "Fixed & Retested",
+      "regressionTest": "web/src/pages/assistant.test.tsx (styled file picker + controlled licence selector)"
     }
   ]
 }

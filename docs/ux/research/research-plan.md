@@ -108,6 +108,7 @@ exoplanet or spectral data (yes / no). Not collected in the notes: name, age, em
 - **26 December 2026, before the first session:** the invited people declined the full session. A light version of 5–10 minutes was added: [light-version.md](light-version.md). It keeps T1 and T2 with their
   criteria, takes the time from the log of the platform, and drops T3, T4, the SUS, the interview, the signed form and the profiles. RQ1 to RQ3 are then answered only by two written questions, RQ4 and RQ5
   only for S1, RQ6 and RQ7 not at all. The last day for sessions moved to the morning of 27 December.
+- **29 December 2026:** the participants confirmed that their anonymised answers may also be analysed with Antigravity (Google) in addition to Claude (Anthropic); the same deletion deadline applies (chats containing raw answers deleted by 28 February 2027).
 
 ## References
 
