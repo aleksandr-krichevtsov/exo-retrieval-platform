@@ -4,12 +4,12 @@ import { toBlocks } from './blocks';
 
 /**
  * Renders the answer of the assistant: paragraphs, bullet and numbered lists, **bold**, `code` and citation marks
- * [S1] / [T1] (including grouped forms such as [S1, S2] or [S1; T1], split into separate source chips).
+ * [S1] / [T1] / [I1] (including grouped forms such as [S1, S2] or [I1; S1], split into separate chips).
  * Everything is built from React elements, so the text of a model (or of a hostile document it quoted) is never interpreted as HTML:
  * there is no dangerouslySetInnerHTML and no link syntax, so no link can be injected either.
  */
-const CITATION_BRACKET = /^\[([ST]\d{1,2}(?:\s*[,;]\s*[ST]\d{1,2})*)\]$/;
-const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[ST]\d{1,2}(?:\s*[,;]\s*[ST]\d{1,2})*\])/g;
+const CITATION_BRACKET = /^\[([STI]\d{1,2}(?:\s*[,;]\s*[STI]\d{1,2})*)\]$/;
+const INLINE = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[STI]\d{1,2}(?:\s*[,;]\s*[STI]\d{1,2})*\])/g;
 
 function Inline({ text, cite }: { text: string; cite: (label: string) => ReactNode }) {
   return (
@@ -43,24 +43,29 @@ export function RichText({
   text,
   sources,
   tools,
+  hasImage,
 }: {
   text: string;
   sources: AssistantSource[];
   tools: AssistantTool[];
+  hasImage?: boolean;
 }) {
   const cite = (label: string): ReactNode => {
     const source = label.startsWith('S') ? sources.find((s) => s.label === label) : undefined;
-    const known = source ?? (label.startsWith('T') && tools[Number(label.slice(1)) - 1]);
+    const isTool = label.startsWith('T') && Boolean(tools[Number(label.slice(1)) - 1]);
+    const isImage = label === 'I1' && Boolean(hasImage);
+    const known = Boolean(source || isTool || isImage);
+    const title = source
+      ? `${source.title}, ${source.section}`
+      : label.startsWith('T')
+        ? 'Result of a platform tool'
+        : isImage
+          ? 'Attached image (this turn only)'
+          : undefined;
     return (
       <sup
         className={`mx-0.5 rounded px-1 text-[0.7rem] font-semibold ${known ? 'bg-info-bg text-info' : 'bg-surface2 text-muted'}`}
-        title={
-          source
-            ? `${source.title}, ${source.section}`
-            : label.startsWith('T')
-              ? 'Result of a platform tool'
-              : undefined
-        }
+        title={title}
       >
         {label}
       </sup>

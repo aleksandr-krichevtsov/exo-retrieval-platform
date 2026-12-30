@@ -15,6 +15,60 @@ export interface AssistantTool {
   arguments: Record<string, unknown>;
   outcome: string;
 }
+export type AssistantImageMediaType = 'image/png' | 'image/jpeg';
+export interface AssistantImageInput {
+  mediaType: AssistantImageMediaType;
+  data: string;
+  filename?: string;
+}
+export interface AssistantImageMeta {
+  mediaType: string;
+  bytes: number;
+  width: number;
+  height: number;
+  filename: string;
+}
+export interface PendingImageAttachment extends AssistantImageInput {
+  filename: string;
+  bytes: number;
+  previewUrl: string;
+}
+export const MAX_IMAGE_BYTES = 2_000_000;
+
+export function resolveImageMediaType(file: File): AssistantImageMediaType | null {
+  const mime = file.type.trim().toLowerCase();
+  if (mime === 'image/png' || mime === 'image/jpeg') return mime;
+  if (mime === 'image/jpg') return 'image/jpeg';
+  if (mime) return null;
+  if (/\.png$/i.test(file.name)) return 'image/png';
+  if (/\.jpe?g$/i.test(file.name)) return 'image/jpeg';
+  return null;
+}
+
+/** Reads a PNG or JPEG image file as raw base64 and a CSP-safe data: preview URL (never uploaded until Send). */
+export async function readImageFile(file: File): Promise<PendingImageAttachment> {
+  const mediaType = resolveImageMediaType(file);
+  if (!mediaType) throw new Error('Choose a PNG or JPEG image.');
+  if (file.size === 0) throw new Error('The image file is empty.');
+  if (file.size > MAX_IMAGE_BYTES) throw new Error('The image is larger than 2 MB.');
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('The image could not be read.')));
+    reader.onerror = () => reject(new Error('The image could not be read.'));
+    reader.readAsDataURL(file);
+  });
+  const comma = dataUrl.indexOf(',');
+  const data = comma >= 0 ? dataUrl.slice(comma + 1) : '';
+  if (!data) throw new Error('The image could not be read.');
+  return {
+    mediaType,
+    data,
+    filename: file.name.slice(0, 120),
+    bytes: file.size,
+    previewUrl: `data:${mediaType};base64,${data}`,
+  };
+}
+
 export interface AssistantAnswer {
   sessionId: string;
   messageId: number;
@@ -24,6 +78,7 @@ export interface AssistantAnswer {
   outcome: string;
   sources: AssistantSource[];
   tools: AssistantTool[];
+  image?: AssistantImageMeta | null;
   model: string | null;
   fallbackFrom: string | null;
   degraded: string | null;
@@ -131,6 +186,7 @@ export async function streamChat(
   sessionId: string | undefined,
   onEvent: (event: StreamEvent) => void,
   signal?: AbortSignal,
+  image?: AssistantImageInput,
 ): Promise<void> {
   const headers = new Headers({ 'content-type': 'application/json', accept: 'text/event-stream' });
   const token = currentToken();
@@ -140,7 +196,7 @@ export async function streamChat(
     res = await fetch('/api/assistant/v1/chat/stream', {
       method: 'POST',
       headers,
-      body: json({ message, ...(sessionId ? { sessionId } : {}) }),
+      body: json({ message, ...(sessionId ? { sessionId } : {}), ...(image ? { image } : {}) }),
       signal: signal ?? AbortSignal.timeout(90000),
     });
   } catch {

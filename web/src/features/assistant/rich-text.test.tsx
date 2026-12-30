@@ -58,6 +58,17 @@ describe('RichText', () => {
     expect(screen.getByText('S9')).not.toHaveAttribute('title');
   });
 
+  it('renders [I1] as a known attached-image chip when hasImage is true and splits [I1, S1]', () => {
+    const { rerender } = render(
+      <RichText text="The spectrum rises [I1, S1]." sources={[source]} tools={[]} hasImage />,
+    );
+    expect(screen.getByText('I1')).toHaveAttribute('title', 'Attached image (this turn only)');
+    expect(screen.getByText('S1')).toHaveAttribute('title', 'Paper, Methods');
+
+    rerender(<RichText text="Unattached [I1]." sources={[]} tools={[]} hasImage={false} />);
+    expect(screen.getByText('I1')).not.toHaveAttribute('title');
+  });
+
   it('keeps consecutive list items together and splits paragraphs at blank lines', () => {
     expect(toBlocks('a\n\nb\n- c\n- d')).toEqual([
       { kind: 'p', lines: ['a'] },

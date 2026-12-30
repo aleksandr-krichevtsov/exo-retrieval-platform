@@ -82,8 +82,10 @@ class FakeGemini:
         assert "key=" not in str(request.url)
         body = json.loads(request.content)
         system = body["systemInstruction"]["parts"][0]["text"]
-        user = body["contents"][-1]["parts"][0]["text"]
-        self.calls.append({"model": model, "method": method, "system": system, "user": user, "config": body.get("generationConfig", {}),
+        last_parts = body["contents"][-1]["parts"]
+        user = last_parts[0]["text"]
+        images = [p["inlineData"] for p in last_parts if "inlineData" in p]
+        self.calls.append({"model": model, "method": method, "system": system, "user": user, "images": images, "config": body.get("generationConfig", {}),
                            "history": [c["parts"][0]["text"] for c in body["contents"]]})
         queue = self.failures.get(model, [])
         if queue:
@@ -98,7 +100,7 @@ class FakeGemini:
             headers = {"retry-after": "1"} if status == 429 else {}
             return httpx.Response(status, headers=headers, json={"error": {"status": {429: "RESOURCE_EXHAUSTED", 500: "INTERNAL", 503: "UNAVAILABLE", 404: "NOT_FOUND", 401: "UNAUTHENTICATED"}.get(status, "ERROR"),
                                                                            "message": f"scripted failure {status}"}})
-        text = self._text(model, system, user)
+        text = self._text(model, system, user, bool(images))
         usage = {"promptTokenCount": self.input_tokens, "candidatesTokenCount": self.output_tokens}
         if self.thought_tokens:
             usage["thoughtsTokenCount"] = self.thought_tokens
@@ -110,7 +112,7 @@ class FakeGemini:
             return httpx.Response(200, content="".join(lines).encode(), headers={"content-type": "text/event-stream"})
         return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": text}]}, "finishReason": self.finish_reason}], "usageMetadata": usage})
 
-    def _text(self, model: str, system: str, user: str) -> str:
+    def _text(self, model: str, system: str, user: str, has_image: bool = False) -> str:
         if system == prompts.PLANNER_SYSTEM:
             if self.planner_text is not None:
                 return self.planner_text
@@ -119,7 +121,10 @@ class FakeGemini:
             return "Notes: the user asked about calibration of the surrogate."
         if self.answer:
             return self.answer(model, system, user)
-        labels = re.findall(r"\[(S\d+|T\d+)\]", user)
+        blocks = "".join(re.findall(r"<(?:sources|tool_results)>(.*?)</(?:sources|tool_results)>", user, re.S))
+        labels = re.findall(r"^\[(S\d+|T\d+)\]", blocks, re.M)
+        if has_image:
+            labels = ["I1", *labels]
         cites = " ".join(f"[{label}]" for label in dict.fromkeys(labels))
         return f"Answer from the evidence {cites}".strip()
 

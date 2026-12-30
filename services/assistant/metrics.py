@@ -28,6 +28,7 @@ CACHE = Counter("exo_assistant_cache_total", "Answer cache lookups", ["result"])
 FEEDBACK = Counter("exo_assistant_feedback_total", "User ratings of answers", ["rating"])
 ACTIVE = Gauge("exo_assistant_active_requests", "Chat requests in progress")
 KNOWLEDGE_CHUNKS = Gauge("exo_assistant_knowledge_chunks", "Passages in the knowledge base")
+IMAGE_REQUESTS = Counter("exo_assistant_image_requests_total", "Chat requests with an attached image by media type and outcome", ["media_type", "outcome"])
 
 
 class MetricsHooks(Hooks):

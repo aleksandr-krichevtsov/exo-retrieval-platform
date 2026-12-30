@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileUp, MessageSquarePlus, SendHorizontal, Settings2, Square, Trash2 } from 'lucide-react';
+import { FileUp, ImagePlus, MessageSquarePlus, SendHorizontal, Settings2, Square, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { assistantApi } from '@/api/assistant';
+import { assistantApi, readImageFile, type PendingImageAttachment } from '@/api/assistant';
 import { PageHeader } from '@/components/layout/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -35,24 +35,48 @@ export function AssistantPage() {
   );
   const chat = useChat(refreshSessions);
   const [draft, setDraft] = useState('');
+  const [attachment, setAttachment] = useState<PendingImageAttachment | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' });
   }, [chat.messages]);
 
+  const pickImage = async (file: File | undefined) => {
+    setImageError(null);
+    if (!file) return;
+    try {
+      const prepared = await readImageFile(file);
+      setAttachment(prepared);
+    } catch (e) {
+      setImageError(e instanceof Error ? e.message : 'The image could not be attached.');
+    } finally {
+      if (imageInput.current) imageInput.current.value = '';
+    }
+  };
+  const clearImage = () => {
+    setAttachment(null);
+    setImageError(null);
+    if (imageInput.current) imageInput.current.value = '';
+  };
   const submit = () => {
     const text = draft.trim();
     if (!text || chat.busy) return;
+    const currentImage = attachment ?? undefined;
     setDraft('');
-    void chat.send(text);
+    setAttachment(null);
+    setImageError(null);
+    void chat.send(text, currentImage);
   };
   const newConversation = () => {
     chat.reset();
     setDraft('');
+    clearImage();
     input.current?.focus();
   };
   const remove = async (id: string) => {
@@ -184,13 +208,64 @@ export function AssistantPage() {
               </Alert>
             )}
             <form
-              className="flex flex-col gap-1"
+              className="flex flex-col gap-1.5"
               onSubmit={(e) => {
                 e.preventDefault();
                 submit();
               }}
             >
+              {imageError && (
+                <Alert tone="warning" title="Image not attached" live className="mb-1">
+                  {imageError}
+                </Alert>
+              )}
+              {attachment && (
+                <div className="flex items-center gap-2.5 rounded-control border border-border bg-surface2 px-2.5 py-1.5 text-sm">
+                  <img
+                    src={attachment.previewUrl}
+                    alt={attachment.filename}
+                    className="h-11 w-11 shrink-0 rounded object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-text">{attachment.filename}</p>
+                    <p className="text-[0.75rem] text-muted">
+                      {Math.max(1, Math.round(attachment.bytes / 1024))} kB · sent with this message only, not stored
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Remove attached image"
+                    disabled={chat.busy}
+                    onClick={clearImage}
+                  >
+                    <X aria-hidden />
+                  </Button>
+                </div>
+              )}
               <div className="flex items-end gap-2">
+                <input
+                  ref={imageInput}
+                  id="assistant-image-upload"
+                  type="file"
+                  accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+                  tabIndex={-1}
+                  aria-label="Attach image (PNG or JPEG, up to 2 MB)"
+                  className="sr-only"
+                  onChange={(e) => void pickImage(e.target.files?.[0])}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  aria-label="Attach image"
+                  title="Attach a PNG or JPEG spectrum plot or result screenshot (up to 2 MB)"
+                  disabled={chat.busy}
+                  onClick={() => imageInput.current?.click()}
+                >
+                  <ImagePlus aria-hidden />
+                </Button>
                 <div className="min-w-0 flex-1">
                   <label htmlFor="assistant-question" className="sr-only">
                     Your question
@@ -222,13 +297,16 @@ export function AssistantPage() {
                   </Button>
                 )}
               </div>
-              <span className="text-right text-[0.75rem] text-muted" aria-hidden>
-                {draft.length} / {MAX_CHARS}
-              </span>
+              <div className="flex items-center justify-between gap-2 text-[0.75rem] text-muted">
+                <span>Optional PNG/JPEG up to 2 MB (not stored)</span>
+                <span aria-hidden>
+                  {draft.length} / {MAX_CHARS}
+                </span>
+              </div>
             </form>
             <p className="mt-2 text-[0.75rem] text-muted">
-              The assistant can be wrong: check important numbers in the sources shown. Do not enter passwords or
-              personal data.
+              The assistant can be wrong: check important numbers in the sources or figure shown. Attached images are
+              sent to Gemini for that turn only and are not stored. Do not enter passwords or personal data.
             </p>
           </div>
         </Panel>

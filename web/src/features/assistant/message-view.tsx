@@ -1,4 +1,4 @@
-import { ThumbsDown, ThumbsUp } from 'lucide-react';
+import { Image as ImageIcon, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useState } from 'react';
 import { assistantApi } from '@/api/assistant';
 import { Chip } from '@/components/ui/chip';
@@ -57,11 +57,35 @@ function Rating({ messageId }: { messageId: number }) {
 /** One message of the conversation: the question of the user, or the answer with its sources, tools and notes. */
 export function MessageView({ message }: { message: UiMessage }) {
   if (message.role === 'user') {
+    const img = message.meta.image;
     return (
       <li className="flex justify-end">
-        <p className="max-w-[min(42rem,92%)] whitespace-pre-wrap rounded-panel bg-primary-solid px-3.5 py-2.5 text-on-primary [overflow-wrap:anywhere]">
-          {message.text}
-        </p>
+        <div className="flex max-w-[min(42rem,92%)] flex-col gap-2 rounded-panel bg-primary-solid px-3.5 py-2.5 text-on-primary [overflow-wrap:anywhere]">
+          {message.imagePreviewUrl && img && (
+            <figure className="flex items-center gap-2.5 rounded-control bg-black/15 p-1.5">
+              <img
+                src={message.imagePreviewUrl}
+                alt={img.filename}
+                className="h-14 w-14 shrink-0 rounded object-cover"
+              />
+              <figcaption className="min-w-0 text-[0.75rem] leading-snug opacity-90">
+                <span className="block truncate font-medium">{img.filename}</span>
+                <span>{Math.max(1, Math.round(img.bytes / 1024))} kB · sent for this turn only</span>
+              </figcaption>
+            </figure>
+          )}
+          {!message.imagePreviewUrl && img && (
+            <p className="inline-flex items-center gap-1.5 rounded-control bg-black/15 px-2 py-1 text-[0.75rem] opacity-90">
+              <ImageIcon className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">
+                Attached image: {img.filename}
+                {img.width > 0 && img.height > 0 ? ` (${img.width}×${img.height}, ` : ' ('}
+                {Math.max(1, Math.round(img.bytes / 1024))} kB — not stored)
+              </span>
+            </p>
+          )}
+          <p className="whitespace-pre-wrap">{message.text}</p>
+        </div>
       </li>
     );
   }
@@ -77,7 +101,7 @@ export function MessageView({ message }: { message: UiMessage }) {
         aria-busy={message.pending}
       >
         {message.text ? (
-          <RichText text={message.text} sources={sources} tools={tools} />
+          <RichText text={message.text} sources={sources} tools={tools} hasImage={Boolean(meta.image)} />
         ) : (
           <p className="text-muted">…</p>
         )}
@@ -101,6 +125,14 @@ export function MessageView({ message }: { message: UiMessage }) {
                   </li>
                 ))}
               </ul>
+            )}
+            {meta.image && (
+              <p className="text-[0.8125rem] text-muted">
+                <span className="font-medium text-text">Attached image [I1]: </span>
+                {meta.image.filename}
+                {meta.image.width > 0 && meta.image.height > 0 ? ` (${meta.image.width}×${meta.image.height}, ` : ' ('}
+                {Math.max(1, Math.round(meta.image.bytes / 1024))} kB — not stored)
+              </p>
             )}
             {tools.length > 0 && (
               <p className="text-[0.8125rem] text-muted">

@@ -1,5 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
-import { assistantApi, streamChat, type AssistantAnswer, type AssistantMessage } from '@/api/assistant';
+import {
+  assistantApi,
+  streamChat,
+  type AssistantAnswer,
+  type AssistantMessage,
+  type PendingImageAttachment,
+} from '@/api/assistant';
 import { ApiError } from '@/api/client';
 
 /** A message as the page shows it. `pending` is an answer that is still being written. */
@@ -9,6 +15,8 @@ export interface UiMessage {
   text: string;
   meta: Partial<AssistantAnswer>;
   pending?: boolean;
+  /** In-memory data: URL preview of an image attached during this live browser session (never persisted). */
+  imagePreviewUrl?: string;
 }
 
 /** What the assistant is doing, in words for the status line (the stages are those of the service: orchestrator.py). */
@@ -46,19 +54,37 @@ export function useChat(onSessionChange?: () => void) {
     setMessages((all) => (all.length ? [...all.slice(0, -1), change(all[all.length - 1])] : all));
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, attachment?: PendingImageAttachment) => {
       const question = text.trim();
       if (!question || stage !== null) return;
       setError(null);
       setStage('checking');
+      const optimisticImage = attachment
+        ? {
+            mediaType: attachment.mediaType,
+            bytes: attachment.bytes,
+            width: 0,
+            height: 0,
+            filename: attachment.filename,
+          }
+        : undefined;
       setMessages((all) => [
         ...all,
-        { key: nextKey(), role: 'user', text: question, meta: {} },
+        {
+          key: nextKey(),
+          role: 'user',
+          text: question,
+          meta: optimisticImage ? { image: optimisticImage } : {},
+          imagePreviewUrl: attachment?.previewUrl,
+        },
         { key: nextKey(), role: 'assistant', text: '', meta: {}, pending: true },
       ]);
       abort.current = new AbortController();
       let finished = false;
       try {
+        const imagePayload = attachment
+          ? { mediaType: attachment.mediaType, data: attachment.data, filename: attachment.filename }
+          : undefined;
         await streamChat(
           question,
           sessionId,
@@ -79,6 +105,7 @@ export function useChat(onSessionChange?: () => void) {
             }
           },
           abort.current.signal,
+          imagePayload,
         );
         if (!finished) throw new Error('The answer was interrupted. Ask the question again.');
       } catch (e) {

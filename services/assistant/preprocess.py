@@ -18,10 +18,13 @@ leaked system prompt) and in the tools (read-only, called with the user's own to
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import re
+import struct
 import unicodedata
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _ZERO_WIDTH = re.compile("[​‌‍⁠﻿‪-‮]")  # includes bidi overrides
@@ -46,6 +49,138 @@ def normalise(text, max_chars: int) -> str:
     if len(cleaned) > max_chars:
         raise InputError("too_long", f"The message has {len(cleaned)} characters; the limit is {max_chars}. Shorten it or split it into parts.")
     return cleaned
+
+
+# ---- image validation (PNG / JPEG, pure stdlib, no external imaging library) ------------------------------------
+
+ALLOWED_IMAGE_TYPES = ("image/png", "image/jpeg")
+MAX_IMAGE_DIMENSION = 8192
+MAX_IMAGE_PIXELS = 25_000_000
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+_JPEG_SOF_MARKERS = frozenset({0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF})
+_SAFE_FILENAME = re.compile(r"[^\w.\- ]+", re.UNICODE)
+
+
+class ImageError(InputError):
+    """An attached image failed validation (unsupported format, corrupt header, or over size/dimension limits)."""
+
+    def __init__(self, code: str, message: str, status: int = 400):
+        super().__init__(code, message)
+        self.status = status
+
+
+@dataclass(frozen=True)
+class ValidatedImage:
+    media_type: str
+    size_bytes: int
+    width: int
+    height: int
+    base64_data: str
+    filename: str
+
+    def meta(self) -> Dict[str, object]:
+        return {"mediaType": self.media_type, "bytes": self.size_bytes, "width": self.width, "height": self.height, "filename": self.filename}
+
+
+def _png_dimensions(raw: bytes) -> Optional[Tuple[int, int]]:
+    if len(raw) < 45 or not raw.startswith(_PNG_SIGNATURE):
+        return None
+    if raw[8:16] != b"\x00\x00\x00\x0dIHDR":
+        return None
+    width, height = struct.unpack(">II", raw[16:24])
+    n = len(raw)
+    pos = 8
+    while pos + 12 <= n:
+        chunk_len = struct.unpack(">I", raw[pos:pos + 4])[0]
+        chunk_type = raw[pos + 4:pos + 8]
+        chunk_end = pos + 12 + chunk_len
+        if chunk_end > n:
+            return None
+        if chunk_type == b"IEND":
+            if chunk_len != 0 or raw[pos:pos + 12] != b"\x00\x00\x00\x00IEND\xaeB\x60\x82":
+                return None
+            if raw[chunk_end:].strip(b"\x00"):
+                return None
+            return width, height
+        pos = chunk_end
+    return None
+
+
+def _jpeg_dimensions(raw: bytes) -> Optional[Tuple[int, int]]:
+    if len(raw) < 12 or raw[:2] != b"\xff\xd8":
+        return None
+    trimmed = raw.rstrip(b"\x00")
+    if not trimmed.endswith(b"\xff\xd9"):
+        return None
+    n = len(trimmed)
+    i = 2
+    while i < n:
+        if trimmed[i] != 0xFF:
+            return None
+        while i < n and trimmed[i] == 0xFF:
+            i += 1
+        if i >= n:
+            return None
+        marker = trimmed[i]
+        i += 1
+        if marker in (0x00, 0xD9, 0xDA) or 0xD0 <= marker <= 0xD8:  # stuffed byte, RST/SOI, EOI or SOS before SOF
+            return None
+        if marker == 0x01:
+            continue
+        if i + 2 > n:
+            return None
+        seg_len = struct.unpack(">H", trimmed[i:i + 2])[0]
+        if seg_len < 2 or i + seg_len > n:
+            return None
+        if marker in _JPEG_SOF_MARKERS:
+            if seg_len < 8 or trimmed[i + 7] < 1:
+                return None
+            height, width = struct.unpack(">HH", trimmed[i + 3:i + 7])
+            return width, height
+        i += seg_len
+    return None
+
+
+def _safe_image_name(filename: Optional[str], media_type: str) -> str:
+    default = "image.png" if media_type == "image/png" else "image.jpg"
+    if not filename or not isinstance(filename, str):
+        return default
+    cleaned = _ZERO_WIDTH.sub("", _CONTROL.sub("", unicodedata.normalize("NFC", filename))).strip()
+    leaf = cleaned.replace("\\", "/").split("/")[-1].strip()
+    safe = _SAFE_FILENAME.sub("_", leaf).strip(" .")[:120]
+    return safe or default
+
+
+def validate_image(media_type, data_b64, max_bytes: int, filename: Optional[str] = None) -> ValidatedImage:
+    """Validates an image attached to a chat turn: PNG/JPEG only, size limit, magic bytes, header dimensions."""
+    if not isinstance(media_type, str) or media_type.strip().lower() not in ALLOWED_IMAGE_TYPES:
+        raise ImageError("invalid_image", "Only PNG (image/png) and JPEG (image/jpeg) images are supported.", 400)
+    mime = media_type.strip().lower()
+    if not isinstance(data_b64, str) or not data_b64.strip():
+        raise ImageError("invalid_image", "The attached image data is empty.", 400)
+    compact = re.sub(r"\s+", "", data_b64)
+    if compact.lower().startswith("data:"):
+        raise ImageError("invalid_image", "Send raw base64 image data without a data: URI prefix.", 400)
+    max_b64_len = ((max_bytes + 2) // 3) * 4
+    if len(compact) > max_b64_len:
+        raise ImageError("image_too_large", f"The image is larger than {max_bytes // 1000} kB.", 413)
+    try:
+        raw = base64.b64decode(compact, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ImageError("invalid_image", "The attached image is not valid base64.", 400) from exc
+    if not raw:
+        raise ImageError("invalid_image", "The attached image is empty.", 400)
+    if len(raw) > max_bytes:
+        raise ImageError("image_too_large", f"The image is larger than {max_bytes // 1000} kB.", 413)
+    dims = _png_dimensions(raw) if mime == "image/png" else _jpeg_dimensions(raw)
+    if dims is None:
+        expected = "PNG" if mime == "image/png" else "JPEG"
+        raise ImageError("invalid_image", f"The file does not match a valid {expected} image header.", 400)
+    width, height = dims
+    if width < 1 or height < 1 or width > MAX_IMAGE_DIMENSION or height > MAX_IMAGE_DIMENSION or width * height > MAX_IMAGE_PIXELS:
+        raise ImageError("invalid_image", f"Image dimensions ({width}x{height}) exceed the allowed limit.", 400)
+    canonical = base64.b64encode(raw).decode("ascii")
+    return ValidatedImage(mime, len(raw), width, height, canonical, _safe_image_name(filename, mime))
 
 
 # ---- language ---------------------------------------------------------------------------------------------------

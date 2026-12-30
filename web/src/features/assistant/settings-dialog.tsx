@@ -69,7 +69,7 @@ export function SettingsDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Assistant settings"
-      description="How the assistant writes to you, and what it keeps about you. Only you can see this. To write an answer, your question and the job data it needs are sent to Google's Gemini API."
+      description="How the assistant writes to you, and what it keeps about you. Only you can see this. To write an answer, your question, any attached image (for that turn only, never stored) and the job data it needs are sent to Google's Gemini API."
       footer={
         <Button variant="secondary" onClick={() => onOpenChange(false)}>
           Close

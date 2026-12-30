@@ -357,10 +357,26 @@ export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockS
       if (!sessions.some((s) => s.id === 'sess-e2e-1')) {
         sessions.unshift({ id: 'sess-e2e-1', title: 'OOD threshold question', created_at: '2026-12-15T12:00:00Z' });
       }
+      const reqBody = req.postDataJSON() as { message?: string; image?: { mediaType: string; data: string; filename?: string } };
+      const responsePayload = reqBody.image
+        ? {
+            ...assistantAnswer,
+            intent: 'image_analysis',
+            answer:
+              'The attached spectrum plot shows transit depth across wavelength bins [I1] and aligns with the ABC surrogate documentation [S1].',
+            image: {
+              mediaType: reqBody.image.mediaType,
+              bytes: Math.floor((reqBody.image.data.length * 3) / 4),
+              width: 640,
+              height: 480,
+              filename: reqBody.image.filename || 'image.png',
+            },
+          }
+        : assistantAnswer;
       const events = [
         { type: 'status', stage: 'searching', sessionId: 'sess-e2e-1' },
-        { type: 'token', text: 'The ABC neural surrogate ' },
-        { type: 'done', response: assistantAnswer },
+        { type: 'token', text: responsePayload.answer.slice(0, 24) },
+        { type: 'done', response: responsePayload },
       ];
       return route.fulfill({
         status: 200,

@@ -6,7 +6,7 @@
                    transient failure with backoff, opens a circuit breaker after repeated failures and falls back to the
                    next model of the chain; raises LlmUnavailable when the whole chain failed
 
-Wire format (REST, v1beta): POST {base}/models/{model}:generateContent with {systemInstruction, contents[{role, parts[{text}]}],
+Wire format (REST, v1beta): POST {base}/models/{model}:generateContent with {systemInstruction, contents[{role, parts[{text}|{inlineData}]}],
 generationConfig{temperature, maxOutputTokens, responseMimeType}}; the answer is read from candidates[0].content.parts[].text,
 the usage from usageMetadata, a refusal from promptFeedback.blockReason or finishReason. The documentation pages of the
 function-calling feature available when this was written describe a different API (Interactions), so tools are NOT called through
@@ -34,6 +34,7 @@ class LlmRequest:
     max_output_tokens: int = 1024
     temperature: float = 0.2
     json_mode: bool = False
+    images: Tuple[Tuple[str, str], ...] = ()  # optional (mime_type, base64_data) parts attached to the last user turn
 
 
 @dataclass
@@ -103,7 +104,11 @@ def build_body(req: LlmRequest, thinking_level: str = "") -> dict:
         config["thinkingConfig"] = {"thinkingLevel": thinking_level}
     if req.json_mode:
         config["responseMimeType"] = "application/json"
-    return {"systemInstruction": {"parts": [{"text": req.system}]}, "contents": _merge_turns(req.turns), "generationConfig": config}
+    contents = _merge_turns(req.turns)
+    if req.images and contents and contents[-1]["role"] == "user":
+        for mime_type, b64_data in req.images:
+            contents[-1]["parts"].append({"inlineData": {"mimeType": mime_type, "data": b64_data}})
+    return {"systemInstruction": {"parts": [{"text": req.system}]}, "contents": contents, "generationConfig": config}
 
 
 def _error_message(response: httpx.Response) -> str:

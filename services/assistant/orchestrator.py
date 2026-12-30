@@ -29,8 +29,8 @@ from config import Config
 from limits import ConcurrencyGate, UserLimiter
 from llm import (LlmBlocked, LlmError, LlmRequest, LlmResponse, LlmUnavailable, ModelRouter, estimate_tokens)
 from observability import log
-from preprocess import (InputError, TypoCorrector, UUID, check_toxicity, classify_intent, detect_language, neutralise, retrieval_query, normalise,
-                        sanitize_untrusted, scan_injection)
+from preprocess import (ImageError, InputError, Intent, TypoCorrector, UUID, ValidatedImage, check_toxicity, classify_intent, detect_language, neutralise,
+                        retrieval_query, normalise, sanitize_untrusted, scan_injection, validate_image)
 from retrieval import Hit, KnowledgeBase
 from sessions import SETTING_VALUES, SessionStore, SettingsError
 from tools import (PlatformClient, ToolContext, ToolError, catalogue, rule_based_plan, run_tool, validate_call)
@@ -50,8 +50,8 @@ class ChatError(Exception):
 
 
 _REMEMBER = re.compile(r"^\s*(?:remember|запомни)(?:\s+that|\s+что)?[\s:,\-]+(.{3,200}?)\s*$", re.I | re.S)
-_CITATION = re.compile(r"\[([ST]\d{1,2})\]")
-_CITATION_GROUP = re.compile(r"\[([ST]\d{1,2}(?:\s*[,;]\s*[ST]\d{1,2})+)\]")   # [S1, S2]: the model's habit, the prompt asks for [S1]
+_CITATION = re.compile(r"\[([STI]\d{1,2})\]")
+_CITATION_GROUP = re.compile(r"\[([STI]\d{1,2}(?:\s*[,;]\s*[STI]\d{1,2})+)\]")   # [S1, S2]: the model's habit, the prompt asks for [S1]
 _NUMBER = re.compile(r"(?<![\w.])-?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?(?![\w])")
 _EXPRESSION = re.compile(r"(?:\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|[+\-*/^().%\s]){3,}")
 _COMPLEX = re.compile(r"\b(compare|difference|differences|why|trade-?off|derive|explain how|contrast)\b|сравни\w*|чем отлича\w*|почему|объясни как", re.I)
@@ -119,8 +119,11 @@ class Orchestrator:
             merged[key] = value
         return merged
 
-    def _finish(self, session_id: str, original: str, answer: str, meta: dict) -> int:
-        self.sessions.add_message(session_id, "user", original, {"language": meta.get("language"), "intent": meta.get("intent")})
+    def _finish(self, session_id: str, original: str, answer: str, meta: dict, image_meta: Optional[dict] = None) -> int:
+        user_meta = {"language": meta.get("language"), "intent": meta.get("intent")}
+        if image_meta:
+            user_meta["image"] = image_meta
+        self.sessions.add_message(session_id, "user", original, user_meta)
         return self.sessions.add_message(session_id, "assistant", answer, meta)
 
     def _history(self, session: dict) -> Tuple[List[Tuple[str, str]], str]:
@@ -175,7 +178,7 @@ class Orchestrator:
 
     # -- the request ------------------------------------------------------------------------------------------------
     async def chat(self, user: User, text: Any, session_id: Optional[str] = None, settings: Optional[dict] = None, stream: bool = False,
-                   correlation_id: str = "") -> AsyncIterator[dict]:
+                   correlation_id: str = "", image: Optional[dict] = None) -> AsyncIterator[dict]:
         started = time.perf_counter()
         wait = self.limiter.take(user.id)
         if wait:
@@ -189,29 +192,40 @@ class Orchestrator:
             raise ChatError(503, "busy", "The assistant is busy. Try again in a few seconds.", 5)
         m.ACTIVE.inc()
         try:
-            async for event in self._chat(user, text, session_id, settings, stream, correlation_id, started):
+            async for event in self._chat(user, text, session_id, settings, stream, correlation_id, started, image):
                 yield event
         finally:
             self.gate.leave()
             m.ACTIVE.dec()
 
-    async def _chat(self, user, text, session_id, settings_override, stream, cid, started) -> AsyncIterator[dict]:
+    async def _chat(self, user, text, session_id, settings_override, stream, cid, started, image=None) -> AsyncIterator[dict]:
         cfg = self.cfg
         try:
             message = normalise(text, cfg.max_message_chars)
         except InputError as exc:
             m.BLOCKED.labels(exc.code).inc()
             raise ChatError(400, exc.code, exc.message) from exc
+        validated_image: Optional[ValidatedImage] = None
+        if image is not None:
+            try:
+                validated_image = validate_image(image.get("mediaType"), image.get("data"), cfg.max_image_bytes, image.get("filename"))
+            except ImageError as exc:
+                m.BLOCKED.labels(exc.code).inc()
+                raise ChatError(exc.status, exc.code, exc.message) from exc
+        image_meta = validated_image.meta() if validated_image else None
         session = self.sessions.get_session(user.id, session_id) if session_id else self.sessions.create_session(user.id)
         if session is None:
             raise ChatError(404, "session_not_found", "This conversation does not exist (it may have been deleted).")
         style = self._settings(user, settings_override)
         language = detect_language(message)
-        intent = classify_intent(message)
+        base_intent = classify_intent(message)
+        intent = (Intent("image_analysis", "runs" if base_intent.topic == "runs" else "methods", base_intent.uses_tools, base_intent.wants_json)
+                  if validated_image else base_intent)
         yield {"type": "status", "stage": "checking", "sessionId": session["id"]}
 
         def fixed(kind: str, outcome: str, **extra):
-            return self._fixed_response(session["id"], message, prompts.refusal(kind, language), intent, language, outcome, started, **extra)
+            return self._fixed_response(session["id"], message, prompts.refusal(kind, language), intent, language, outcome, started,
+                                        image_meta=image_meta, **extra)
 
         # 1. refusals that need no model
         if check_toxicity(message):
@@ -223,10 +237,10 @@ class Orchestrator:
             m.INJECTION.labels(category, "user").inc()
         if verdict.action == "block":
             m.BLOCKED.labels("injection").inc()
-            log("warn", "prompt injection blocked", categories=list(verdict.categories), score=verdict.score, session=session["id"])
+            log("warn", "prompt injection blocked", categories=list(verdict.categories), score=verdict.score, session=session["id"], hasImage=bool(validated_image))
             yield {"type": "done", "response": fixed("injection", "blocked_injection", warnings=[])}
             return
-        remember = _REMEMBER.match(message)
+        remember = _REMEMBER.match(message) if validated_image is None else None
         if remember:
             note = remember.group(1)
             if scan_injection(note).action != "allow":
@@ -254,10 +268,10 @@ class Orchestrator:
         history, summary = self._history(session)
         facts = [sanitize_untrusted(f)[0] for f in profile["facts"]]
 
-        # 3. cache (standalone questions only: no history, no tools)
+        # 3. cache (standalone text-only documentation questions only: never cache private image turns)
         cache_key = hashlib.sha256(json.dumps([self.kb.version(), corrected.lower(), style, language, intent.wants_json, bool(self.router)]).encode()).hexdigest()
         wants_tools = intent.uses_tools or bool(UUID.search(corrected))
-        if not history and not summary and not wants_tools and not facts:
+        if validated_image is None and not history and not summary and not wants_tools and not facts:
             cached = self.cache.get(cache_key)
             if cached is not None:
                 m.CACHE.labels("hit").inc()
@@ -309,8 +323,8 @@ class Orchestrator:
         tools_ev = [prompts.Evidence(f"T{i}", f"{name} {json.dumps(args, ensure_ascii=False)}", body) for i, (name, args, _, body) in enumerate(tool_rows, 1)]
         tool_meta = [{"name": n, "arguments": a, "outcome": o} for n, a, o, _ in tool_rows]
 
-        # 6. nothing to answer from
-        if not sources and not tools_ev:
+        # 6. nothing to answer from (an attached image counts as primary evidence [I1])
+        if not sources and not tools_ev and validated_image is None:
             kind = "no_evidence" if intent.label in ("methods", "platform_help", "catalog") else "out_of_scope"
             m.BLOCKED.labels(kind).inc()
             yield {"type": "done", "response": fixed(kind, kind, tools=tool_meta)}
@@ -328,16 +342,21 @@ class Orchestrator:
         if self.router is None:
             degraded = "llm_not_configured"
         else:
+            # Server-derived metadata only (never interpolate user-controlled filename into trusted Task: instructions)
+            image_label = f"{validated_image.media_type}, {validated_image.width}x{validated_image.height}" if validated_image else ""
             if intent.wants_json:
-                turn = prompts.json_turn(corrected, sources, tools_ev, summary)
+                turn = prompts.json_turn(corrected, sources, tools_ev, summary, image_label=image_label)
+            elif validated_image is not None:
+                turn = prompts.image_turn(corrected, sources, tools_ev, image_label, summary)
             elif intent.label in ("run_lookup", "catalog", "calculation") or tools_ev:
                 turn = prompts.run_turn(corrected, sources, tools_ev, summary)
             elif intent.label == "platform_help":
                 turn = prompts.platform_turn(corrected, sources, summary)
             else:
                 turn = prompts.methods_turn(corrected, sources, summary)
+            images_payload = ((validated_image.media_type, validated_image.base64_data),) if validated_image else ()
             request = LlmRequest(prompts.system_prompt(style, facts), [*history, ("user", turn)], temperature=0.2, json_mode=intent.wants_json,
-                                 max_output_tokens=cfg.max_output_tokens)
+                                 max_output_tokens=cfg.max_output_tokens, images=images_payload)
             tier = choose_tier(intent.label, corrected, len(sources), len(tools_ev), style["length"])
             try:
                 if stream:
@@ -370,12 +389,13 @@ class Orchestrator:
         if degraded:
             m.DEGRADED.labels(degraded).inc()
             outcome = "degraded"
-            answer = self._extract_answer(sources, tool_rows, language, degraded)
+            answer = self._extract_answer(sources, tool_rows, language, degraded, has_image=bool(validated_image))
             if stream:
                 yield {"type": "replace", "text": answer}
 
         # 8. checks on the answer
         warnings: List[str] = []
+        valid_labels = {e.label for e in sources} | {e.label for e in tools_ev} | ({"I1"} if validated_image else set())
         if prompts.CANARY in answer:
             m.INJECTION.labels("canary", "answer").inc()
             log("error", "system prompt marker found in an answer", session=session["id"])
@@ -383,8 +403,7 @@ class Orchestrator:
             if stream:
                 yield {"type": "replace", "text": answer}
         elif not degraded and outcome == "ok":
-            answer, cited, warnings, structured = self._check_answer(answer, {e.label for e in sources} | {e.label for e in tools_ev}, evidence_text,
-                                                                    intent.wants_json)
+            answer, cited, warnings, structured = self._check_answer(answer, valid_labels, evidence_text, intent.wants_json, has_image=bool(validated_image))
         if finish_reason == "MAX_TOKENS" and outcome == "ok" and not degraded:
             warnings.append("The answer was cut off by the output limit of the model; ask for a shorter answer or repeat the question.")
         if outcome != "ok" or degraded:
@@ -396,46 +415,61 @@ class Orchestrator:
                 h = used_hits[label]
                 shown.append({"label": label, "title": h.title, "section": h.section, "page": h.page, "kind": h.kind, "licence": h.licence, "source": h.source})
         response = {"sessionId": session["id"], "answer": answer, "language": language, "intent": intent.label, "topic": intent.topic, "outcome": outcome,
-                    "sources": shown, "tools": tool_meta, "model": model_name, "fallbackFrom": fallback_from, "degraded": degraded, "warnings": warnings,
-                    "corrections": corrections, "usage": {"inputTokens": usage[0], "outputTokens": usage[1]}, "planner": plan_by, "cached": False}
+                    "sources": shown, "tools": tool_meta, "image": image_meta, "model": model_name, "fallbackFrom": fallback_from, "degraded": degraded,
+                    "warnings": warnings, "corrections": corrections, "usage": {"inputTokens": usage[0], "outputTokens": usage[1]}, "planner": plan_by, "cached": False}
         if structured is not None:
             response["structured"] = structured
         response["latencyMs"] = int((time.perf_counter() - started) * 1000)
-        response["messageId"] = self._finish(session["id"], message, answer, {k: response[k] for k in ("language", "intent", "sources", "tools", "model", "warnings", "degraded")})
-        self.sessions.add_usage(user.id, sum(usage) or estimate_tokens(message) + estimate_tokens(answer))
-        if outcome == "ok" and not wants_tools and not history and not summary and not facts and not corrections:
+        stored_meta = {k: response[k] for k in ("language", "intent", "sources", "tools", "model", "warnings", "degraded") if response[k] is not None or k in ("language", "intent", "sources", "tools", "model")}
+        if image_meta:
+            stored_meta["image"] = image_meta
+        response["messageId"] = self._finish(session["id"], message, answer, stored_meta, image_meta=image_meta)
+        fallback_tokens = estimate_tokens(message) + estimate_tokens(answer) + (258 if validated_image and not degraded else 0)
+        self.sessions.add_usage(user.id, sum(usage) or fallback_tokens)
+        if validated_image is None and outcome == "ok" and not wants_tools and not history and not summary and not facts and not corrections:
             self.cache.put(cache_key, {k: v for k, v in response.items() if k not in ("messageId", "sessionId")})
-        self._observe(intent, outcome, started)
+        self._observe(intent, outcome, started, image_media_type=validated_image.media_type if validated_image else None)
+        img_log = {"imageMediaType": validated_image.media_type, "imageBytes": validated_image.size_bytes} if validated_image else {}
         log("info", "chat answered", intent=intent.label, outcome=outcome, model=model_name, fallbackFrom=fallback_from, sources=len(shown), tools=[t["name"] for t in tool_meta],
-            degraded=degraded, promptVersion=prompts.PROMPT_VERSION, language=language, latencyMs=response["latencyMs"], inputChars=len(message), outputChars=len(answer),
-            digest=hashlib.sha256(message.encode()).hexdigest()[:12], session=session["id"], **({"question": message[:300]} if cfg.log_content else {}))
+            hasImage=bool(validated_image), **img_log, degraded=degraded, promptVersion=prompts.PROMPT_VERSION, language=language, latencyMs=response["latencyMs"],
+            inputChars=len(message), outputChars=len(answer), digest=hashlib.sha256(message.encode()).hexdigest()[:12], session=session["id"],
+            **({"question": message[:300]} if cfg.log_content else {}))
         self._schedule_compression(session["id"])
         yield {"type": "done", "response": response}
 
     # -- pieces ---------------------------------------------------------------------------------------------------------
-    def _observe(self, intent, outcome: str, started: float) -> None:
+    def _observe(self, intent, outcome: str, started: float, image_media_type: Optional[str] = None) -> None:
         elapsed = time.perf_counter() - started
         m.REQUESTS.labels(intent.label, outcome).inc()
         m.REQUEST_SECONDS.labels(intent.label).observe(elapsed)
         m.TOPICS.labels(intent.topic).inc()
+        if image_media_type:
+            m.IMAGE_REQUESTS.labels(image_media_type, outcome).inc()
         self.sessions.record(intent.label, intent.topic, outcome, int(elapsed * 1000))
 
-    def _fixed_response(self, session_id: str, message: str, answer: str, intent, language: str, outcome: str, started: float, tools=None, warnings=None) -> dict:
+    def _fixed_response(self, session_id: str, message: str, answer: str, intent, language: str, outcome: str, started: float, tools=None, warnings=None,
+                        image_meta: Optional[dict] = None) -> dict:
         response = {"sessionId": session_id, "answer": answer, "language": language, "intent": intent.label, "topic": intent.topic, "outcome": outcome, "sources": [],
-                    "tools": tools or [], "model": None, "fallbackFrom": None, "degraded": None, "warnings": warnings or [], "corrections": [],
+                    "tools": tools or [], "image": image_meta, "model": None, "fallbackFrom": None, "degraded": None, "warnings": warnings or [], "corrections": [],
                     "usage": {"inputTokens": 0, "outputTokens": 0}, "planner": "none", "cached": False, "latencyMs": int((time.perf_counter() - started) * 1000)}
-        response["messageId"] = self._finish(session_id, message, answer, {k: response[k] for k in ("language", "intent", "sources", "tools", "model")})
-        self._observe(intent, outcome, started)
+        stored_meta = {k: response[k] for k in ("language", "intent", "sources", "tools", "model")}
+        if image_meta:
+            stored_meta["image"] = image_meta
+        response["messageId"] = self._finish(session_id, message, answer, stored_meta, image_meta=image_meta)
+        self._observe(intent, outcome, started, image_media_type=image_meta["mediaType"] if image_meta else None)
         return response
 
     @staticmethod
-    def _extract_answer(sources: Sequence[prompts.Evidence], tool_rows, language: str, reason: str) -> str:
+    def _extract_answer(sources: Sequence[prompts.Evidence], tool_rows, language: str, reason: str, has_image: bool = False) -> str:
         why = {"llm_not_configured": "No language model is configured for this deployment", "llm_unavailable": "The language model is temporarily unavailable"}[reason]
         head = f"**{why}.** Below is what the platform found, without a generated answer."
         if language == "ru":
             head = ("**" + {"llm_not_configured": "Языковая модель не настроена в этом развёртывании", "llm_unavailable": "Языковая модель временно недоступна"}[reason] +
                     ".** Ниже — то, что нашла платформа, без сгенерированного ответа.")
         parts = [head]
+        if has_image:
+            parts.append("Прикреплённое изображение не удалось проанализировать без языковой модели." if language == "ru" else
+                         "The attached image could not be analysed without a language model.")
         for i, (name, args, outcome, body) in enumerate(tool_rows, 1):
             parts.append(f"**{name}** [T{i}]: `{body[:600]}`")
         for e in sources[:3]:
@@ -443,7 +477,7 @@ class Orchestrator:
             parts.append(f"[{e.label}] {e.title}: {snippet}…")
         return "\n\n".join(parts)
 
-    def _check_answer(self, answer: str, labels: set, evidence: str, wants_json: bool):
+    def _check_answer(self, answer: str, labels: set, evidence: str, wants_json: bool, has_image: bool = False):
         warnings: List[str] = []
         structured = None
         if wants_json:
@@ -490,7 +524,10 @@ class Orchestrator:
             if token not in unverified:
                 unverified.append(token)
         if unverified:
-            warnings.append("Numbers not found in the evidence: " + ", ".join(unverified[:6]) + ". Check them before use.")
+            if has_image:
+                warnings.append("Numbers not verified in text evidence (may come from the attached image): " + ", ".join(unverified[:6]) + ". Check them against the image before use.")
+            else:
+                warnings.append("Numbers not found in the evidence: " + ", ".join(unverified[:6]) + ". Check them before use.")
         return checked, cited, warnings, structured
 
     # -- long conversations ----------------------------------------------------------------------------------------------

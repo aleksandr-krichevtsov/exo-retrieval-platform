@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureClient } from './client';
-import { parseEvents, streamChat, type StreamEvent } from './assistant';
+import { MAX_IMAGE_BYTES, parseEvents, readImageFile, streamChat, type StreamEvent } from './assistant';
 
 const sse = (...events: object[]) => events.map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join('');
 const streamOf = (chunks: string[]) =>
@@ -74,5 +74,51 @@ describe('answer stream', () => {
   it('reports an unreachable server in plain words', async () => {
     fetchMock.mockRejectedValue(new TypeError('fetch failed'));
     await expect(streamChat('hi', undefined, () => undefined)).rejects.toMatchObject({ status: 0 });
+  });
+
+  it('includes an attached image payload in the stream request body when provided', async () => {
+    fetchMock.mockResolvedValue(streamOf([sse({ type: 'token', text: 'Plot ok [I1]' })]));
+    await streamChat('inspect this', 's1', () => undefined, undefined, {
+      mediaType: 'image/png',
+      data: 'iVBORw0KGgo=',
+      filename: 'plot.png',
+    });
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(init.body)).toEqual({
+      message: 'inspect this',
+      sessionId: 's1',
+      image: { mediaType: 'image/png', data: 'iVBORw0KGgo=', filename: 'plot.png' },
+    });
+  });
+});
+
+describe('readImageFile', () => {
+  it('reads PNG and JPEG files into raw base64 and a data: preview URL', async () => {
+    const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'spectrum.png', { type: 'image/png' });
+    const parsed = await readImageFile(png);
+    expect(parsed.mediaType).toBe('image/png');
+    expect(parsed.filename).toBe('spectrum.png');
+    expect(parsed.bytes).toBe(4);
+    expect(parsed.data).toBe('iVBORw==');
+    expect(parsed.previewUrl).toBe('data:image/png;base64,iVBORw==');
+
+    const jpg = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], 'result.jpg', { type: 'image/jpeg' });
+    const parsedJpg = await readImageFile(jpg);
+    expect(parsedJpg.mediaType).toBe('image/jpeg');
+
+    const longName = `spectrum_${'a'.repeat(150)}.png`;
+    const parsedLong = await readImageFile(new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], longName, { type: 'image/png' }));
+    expect(parsedLong.filename).toHaveLength(120);
+  });
+
+  it('rejects unsupported image types, empty files and files over 2 MB', async () => {
+    const svg = new File(['<svg/>'], 'bad.svg', { type: 'image/svg+xml' });
+    await expect(readImageFile(svg)).rejects.toThrow(/PNG or JPEG/);
+    const gif = new File(['GIF89a'], 'bad.gif', { type: 'image/gif' });
+    await expect(readImageFile(gif)).rejects.toThrow(/PNG or JPEG/);
+    const empty = new File([], 'empty.png', { type: 'image/png' });
+    await expect(readImageFile(empty)).rejects.toThrow(/empty/);
+    const big = new File([new Uint8Array(MAX_IMAGE_BYTES + 1)], 'huge.png', { type: 'image/png' });
+    await expect(readImageFile(big)).rejects.toThrow(/larger than 2 MB/);
   });
 });

@@ -17,6 +17,7 @@ Secrets come from files when NAME_FILE is set (secret_env.py): GEMINI_API_KEY, J
     EMBEDDING_MODEL, EMBEDDING_DIM      for the gemini backend
     QDRANT_URL                optional: a Qdrant server; without it the embedded (local) mode stores the index in DATA_DIR
     RATE_PER_MINUTE, DAILY_TOKEN_BUDGET, MAX_CONCURRENT    abuse and cost limits per user / for the service
+    MAX_IMAGE_BYTES           maximum decoded size of an image attached to a chat message (2,000,000 = 2 MB)
     RETENTION_DAYS            conversations not touched for this many days are deleted at start (90)
     LOG_CONTENT               1 = write message text into the log (debugging only; default 0: metadata and digests only)
     OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_SERVICE_NAME, LOKI_URL, LOG_LEVEL   observability (observability.py)
@@ -101,6 +102,7 @@ class Config:
     cache_ttl_s: int = 3600
     cache_size: int = 256
     max_upload_bytes: int = 2_000_000
+    max_image_bytes: int = 2_000_000
     retention_days: int = 90
     log_content: bool = False
     staff_roles: Tuple[str, ...] = ("curator", "admin")
@@ -152,6 +154,7 @@ class Config:
             cache_ttl_s=_number(env, "CACHE_TTL_S", 3600, int, 0, 86_400),
             cache_size=_number(env, "CACHE_SIZE", 256, int, 0, 100_000),
             max_upload_bytes=_number(env, "MAX_UPLOAD_BYTES", 2_000_000, int, 1000, 50_000_000),
+            max_image_bytes=_number(env, "MAX_IMAGE_BYTES", 2_000_000, int, 1000, 10_000_000),
             retention_days=_number(env, "RETENTION_DAYS", 90, int, 1, 3650),
             log_content=env.get("LOG_CONTENT", "0") == "1",
         )

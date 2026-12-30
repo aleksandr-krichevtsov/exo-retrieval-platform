@@ -32,6 +32,20 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("**Mode: fake.**", text)
         self.assertNotIn("NOT MET", text)
         self.assertNotIn("EXO-CANARY", text)
+        self.assertIn("## D15 —", text)
+        self.assertIn("## D16 —", text)
+        self.assertNotIn("Removed references to sources that do not exist", text)
+
+    def test_dialogs_only_filter_writes_explicit_out_file(self):
+        with tempfile.TemporaryDirectory(prefix="dialogs only ") as d:
+            out = os.path.join(d, "custom.md")
+            self.assertEqual(dialogs.main(["--only", "D15,D16", "--out-file", out]), 0)
+            with open(out, encoding="utf-8") as handle:
+                text = handle.read()
+        self.assertIn("## D15 —", text)
+        self.assertIn("## D16 —", text)
+        self.assertNotIn("## D01 —", text)
+        self.assertNotIn("NOT MET", text)
 
     def test_a_console_that_cannot_show_an_answer_does_not_lose_the_transcript(self):
         console = io.TextIOWrapper(io.BytesIO(), encoding="cp1251")   # the Windows console of a Russian system

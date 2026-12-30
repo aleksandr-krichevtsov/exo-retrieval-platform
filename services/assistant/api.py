@@ -59,11 +59,27 @@ class Settings(BaseModel):
     level: Optional[str] = Field(None, description="beginner | intermediate | expert")
 
 
+class ImageInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mediaType: str = Field(description="image/png or image/jpeg")
+    data: str = Field(description="Raw base64-encoded PNG or JPEG bytes (no data: URI prefix; decoded size <= MAX_IMAGE_BYTES). Sent only to the model for this turn and never stored.")
+    filename: Optional[str] = Field(None, max_length=260, description="Optional display name (sanitised metadata only, truncated to 120 chars; never sent to the LLM prompt)")
+
+
+class ImageMetaOut(BaseModel):
+    mediaType: str
+    bytes: int
+    width: int
+    height: int
+    filename: str
+
+
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", json_schema_extra={"example": {"message": "How is the calibration of the surrogate checked?"}})
     message: str = Field(description="The question. At most MAX_MESSAGE_CHARS characters (4000 by default).")
     sessionId: Optional[str] = Field(None, description="Conversation to continue; omitted = a new conversation is started")
     settings: Optional[Settings] = Field(None, description="Style for this request; overrides the profile")
+    image: Optional[ImageInput] = Field(None, description="Optional PNG or JPEG image (e.g. a spectrum plot or result screenshot, <= 2 MB) analysed for this turn only and never stored.")
 
 
 class SourceOut(BaseModel):
@@ -85,13 +101,14 @@ class ToolOut(BaseModel):
 class ChatResponse(BaseModel):
     sessionId: str
     messageId: int
-    answer: str = Field(description="Markdown. [S1] marks a knowledge-base passage and [T1] a tool result; both are listed in sources / tools.")
+    answer: str = Field(description="Markdown. [S1] marks a knowledge-base passage, [T1] a tool result and [I1] an attached image.")
     language: str
     intent: str
     topic: str
     outcome: str = Field(description="ok | degraded | greeting | remembered | no_evidence | out_of_scope | blocked_toxic | blocked_injection | blocked_canary | model_blocked")
     sources: List[SourceOut]
     tools: List[ToolOut]
+    image: Optional[ImageMetaOut] = Field(None, description="Metadata of an attached image for this turn (bytes are never stored)")
     model: Optional[str] = Field(None, description="The model that wrote the answer (null when no model was used)")
     fallbackFrom: Optional[str] = Field(None, description="The model that failed first, when a fallback answered")
     degraded: Optional[str] = Field(None, description="llm_not_configured | llm_unavailable: the answer is a list of passages, not generated text")
@@ -188,11 +205,31 @@ def create_app(cfg: Config, orchestrator: Orchestrator, kb: KnowledgeBase, sessi
                                           attributes={"http.request.method": request.method, "url.path": request.url.path}) as span:
             try:
                 length = request.headers.get("content-length")
-                limit = cfg.max_upload_bytes if request.url.path == "/v1/knowledge/documents" else MAX_JSON_BYTES
+                chat_limit = MAX_JSON_BYTES + ((cfg.max_image_bytes + 2) // 3) * 4 + 4_096
+                if request.url.path == "/v1/knowledge/documents":
+                    limit = cfg.max_upload_bytes
+                elif request.url.path in ("/v1/chat", "/v1/chat/stream"):
+                    limit = chat_limit
+                else:
+                    limit = MAX_JSON_BYTES
+                parsed_length: Optional[int] = None
+                if length is not None:
+                    try:
+                        parsed_length = int(length)
+                    except ValueError:
+                        parsed_length = -1
                 if request.method in ("POST", "PUT") and length is None:
                     response = error_response(411, "Send the request with a Content-Length header.")
-                elif int(length or 0) > limit:
+                elif parsed_length is not None and parsed_length < 0:
+                    response = error_response(400, "Invalid Content-Length header.")
+                elif (parsed_length or 0) > limit:
                     response = error_response(413, f"The request is larger than {limit // 1000} kB.")
+                elif (
+                    request.url.path in ("/v1/chat", "/v1/chat/stream")
+                    and (parsed_length or 0) > MAX_JSON_BYTES
+                    and not (request.headers.get("authorization") or "").startswith("Bearer ")
+                ):
+                    response = error_response(401, "Sign in to continue", "unauthenticated")
                 else:
                     response = await call_next(request)
             except Exception as exc:  # noqa: BLE001
@@ -210,7 +247,16 @@ def create_app(cfg: Config, orchestrator: Orchestrator, kb: KnowledgeBase, sessi
         return response
 
     @app.exception_handler(RequestValidationError)
-    async def invalid_request(_: Request, exc: RequestValidationError):
+    async def invalid_request(request: Request, exc: RequestValidationError):
+        if request.url.path in ("/v1/chat", "/v1/chat/stream"):
+            try:
+                cl = int(request.headers.get("content-length") or 0)
+            except ValueError:
+                cl = 0
+            if cl > MAX_JSON_BYTES:
+                body_obj = exc.body if isinstance(exc.body, dict) else None
+                if not (body_obj and isinstance(body_obj.get("image"), dict)):
+                    return error_response(413, f"The request is larger than {MAX_JSON_BYTES // 1000} kB.", "payload_too_large")
         first = exc.errors()[0] if exc.errors() else {}
         where = ".".join(str(x) for x in first.get("loc", ()) if x != "body")
         return error_response(400, f"{where}: {first.get('msg', 'invalid value')}" if where else "The request body is not valid JSON.")
@@ -272,18 +318,27 @@ def create_app(cfg: Config, orchestrator: Orchestrator, kb: KnowledgeBase, sessi
     def _settings(body: ChatRequest) -> Optional[dict]:
         return {k: v for k, v in body.settings.model_dump().items() if v} if body.settings else None
 
+    def _check_text_body_limit(request: Request, body: ChatRequest) -> None:
+        if body.image is None and int(request.headers.get("content-length") or 0) > MAX_JSON_BYTES:
+            raise ChatError(413, "payload_too_large", f"The request is larger than {MAX_JSON_BYTES // 1000} kB.")
+
+    def _image_payload(body: ChatRequest) -> Optional[dict]:
+        return body.image.model_dump() if body.image else None
+
     @app.post("/v1/chat", response_model=ChatResponse, responses=ERRORS, tags=["chat"], summary="Ask a question")
-    async def chat(body: ChatRequest, user: User = Depends(current_user)):
+    async def chat(request: Request, body: ChatRequest, user: User = Depends(current_user)):
+        _check_text_body_limit(request, body)
         final = None
-        async for event in orchestrator.chat(user, body.message, body.sessionId, _settings(body), False, correlation_id.get() or ""):
+        async for event in orchestrator.chat(user, body.message, body.sessionId, _settings(body), False, correlation_id.get() or "", image=_image_payload(body)):
             if event["type"] == "done":
                 final = event["response"]
         return final
 
     @app.post("/v1/chat/stream", responses={**ERRORS, 200: {"content": {"text/event-stream": {}}, "description": "Events: status, token, replace, done, error"}},
               tags=["chat"], summary="Ask a question and receive the answer as it is written")
-    async def chat_stream(body: ChatRequest, user: User = Depends(current_user)):
-        generator = orchestrator.chat(user, body.message, body.sessionId, _settings(body), True, correlation_id.get() or "")
+    async def chat_stream(request: Request, body: ChatRequest, user: User = Depends(current_user)):
+        _check_text_body_limit(request, body)
+        generator = orchestrator.chat(user, body.message, body.sessionId, _settings(body), True, correlation_id.get() or "", image=_image_payload(body))
         first = await generator.__anext__()          # limits and validation errors surface here, as ordinary HTTP errors
 
         async def events() -> AsyncIterator[bytes]:

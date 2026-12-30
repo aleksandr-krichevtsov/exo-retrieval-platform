@@ -181,4 +181,106 @@ describe('Assistant page', () => {
     const uploadCall = fetchMock.mock.calls.find((c) => String(c[0]).includes('/v1/knowledge/documents'))!;
     expect(String(uploadCall[0])).toContain('licence=CC+BY-SA+4.0');
   });
+
+  it('lets a researcher attach a PNG image, previews and sends it, and clears it after send', async () => {
+    const imageDone = {
+      ...done,
+      intent: 'image_analysis',
+      answer: 'The spectrum shows a clear water feature [I1] matching the surrogate docs [S1].',
+      image: { mediaType: 'image/png', bytes: 8, width: 16, height: 12, filename: 'spectrum.png' },
+    };
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('/v1/sessions')) return jsonResponse({ sessions: [] });
+      if (url.endsWith('/v1/chat/stream'))
+        return sse({ type: 'status', stage: 'generating', sessionId: 's1' }, { type: 'done', response: imageDone });
+      return jsonResponse({}, 404);
+    });
+
+    renderWithProviders(<AssistantPage />);
+    // Researcher does not see staff-only Add document, but can attach a chat image
+    expect(screen.queryByRole('button', { name: /add document/i })).not.toBeInTheDocument();
+    const imgInput = screen.getByLabelText(/Attach image \(PNG or JPEG/);
+    expect(imgInput).toHaveAttribute('tabindex', '-1');
+
+    const pngFile = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], 'spectrum.png', {
+      type: 'image/png',
+    });
+    await userEvent.upload(imgInput, pngFile);
+    expect(await screen.findByText('spectrum.png')).toBeInTheDocument();
+    expect(screen.getByText(/sent with this message only, not stored/i)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Your question'), 'What does this spectrum plot show?');
+    await userEvent.click(screen.getByRole('button', { name: /send/i }));
+
+    expect(await screen.findByText(/clear water feature/)).toBeInTheDocument();
+    expect(screen.getByText('I1')).toHaveAttribute('title', 'Attached image (this turn only)');
+    expect(screen.getByText(/Attached image \[I1\]:/)).toBeInTheDocument();
+    const chatCall = fetchMock.mock.calls.find((c) => String(c[0]).endsWith('/chat/stream'))!;
+    expect(JSON.parse(chatCall[1].body)).toEqual({
+      message: 'What does this spectrum plot show?',
+      image: { mediaType: 'image/png', data: 'iVBORw0KGgo=', filename: 'spectrum.png' },
+    });
+    // Preview bar in composer is cleared after send
+    expect(screen.queryByRole('button', { name: /remove attached image/i })).not.toBeInTheDocument();
+  });
+
+  it('allows removing an attached image and rejects unsupported or oversized images', async () => {
+    renderWithProviders(<AssistantPage />);
+    const imgInput = screen.getByLabelText(/Attach image \(PNG or JPEG/);
+
+    // Invalid MIME rejected (use fireEvent/applyAccept:false since input has accept attribute)
+    const gifFile = new File(['GIF89a'], 'anim.gif', { type: 'image/gif' });
+    await userEvent.upload(imgInput, gifFile, { applyAccept: false });
+    expect(await screen.findByText(/Choose a PNG or JPEG image\./)).toBeInTheDocument();
+
+    // Oversized PNG rejected
+    const huge = new File([new Uint8Array(2_000_001)], 'huge.png', { type: 'image/png' });
+    await userEvent.upload(imgInput, huge);
+    expect(await screen.findByText(/larger than 2 MB/)).toBeInTheDocument();
+
+    // Attach valid JPEG then remove it before sending
+    const jpg = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], 'screen.jpg', { type: 'image/jpeg' });
+    await userEvent.upload(imgInput, jpg);
+    expect(await screen.findByText('screen.jpg')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /remove attached image/i }));
+    expect(screen.queryByText('screen.jpg')).not.toBeInTheDocument();
+  });
+
+  it('shows metadata-only badge when reopening a session that had an attached image', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.endsWith('/v1/sessions'))
+        return jsonResponse({ sessions: [{ id: 's-hist', title: 'Plot check', created_at: '2026-12-30T10:00:00Z' }] });
+      if (url.endsWith('/v1/sessions/s-hist'))
+        return jsonResponse({
+          id: 's-hist',
+          title: 'Plot check',
+          messages: [
+            {
+              id: 1,
+              role: 'user',
+              content: 'Explain this plot',
+              meta: { image: { mediaType: 'image/png', bytes: 142000, width: 1200, height: 600, filename: 'fig4.png' } },
+              createdAt: '2026-12-30T10:00:00Z',
+            },
+            {
+              id: 2,
+              role: 'assistant',
+              content: 'Posterior comparison [I1].',
+              meta: {
+                ...done,
+                messageId: 2,
+                image: { mediaType: 'image/png', bytes: 142000, width: 1200, height: 600, filename: 'fig4.png' },
+              },
+              createdAt: '2026-12-30T10:00:02Z',
+            },
+          ],
+        });
+      return jsonResponse({}, 404);
+    });
+
+    renderWithProviders(<AssistantPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Plot check' }));
+    expect(await screen.findByText(/Attached image: fig4\.png \(1200×600, 139 kB — not stored\)/)).toBeInTheDocument();
+    expect(screen.getByText('I1')).toHaveAttribute('title', 'Attached image (this turn only)');
+  });
 });

@@ -14,8 +14,8 @@ from config import Config, ConfigError
 from limits import ConcurrencyGate, UserLimiter
 from llm import (GeminiClient, LlmAuth, LlmBlocked, LlmModelUnavailable, LlmRateLimited, LlmRequest, LlmTransient, LlmUnavailable, ModelRouter,
                  TokenBucket, build_body, parse_response, raise_for_status)
-from preprocess import (InputError, TypoCorrector, check_toxicity, classify_intent, detect_language, expand_ru_query, neutralise, normalise,
-                        sanitize_untrusted, scan_injection, vocabulary_of)
+from preprocess import (ImageError, InputError, TypoCorrector, check_toxicity, classify_intent, detect_language, expand_ru_query, neutralise,
+                        normalise, sanitize_untrusted, scan_injection, validate_image, vocabulary_of)
 from retrieval import BM25, KnowledgeBase, LocalEmbedder, VectorStore, chunk_document, extract_text, stem, tokenize
 from sessions import SessionStore, SettingsError
 from tools import MAX_RESULT_CHARS, ToolError, calculate, render, rule_based_plan, validate_call
@@ -84,13 +84,84 @@ class TestPreprocess(unittest.TestCase):
             self.assertIn(w, words)
         self.assertEqual(expand_ru_query("hello"), "")
 
+    def test_validate_image_png_jpeg_and_rejections(self):
+        import base64
+        import struct
+        # Minimal valid 1x1 PNG (genuine signature + IHDR + IDAT + IEND with valid chunk lengths and CRCs)
+        png_raw = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC")
+        # Minimal valid JPEG (SOI + APP0 + SOF0 320x240 + SOS + EOI)
+        jpeg_raw = (
+            b"\xff\xd8"
+            b"\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+            b"\xff\xc0\x00\x0b\x08" + struct.pack(">HH", 240, 320) + b"\x01\x01\x11\x00"
+            b"\xff\xda\x00\x08\x01\x01\x00\x00\x3f\x00\x00"
+            b"\xff\xd9"
+        )
+        ok_png = validate_image("image/png", base64.b64encode(png_raw).decode(), 2_000_000, "../../dir/plot<1>.png")
+        self.assertEqual((ok_png.media_type, ok_png.width, ok_png.height, ok_png.size_bytes), ("image/png", 1, 1, len(png_raw)))
+        self.assertEqual(ok_png.filename, "plot_1_.png")
+
+        ok_jpeg = validate_image("IMAGE/JPEG", base64.b64encode(jpeg_raw).decode(), 2_000_000, None)
+        self.assertEqual((ok_jpeg.media_type, ok_jpeg.width, ok_jpeg.height, ok_jpeg.filename), ("image/jpeg", 320, 240, "image.jpg"))
+
+        # Progressive JPEG (SOF2 0xC2) and long filename (> 120 chars truncated cleanly)
+        prog_jpeg = (
+            b"\xff\xd8\xff\xc2\x00\x0b\x08" + struct.pack(">HH", 120, 160) + b"\x01\x01\x11\x00"
+            b"\xff\xda\x00\x08\x01\x01\x00\x00\x3f\x00\x00\xff\xd9"
+        )
+        long_name = "planet_" + "x" * 160 + ".jpg"
+        ok_prog = validate_image("image/jpeg", base64.b64encode(prog_jpeg).decode(), 2_000_000, long_name)
+        self.assertEqual((ok_prog.width, ok_prog.height, len(ok_prog.filename)), (160, 120, 120))
+
+        # Real repository fixtures (PNG and JPEG)
+        repo = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+        for rel, mime in (("docs/ml/figures/fig4_posterior_vs_ns_example.png", "image/png"),
+                          ("docs/adaptive/screens/desktop-science-result.jpg", "image/jpeg")):
+            with open(os.path.join(repo, rel), "rb") as handle:
+                raw = handle.read()
+            parsed = validate_image(mime, base64.b64encode(raw).decode(), 2_000_000, os.path.basename(rel))
+            self.assertGreater(parsed.width, 100)
+            self.assertGreater(parsed.height, 100)
+
+        # Rejections: bad mime, data URI prefix, invalid base64, empty, mismatch, truncated, polyglot, malformed JPEG, bomb, oversize
+        fake_iend_in_text = (
+            b"\x89PNG\r\n\x1a\n"
+            b"\x00\x00\x00\x0dIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde"
+            b"\x00\x00\x00\x04tEXtIEND\x00\x00\x00\x00"  # missing real IEND chunk
+        )
+        malformed_jpeg_ff00 = b"\xff\xd8\xff\x00\x00\x02" + jpeg_raw[2:]
+        bad_cases = [
+            ("image/svg+xml", base64.b64encode(b"<svg/>").decode(), 2_000_000, 400, "invalid_image"),
+            ("image/gif", base64.b64encode(b"GIF89a").decode(), 2_000_000, 400, "invalid_image"),
+            ("image/png", "data:image/png;base64," + base64.b64encode(png_raw).decode(), 2_000_000, 400, "invalid_image"),
+            ("image/png", "not-valid-base64!!!", 2_000_000, 400, "invalid_image"),
+            ("image/png", "   ", 2_000_000, 400, "invalid_image"),
+            ("image/png", base64.b64encode(jpeg_raw).decode(), 2_000_000, 400, "invalid_image"),
+            ("image/jpeg", base64.b64encode(png_raw).decode(), 2_000_000, 400, "invalid_image"),
+            ("image/png", base64.b64encode(png_raw[:-12]).decode(), 2_000_000, 400, "invalid_image"),  # missing IEND
+            ("image/png", base64.b64encode(png_raw[:-4]).decode(), 2_000_000, 400, "invalid_image"),   # truncated IEND CRC
+            ("image/png", base64.b64encode(png_raw + b"<script>").decode(), 2_000_000, 400, "invalid_image"),  # trailing polyglot bytes
+            ("image/png", base64.b64encode(fake_iend_in_text).decode(), 2_000_000, 400, "invalid_image"),
+            ("image/jpeg", base64.b64encode(jpeg_raw[:-2]).decode(), 2_000_000, 400, "invalid_image"),  # missing EOI
+            ("image/jpeg", base64.b64encode(malformed_jpeg_ff00).decode(), 2_000_000, 400, "invalid_image"),
+            ("image/png", base64.b64encode(png_raw).decode(), 10, 413, "image_too_large"),
+        ]
+        # Decompression bomb dimensions (6000x6000 = 36M pixels > 25M)
+        bomb_png = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR" + struct.pack(">II", 6000, 6000) +
+                    b"\x08\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00IEND\xaeB`\x82")
+        bad_cases.append(("image/png", base64.b64encode(bomb_png).decode(), 2_000_000, 400, "invalid_image"))
+        for mime, b64, limit, status, code in bad_cases:
+            with self.assertRaises(ImageError) as ctx:
+                validate_image(mime, b64, limit)
+            self.assertEqual((ctx.exception.status, ctx.exception.code), (status, code), (mime, b64[:20]))
+
 
 class TestConfig(unittest.TestCase):
     def test_defaults_and_validation(self):
-        cfg = Config.from_env({"JWT_SECRET": "s", "RATE_PER_MINUTE": "7", "LLM_PRICES": '{"m": {"input": 0.1, "output": 0.2}}', "LLM_MODEL_FALLBACKS": "a, b"})
-        self.assertEqual((cfg.rate_per_minute, cfg.prices, cfg.model_fallbacks), (7, {"m": (0.1, 0.2)}, ("a", "b")))
+        cfg = Config.from_env({"JWT_SECRET": "s", "RATE_PER_MINUTE": "7", "MAX_IMAGE_BYTES": "1500000", "LLM_PRICES": '{"m": {"input": 0.1, "output": 0.2}}', "LLM_MODEL_FALLBACKS": "a, b"})
+        self.assertEqual((cfg.rate_per_minute, cfg.max_image_bytes, cfg.prices, cfg.model_fallbacks), (7, 1_500_000, {"m": (0.1, 0.2)}, ("a", "b")))
         self.assertFalse(Config.from_env({}).llm_enabled)
-        for env in ({"RATE_PER_MINUTE": "many"}, {"MIN_RELEVANCE": "7"}, {"LLM_PRICES": "oops"}):
+        for env in ({"RATE_PER_MINUTE": "many"}, {"MIN_RELEVANCE": "7"}, {"MAX_IMAGE_BYTES": "100"}, {"LLM_PRICES": "oops"}):
             with self.assertRaises(ConfigError):
                 Config.from_env(env)
 
@@ -127,6 +198,11 @@ class TestLlmWire(unittest.TestCase):
         self.assertEqual([c["role"] for c in body["contents"]], ["user", "model", "user"])
         self.assertEqual(body["generationConfig"]["responseMimeType"], "application/json")
         self.assertEqual(body["systemInstruction"]["parts"][0]["text"], "sys")
+
+    def test_body_attaches_inline_image_to_last_user_turn(self):
+        body = build_body(LlmRequest("sys", [("user", "old"), ("model", "reply"), ("user", "inspect")], images=(("image/png", "QUJD"),)))
+        self.assertEqual(len(body["contents"][0]["parts"]), 1)
+        self.assertEqual(body["contents"][-1]["parts"][1], {"inlineData": {"mimeType": "image/png", "data": "QUJD"}})
 
     def test_status_mapping(self):
         def raise_for(code, body=None, headers=None):
@@ -393,9 +469,12 @@ class TestPromptsAndEvalSet(unittest.TestCase):
 
     def test_templates_wrap_untrusted_text(self):
         ev = [prompts.Evidence("S1", "t", "body")]
-        for turn in (prompts.methods_turn("q", ev), prompts.run_turn("q", ev, ev), prompts.platform_turn("q", ev), prompts.json_turn("q", ev, ev)):
+        for turn in (prompts.methods_turn("q", ev), prompts.run_turn("q", ev, ev), prompts.platform_turn("q", ev), prompts.json_turn("q", ev, ev),
+                     prompts.image_turn("q", ev, ev, "plot.png (image/png, 100x100)")):
             self.assertIn("<sources>", turn)
             self.assertIn("<untrusted>", turn)
+        self.assertIn("[I1]", prompts.image_turn("q", ev, ev, "plot.png (image/png, 100x100)"))
+        self.assertIn("untrusted data", prompts.image_turn("q", ev, ev, "plot.png (image/png, 100x100)"))
         self.assertIn("get_job_status", prompts.planner_turn("q", "- get_job_status(job_id:uuid): x"))
 
     def test_every_eval_answer_string_exists_in_its_source_document(self):

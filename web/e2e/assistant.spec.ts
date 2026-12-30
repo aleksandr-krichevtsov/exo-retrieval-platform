@@ -49,3 +49,30 @@ test('Assistant: curator sees Add document while rate-limit 429 displays Retry-A
   await expect(page.getByText(/Too many questions\./)).toBeVisible();
   await expect(page.getByText(/Try again in 9 s/)).toBeVisible();
 });
+
+test('Assistant: researcher attaches a PNG plot and receives a cited multimodal answer', async ({ page }) => {
+  await mockApi(page);
+  const signIn = new SignInPage(page);
+  const assistant = new AssistantPageObject(page);
+
+  await signIn.signInAs('tom.novak@example.org');
+  await expect(page).toHaveURL(/\/results$/);
+  await assistant.goto();
+
+  const tinyPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+    'base64',
+  );
+  await page.locator('#assistant-image-upload').setInputFiles({
+    name: 'spectrum_plot.png',
+    mimeType: 'image/png',
+    buffer: tinyPng,
+  });
+  await expect(page.getByText('spectrum_plot.png')).toBeVisible();
+  await expect(page.getByText(/not stored/i).first()).toBeVisible();
+
+  await assistant.ask('What does this spectrum plot show?');
+  await expect(page.getByText(/attached spectrum plot shows transit depth/i)).toBeVisible();
+  await expect(page.getByText(/Attached image \[I1\]:/)).toBeVisible();
+  await expect(page.getByText('I1', { exact: true })).toBeVisible();
+});
