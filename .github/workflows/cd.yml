@@ -165,4 +165,4 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: deploy-log, path: deploy.log, if-no-files-found: ignore }
+        with: { name: deploy-log, path: deploy.log, retention-days: 90, if-no-files-found: ignore }

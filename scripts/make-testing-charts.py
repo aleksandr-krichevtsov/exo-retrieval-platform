@@ -72,7 +72,16 @@ def make_fig1() -> None:
         suite_by_id["integrity-python"]["coverage"]["totalPct"],
         cycles_data["cycles"][-1]["coverage"]["integrityPython"],
     ]
-    gates = [70, 80, web_cov["gatePct"], 80, 80, 80, 90, 90]
+    gates = [
+        suite_by_id["services-node-unit"]["coverage"]["gatePct"],
+        ci_by_id["services-node-integration"].get("gatePct", 84),
+        web_cov["gatePct"],
+        suite_by_id["services-inference"]["coverage"]["gatePct"],
+        suite_by_id["services-assistant"]["coverage"]["gatePct"],
+        suite_by_id["ml-pipeline"]["coverage"]["gatePct"],
+        suite_by_id["integrity-python"]["coverage"]["gatePct"],
+        suite_by_id["integrity-python"]["coverage"]["gatePct"],
+    ]
     colors = ["#4F46E5", "#4338CA", "#2563EB", "#0284C7", "#0D9488", "#059669", "#7C3AED", "#6D28D9"]
 
     fig, ax = plt.subplots(figsize=(10.4, 5.6), dpi=200)
@@ -170,21 +179,21 @@ def make_fig3() -> None:
 
     bars = ax1.bar(x, totals, width=0.52, color="#3B82F6", alpha=0.88, edgecolor="#1E293B", linewidth=0.6, label="Automated checks", zorder=3)
     for idx, (b, v) in enumerate(zip(bars, totals)):
-        pad = 92 if idx == 3 else 28
-        ax1.text(b.get_x() + b.get_width() / 2, v + pad, f"{v}", ha="center", va="bottom", fontweight="bold", fontsize=9)
+        pad = 65 if idx == 2 else 22
+        ax1.text(b.get_x() + b.get_width() / 2, v + pad, f"{v}", ha="center", va="bottom", fontweight="bold", fontsize=8.8)
     ax1.set_xticks(x)
-    ax1.set_xticklabels(labels)
-    ax1.set_ylim(0, max(totals) * 1.24)
+    ax1.set_xticklabels(labels, fontsize=8.8)
+    ax1.set_ylim(0, max(totals) * 1.32)
     ax1.set_ylabel("Passing Automated Checks", color="#1D4ED8")
-    ax1.set_title("Test Suite & CI Pipeline Growth (Cycles 1–5)")
+    ax1.set_title(f"Test Suite & CI Pipeline Growth (Cycles 1–{len(cycles)})")
 
     ax1b = ax1.twinx()
     ax1b.grid(False)
     ax1b.plot(x, ci_jobs, color="#DC2626", marker="o", linewidth=2.2, markersize=6, label="CI jobs (ci + integrity)")
     for xi, cj in zip(x, ci_jobs):
-        offset = -1.65 if xi in (3, 4) else 0.75
+        offset = -1.35 if xi == 2 else 0.55
         ax1b.text(xi, cj + offset, str(cj), color="#B91C1C", ha="center", fontsize=8.5, fontweight="bold")
-    ax1b.set_ylim(0, max(ci_jobs) + 5)
+    ax1b.set_ylim(0, max(ci_jobs) + 2.8)
     ax1b.set_ylabel("GitHub Actions CI Jobs", color="#B91C1C")
     h1, l1 = ax1.get_legend_handles_labels()
     h2, l2 = ax1b.get_legend_handles_labels()

@@ -34,6 +34,7 @@ export default defineConfig(({ mode }) => ({
     coverage: {
       provider: 'v8',
       all: true,
+      reportOnFailure: true,
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/api/types.ts', 'src/main.tsx'],
       reporter: ['text', 'json-summary', 'lcov'],

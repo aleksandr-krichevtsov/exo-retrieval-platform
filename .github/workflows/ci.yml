@@ -1,16 +1,17 @@
 # Continuous integration of the back end (criterion Back-end, quality gates). Runs on every push and pull request.
 #
 #   node        lint (ESLint), format check (Prettier), build, the JSON export checked against its published schema, unit
-#               tests with the coverage gate (lines >= 70 %), npm audit of services and db
-#   python      lint (pyflakes), unit tests with the coverage gate (>= 80 %), pip-audit of the inference service
-#   assistant   the same for the AI assistant service, plus snapshot / prompt-documentation checks, retrieval quality gates, example dialogs
-#   web         web interface: ESLint, format check (Prettier), type check + production build, Vitest unit/component tests
-#               with V8 coverage gate (all web/src/ >= 70 %), and Playwright Chromium E2E + axe-core WCAG 2.1 AA accessibility checks
-#   ml          lint (pyflakes), unit & integration tests of exo_ml (>= 80 % coverage), tests of the K1/K4 benchmark exporter,
+#               tests with workspace-sync and coverage gate (lines >= 75 %, branches >= 80 %, functions >= 72 %), JUnit XML, npm audit of services and db
+#   python      lint (pyflakes), unit tests with JUnit XML and coverage gate (>= 88 %), pip-audit of the inference service
+#   assistant   the same for the AI assistant service (>= 86 %), plus snapshot / prompt-documentation checks, retrieval quality gates, example dialogs
+#   web         web interface: ESLint, Prettier, type check + production build, Vitest unit/component tests with V8 coverage
+#               gate (all web/src/ & core >= 88/80/80 %, reportOnFailure + JUnit XML), and Playwright Chromium E2E + axe-core
+#               WCAG 2.1 AA checks (HTML report, JUnit XML, failure & retry traces)
+#   ml          lint (pyflakes), unit & integration tests of exo_ml (>= 88 % coverage + JUnit XML), tests of the K1/K4 benchmark exporter,
 #               model-bundle/service sync check
 #   integration PostgreSQL + RabbitMQ + Redis as service containers: migrations, database checks (verify.sh),
-#               unit + integration tests with the coverage gate (lines >= 80 %), then the services started natively:
-#               end-to-end test (scripts/e2e.sh), HTTP contract test, AsyncAPI validation
+#               unit + integration tests with the coverage gate (lines >= 84 %, branches >= 80 %, functions >= 78 %) and JUnit XML,
+#               then the services started natively: end-to-end test (scripts/e2e.sh), HTTP contract test, AsyncAPI validation
 #   sonarcloud  static analysis and the SonarCloud quality gate (runs only when the SONAR_TOKEN secret exists)
 #   containers  hadolint, Compose files (base, dev, debug, test, prod) and scripts/check-containers.mjs; no build
 #   db-cloud    the cloud database setup (db/cloud/setup.mjs) on a throw-away PostgreSQL whose administrator is not a
@@ -61,20 +62,25 @@ jobs:
       - run: npm run build
       - name: JSON export of the registry matches the published schema (KPI K4)
         run: node ../scripts/check-export-schema.mjs --from-code registry/dist/export-format.js
-      - name: Unit tests and coverage gate (lines >= 70 %)
-        run: node scripts/coverage.mjs --min-lines 70
+      - name: Coverage workspace-sync self-test
+        run: node --test scripts/coverage.test.mjs
+      - name: Unit tests and coverage gate (lines >= 75 %, branches >= 80 %, functions >= 72 %)
+        run: node scripts/coverage.mjs --min-lines 75 --min-branches 80 --min-functions 72
       - name: Dependency audit (services, migrations)
         run: |
           npm audit --audit-level=moderate
           cd ../db && npm ci && npm audit --omit=dev --audit-level=moderate
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: coverage-node-unit, path: services/coverage/, if-no-files-found: ignore }
+        with: { name: coverage-node-unit, path: services/coverage/, retention-days: 90, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: junit-node-unit, path: services/coverage/junit.xml, retention-days: 90, if-no-files-found: ignore }
 
   web:
     # The web interface (React, Vite): ESLint, Prettier, tsc+vite build, Vitest unit/component tests with V8 coverage
-    # gate (all web/src/ and core >= 70 %), and Playwright E2E + axe-core WCAG 2.1 AA checks. No dependency audit here
-    # yet: `npm audit` reports findings in the front-end tool chain (see docs/cicd).
+    # gate (all web/src/ and core >= 88/80/80 %, reportOnFailure + JUnit XML), and Playwright E2E + axe-core WCAG 2.1 AA
+    # checks (HTML report, JUnit XML, and failure/retry traces). No dependency audit here yet (see docs/cicd).
     runs-on: ubuntu-24.04
     defaults: { run: { working-directory: web } }
     steps:
@@ -88,18 +94,27 @@ jobs:
         run: npx prettier --check .
       - name: Type check and production build
         run: npm run build
-      - name: Unit and component tests with V8 coverage gate (all web/src/ >= 70 %)
+      - name: Unit and component tests with V8 coverage gate (all web/src/ & core >= 88/80/80 %)
         run: npm run coverage
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: coverage-web, path: web/coverage/, if-no-files-found: ignore }
+        with: { name: coverage-web, path: web/coverage/, retention-days: 90, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: junit-web-vitest, path: web/coverage/junit.xml, retention-days: 90, if-no-files-found: ignore }
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: End-to-end and WCAG 2.1 AA accessibility tests (Playwright + axe-core)
         run: npm run test:e2e
       - uses: actions/upload-artifact@v7
-        if: failure()
-        with: { name: playwright-traces, path: web/test-results/, if-no-files-found: ignore }
+        if: always()
+        with: { name: playwright-report, path: web/playwright-report/, retention-days: 90, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: junit-web-playwright, path: web/test-results/junit.xml, retention-days: 90, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: playwright-traces, path: web/test-results/, retention-days: 90, if-no-files-found: ignore }
 
   python:
     runs-on: ubuntu-24.04
@@ -109,17 +124,25 @@ jobs:
       - uses: actions/setup-python@v7
         with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: "services/inference/requirements*.txt" }
       - run: pip install -r requirements.txt -r requirements-dev.txt pyflakes
-      - run: python -m pyflakes *.py
-      - name: Unit tests and coverage gate (>= 80 %, .coveragerc)
+      - run: python -m pyflakes *.py ../../scripts/unittest_junit.py ../../scripts/test_unittest_junit.py
+      - name: Unit tests, JUnit XML and coverage gate (>= 88 %, .coveragerc)
         run: |
-          python -m coverage run -m unittest -v
+          set +e
+          python -m coverage run ../../scripts/unittest_junit.py --junit-xml junit.xml --suite inference -v
+          test_rc=$?
           python -m coverage report
+          cov_rc=$?
           python -m coverage xml -o coverage.xml
+          set -e
+          test "$test_rc" -eq 0 && test "$cov_rc" -eq 0
       - name: Dependency audit
         run: python -m pip_audit -r requirements.txt
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: coverage-python, path: services/inference/coverage.xml, if-no-files-found: ignore }
+        with: { name: coverage-python, path: services/inference/coverage.xml, retention-days: 90, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: junit-python, path: services/inference/junit.xml, retention-days: 90, if-no-files-found: ignore }
 
   assistant:
     runs-on: ubuntu-24.04
@@ -130,11 +153,16 @@ jobs:
         with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: "services/assistant/requirements*.txt" }
       - run: pip install -r requirements.txt -r requirements-dev.txt pyflakes
       - run: python -m pyflakes *.py scripts tests
-      - name: Unit and API tests with a scripted Gemini (no key, no network), coverage gate (>= 80 %, .coveragerc)
+      - name: Unit and API tests with a scripted Gemini (no key, no network), JUnit XML and coverage gate (>= 86 %, .coveragerc)
         run: |
-          python -m coverage run -m unittest discover -s tests -t .
+          set +e
+          python -m coverage run ../../scripts/unittest_junit.py --junit-xml junit.xml --suite assistant -s tests -t .
+          test_rc=$?
           python -m coverage report
+          cov_rc=$?
           python -m coverage xml -o coverage.xml
+          set -e
+          test "$test_rc" -eq 0 && test "$cov_rc" -eq 0
       - name: Knowledge snapshot, prompt documentation, papers manifest are current; retrieval quality gates
         run: |
           python scripts/build_corpus.py --check
@@ -149,7 +177,10 @@ jobs:
         run: python -m pip_audit -r requirements.txt
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: coverage-assistant, path: services/assistant/coverage.xml, if-no-files-found: ignore }
+        with: { name: coverage-assistant, path: services/assistant/coverage.xml, retention-days: 90, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: junit-assistant, path: services/assistant/junit.xml, retention-days: 90, if-no-files-found: ignore }
 
   ml:
     runs-on: ubuntu-24.04
@@ -161,18 +192,26 @@ jobs:
       - name: Install ML dependencies (CPU PyTorch wheel)
         run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
       - run: python -m pyflakes exo_ml scripts tests
-      - name: Unit & integration tests and coverage gate (>= 80 %, .coveragerc)
+      - name: Unit & integration tests, JUnit XML and coverage gate (>= 88 %, .coveragerc)
         run: |
-          python -m coverage run -m unittest discover -s tests -v
+          set +e
+          python -m coverage run ../scripts/unittest_junit.py --junit-xml junit.xml --suite ml -s tests -t . -v
+          test_rc=$?
           python -m coverage report
+          cov_rc=$?
           python -m coverage xml -o coverage.xml
+          set -e
+          test "$test_rc" -eq 0 && test "$cov_rc" -eq 0
       - name: Benchmark input of KPI K1/K4 (held-out ABC spectra as platform CSV files)
-        run: python -m unittest -v scripts/test_export_heldout_csv.py
+        run: python ../scripts/unittest_junit.py --junit-xml junit-exporter.xml --suite ml-exporter -s scripts -t scripts -p test_export_heldout_csv.py -v
       - name: Model artifact, evidence, DB seed and inference service sync check
         run: python scripts/check_model_sync.py
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: coverage-ml, path: ml/coverage.xml, if-no-files-found: ignore }
+        with: { name: coverage-ml, path: ml/coverage.xml, retention-days: 90, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: junit-ml, path: "ml/junit*.xml", retention-days: 90, if-no-files-found: ignore }
 
   integration:
     runs-on: ubuntu-24.04
@@ -230,10 +269,10 @@ jobs:
           bash db/scripts/load-test-data.sh
       - name: Database rules (roles, constraints, triggers)
         run: bash db/scripts/verify.sh
-      - name: Unit + integration tests and coverage gate (lines >= 80 %)
+      - name: Unit + integration tests, JUnit XML and coverage gate (lines >= 84 %, branches >= 80 %, functions >= 78 %)
         run: |
           DATABASE_URL=postgres://exo_admin:$EXO_ADMIN_PASSWORD@127.0.0.1:5432/exo bash db/scripts/load-test-data.sh
-          cd services && node scripts/coverage.mjs --integration --min-lines 80
+          cd services && node scripts/coverage.mjs --integration --min-lines 84 --min-branches 80 --min-functions 78
       - name: Start the services (without Docker)
         run: |
           DATABASE_URL=postgres://exo_admin:$EXO_ADMIN_PASSWORD@127.0.0.1:5432/exo bash db/scripts/load-test-data.sh
@@ -250,7 +289,10 @@ jobs:
         run: bash scripts/stop-services.sh; tail -n 40 logs/services/*.log || true
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: coverage-node-all, path: services/coverage/, if-no-files-found: ignore }
+        with: { name: coverage-node-all, path: services/coverage/, retention-days: 90, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: junit-node-all, path: services/coverage/junit.xml, retention-days: 90, if-no-files-found: ignore }
 
   sonarcloud:
     runs-on: ubuntu-24.04
@@ -311,9 +353,12 @@ jobs:
         with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: db/package-lock.json }
       - run: npm ci
         working-directory: db
-      - name: Unit tests of the setup script
-        run: npm run test:cloud
+      - name: Unit tests of the setup script (with JUnit XML)
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit-db-cloud.xml cloud/setup.test.mjs
         working-directory: db
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: junit-db-cloud, path: db/junit-db-cloud.xml, retention-days: 90, if-no-files-found: ignore }
       - name: Setup on a managed-like server (init twice, migrations, verify.sh, seed, promote)
         run: bash db/cloud/test-cloud-setup.sh
         env:
@@ -340,8 +385,13 @@ jobs:
         run: shellcheck -S warning -x infra/scripts/*.sh scripts/build-images.sh scripts/mirror-third-party.sh scripts/scan-images.sh scripts/stack-up.sh web/scripts/*.sh db/cloud/*.sh
       - name: Deployment scripts against a fake Azure CLI
         run: bash infra/scripts/test-scripts.sh
-      - name: KPI measurement and uptime report scripts against fake APIs
-        run: node --test scripts/measure-kpi.test.mjs scripts/uptime-report.test.mjs
+      - name: KPI measurement, uptime report, and Python JUnit runner tests (with JUnit XML)
+        run: |
+          node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit-infra.xml scripts/measure-kpi.test.mjs scripts/uptime-report.test.mjs
+          python3 scripts/unittest_junit.py --junit-xml junit-unittest-helper.xml --suite unittest-junit -s scripts -t scripts -p test_unittest_junit.py -v
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: junit-infra, path: "junit-*.xml", retention-days: 90, if-no-files-found: ignore }
 
   images:
     runs-on: ubuntu-24.04
@@ -363,7 +413,7 @@ jobs:
         run: bash scripts/scan-images.sh --out "$RUNNER_TEMP/trivy-scan.md"
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: trivy-scan, path: "${{ runner.temp }}/trivy-scan.md", if-no-files-found: ignore }
+        with: { name: trivy-scan, path: "${{ runner.temp }}/trivy-scan.md", retention-days: 90, if-no-files-found: ignore }
       - name: Push images to GHCR and mirror third-party images (main only, after scan passed)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |

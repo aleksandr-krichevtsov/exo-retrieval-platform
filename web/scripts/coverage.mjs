@@ -3,17 +3,18 @@
  * Frontend test coverage runner and quality gate (Vitest + @vitest/coverage-v8).
  *
  * Runs Vitest with V8 coverage across ALL of web/src/ (excluding tests, test helpers,
- * type-only files, and main.tsx) and writes:
+ * type-only files, and main.tsx) and writes (on both pass and failure via reportOnFailure):
  *   - web/coverage/lcov.info
  *   - web/coverage/coverage-summary.json
  *   - web/coverage/summary.txt
+ *   - web/coverage/junit.xml
  *
- * Enforces --min-lines (default 70 %) on BOTH:
+ * Enforces --min-lines (default 88 %), --min-branches (default 80 %), and --min-functions (default 80 %) on BOTH:
  *   1. Full web/src/ (all 17 route pages, layout/UI primitives, router, API, features, lib, stores).
  *   2. Core frontend business logic (src/api/, src/features/, src/lib/, src/stores/).
  *
  * Usage:
- *   node scripts/coverage.mjs [--min-lines 70]
+ *   node scripts/coverage.mjs [--min-lines 88] [--min-branches 80] [--min-functions 80]
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,11 +28,17 @@ const arg = (name, fallback) => {
   const i = args.indexOf(name);
   return i >= 0 ? Number(args[i + 1]) : fallback;
 };
-const MIN_LINES = arg('--min-lines', 70);
+const MIN = {
+  lines: arg('--min-lines', 88),
+  branches: arg('--min-branches', 80),
+  functions: arg('--min-functions', 80),
+};
 
 const CORE_PREFIXES = ['src/api/', 'src/features/', 'src/lib/', 'src/stores/'];
 const tmp = mkdtempSync(join(tmpdir(), 'exo-web-cov-'));
 const vitestJsonPath = join(tmp, 'vitest.json');
+mkdirSync(join(root, 'coverage'), { recursive: true });
+const junitXmlPath = join(root, 'coverage', 'junit.xml');
 
 try {
   const run = spawnSync(
@@ -42,7 +49,9 @@ try {
       '--coverage',
       '--reporter=default',
       '--reporter=json',
-      `--outputFile=${vitestJsonPath}`,
+      '--reporter=junit',
+      `--outputFile.json=${vitestJsonPath}`,
+      `--outputFile.junit=${junitXmlPath}`,
     ],
     { cwd: root, stdio: 'inherit', env: process.env },
   );
@@ -102,34 +111,44 @@ try {
     `${'ALL web/src/ (incl. pages)'.padEnd(32)} ${fmt(allTotals)}`,
   ];
 
-  mkdirSync(join(root, 'coverage'), { recursive: true });
   writeFileSync(join(root, 'coverage', 'summary.txt'), summaryLines.join('\n') + '\n', 'utf8');
 
-  const coreLinesPct = pct(coreTotals.lines);
-  const coreBranchesPct = pct(coreTotals.branches);
-  const coreFuncsPct = pct(coreTotals.functions);
-  const allLinesPct = pct(allTotals.lines);
-  const allBranchesPct = pct(allTotals.branches);
-  const allFuncsPct = pct(allTotals.functions);
+  const corePct = {
+    lines: pct(coreTotals.lines),
+    branches: pct(coreTotals.branches),
+    functions: pct(coreTotals.functions),
+  };
+  const allPct = {
+    lines: pct(allTotals.lines),
+    branches: pct(allTotals.branches),
+    functions: pct(allTotals.functions),
+  };
 
   console.log(
-    `\nWeb coverage — all web/src/ (incl. all 17 route pages & UI primitives): lines ${allLinesPct.toFixed(1)} %, branches ${allBranchesPct.toFixed(1)} %, functions ${allFuncsPct.toFixed(1)} % (gate >= ${MIN_LINES} %)`,
+    `\nWeb coverage — all web/src/ (incl. all 17 route pages & UI primitives): lines ${allPct.lines.toFixed(1)} % (${allTotals.lines[1]}/${allTotals.lines[0]}), branches ${allPct.branches.toFixed(1)} %, functions ${allPct.functions.toFixed(1)} % (gates >= ${MIN.lines}/${MIN.branches}/${MIN.functions} %)`,
   );
   console.log(
-    `Web coverage — core business logic (api+features+lib+stores): lines ${coreLinesPct.toFixed(1)} %, branches ${coreBranchesPct.toFixed(1)} %, functions ${coreFuncsPct.toFixed(1)} % (gate >= ${MIN_LINES} %)`,
+    `Web coverage — core business logic (api+features+lib+stores): lines ${corePct.lines.toFixed(1)} % (${coreTotals.lines[1]}/${coreTotals.lines[0]}), branches ${corePct.branches.toFixed(1)} %, functions ${corePct.functions.toFixed(1)} % (gates >= ${MIN.lines}/${MIN.branches}/${MIN.functions} %)`,
   );
-  console.log('Reports: web/coverage/summary.txt, web/coverage/coverage-summary.json, web/coverage/lcov.info');
+  console.log(
+    'Reports: web/coverage/summary.txt, web/coverage/coverage-summary.json, web/coverage/lcov.info, web/coverage/junit.xml',
+  );
 
+  const missed = [];
+  for (const [scope, vals] of [
+    ['all web/src/', allPct],
+    ['core', corePct],
+  ]) {
+    for (const k of ['lines', 'branches', 'functions']) {
+      if (vals[k] < MIN[k]) missed.push(`${scope} ${k} ${vals[k].toFixed(1)} % < ${MIN[k]} %`);
+    }
+  }
   if (!testsPassed) {
     console.error('Web Vitest tests FAILED.');
     process.exit(1);
   }
-  if (allLinesPct < MIN_LINES) {
-    console.error(`Web all-src coverage below threshold: lines ${allLinesPct.toFixed(1)} % < ${MIN_LINES} %`);
-    process.exit(1);
-  }
-  if (coreLinesPct < MIN_LINES) {
-    console.error(`Web core coverage below threshold: lines ${coreLinesPct.toFixed(1)} % < ${MIN_LINES} %`);
+  if (missed.length) {
+    console.error(`Web coverage below threshold: ${missed.join('; ')}`);
     process.exit(1);
   }
 } finally {

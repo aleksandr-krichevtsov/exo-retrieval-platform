@@ -132,6 +132,11 @@ function parseIntMatch(text, regex) {
   return m ? Number(m[1]) : 0;
 }
 
+function parseLastIntMatch(text, regex) {
+  const matches = [...text.matchAll(regex)];
+  return matches.length > 0 ? Number(matches[matches.length - 1][1]) : 0;
+}
+
 function parseFloatMatch(text, regex) {
   const m = regex.exec(text);
   return m ? Number(m[1]) : null;
@@ -143,19 +148,21 @@ try {
   const suites = [];
 
   // 1. Node services unit + property tests & coverage
-  console.log('Running: services (Node unit + property + coverage)...');
+  console.log('Running: services (Node unit + fast-check property + coverage)...');
   runCmd(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], {
     cwd: resolve(ROOT, 'services'),
     shell: process.platform === 'win32',
   });
-  const sNode = runCmd(process.execPath, ['scripts/coverage.mjs', '--min-lines', '70'], {
-    cwd: resolve(ROOT, 'services'),
-  });
+  const sNode = runCmd(
+    process.execPath,
+    ['scripts/coverage.mjs', '--min-lines', '75', '--min-branches', '80', '--min-functions', '72'],
+    { cwd: resolve(ROOT, 'services') },
+  );
   suites.push({
     id: 'services-node-unit',
-    name: 'Node services (unit + property)',
+    name: 'Node services (unit + fast-check property)',
     level: 'Unit & Property',
-    tool: 'node:test + V8 LCOV',
+    tool: 'node:test + fast-check + V8 LCOV',
     passed: parseIntMatch(sNode.combined, /pass\s+(\d+)/),
     failed: parseIntMatch(sNode.combined, /fail\s+(\d+)/),
     skipped: parseIntMatch(sNode.combined, /skipped\s+(\d+)/),
@@ -165,9 +172,9 @@ try {
       linesPct: parseFloatMatch(sNode.combined, /Coverage:\s+lines\s+([\d.]+)\s*%/),
       branchesPct: parseFloatMatch(sNode.combined, /branches\s+([\d.]+)\s*%/),
       functionsPct: parseFloatMatch(sNode.combined, /functions\s+([\d.]+)\s*%/),
-      gatePct: 70,
+      gatePct: 75,
     },
-    notes: '1 test skipped on Windows (python3 contract helper runs on Linux CI); CI also runs 16 real DB/MQ/Redis integration tests reaching 86.9 % lines.',
+    notes: '1 test skipped on Windows (python3 contract helper runs on Linux CI); CI also runs 16 real DB/MQ/Redis integration tests (gate >= 84 % lines).',
   });
 
   // 2. Python inference service (unit + property + coverage)
@@ -187,9 +194,9 @@ try {
     parseIntMatch(sInfRun.combined, /failures=(\d+)/) + parseIntMatch(sInfRun.combined, /errors=(\d+)/);
   suites.push({
     id: 'services-inference',
-    name: 'Inference service (unit + property)',
+    name: 'Inference service (unit + Hypothesis property)',
     level: 'Unit & Property',
-    tool: 'unittest + coverage.py',
+    tool: 'unittest + Hypothesis + coverage.py',
     passed: Math.max(0, infRan - infFail),
     failed: sInfRun.status === 0 ? 0 : Math.max(1, infFail),
     skipped: parseIntMatch(sInfRun.combined, /skipped=(\d+)/),
@@ -197,7 +204,7 @@ try {
     exitCode: sInfRun.status || sInfRep.status,
     coverage: {
       totalPct: parseFloatMatch(sInfRep.combined, /TOTAL\s+\d+\s+\d+\s+\d+\s+\d+\s+([\d.]+)%/),
-      gatePct: 80,
+      gatePct: 88,
     },
     notes: 'Statement + branch coverage across FastAPI API, ModelBackend, SurrogateBackend, RabbitMQ worker, artifact_store and observability.',
   });
@@ -229,9 +236,9 @@ try {
     exitCode: sAsstRun.status || sAsstRep.status,
     coverage: {
       totalPct: parseFloatMatch(sAsstRep.combined, /TOTAL\s+\d+\s+\d+\s+([\d.]+)%/),
-      gatePct: 80,
+      gatePct: 86,
     },
-    notes: 'Covers RAG retrieval, 6 read-only tools, Gemini routing/fallback/circuit breaker, prompt-injection defense, limits, sessions and streaming.',
+    notes: 'Covers RAG retrieval, 6 read-only tools, multimodal PNG/JPEG validation, Gemini routing/fallback/circuit breaker, prompt-injection defense, limits, sessions and streaming.',
   });
 
   // 4. ML pipeline (exo_ml + exporter + model sync)
@@ -262,9 +269,9 @@ try {
     exitCode: mlOk ? 0 : 1,
     coverage: {
       totalPct: parseFloatMatch(sMlRep.combined, /TOTAL\s+\d+\s+\d+\s+\d+\s+\d+\s+([\d.]+)%/),
-      gatePct: 80,
+      gatePct: 88,
     },
-    notes: '11 exo_ml tests (92 % stmt+branch), 5 K1/K4 exporter tests, 1 cross-artifact SHA-256 sync check.',
+    notes: '14 exo_ml tests (92 % stmt+branch), 5 K1/K4 exporter tests, 1 cross-artifact SHA-256 sync check.',
   });
 
   // 5. Integrity (Cryptography Python pytest + Node verifier)
@@ -276,7 +283,7 @@ try {
     ['-m', 'coverage', 'run', '--branch', '--source=exo_integrity', '-m', 'pytest', 'tests', '-q', '-p', 'no:cacheprovider'],
     { cwd: resolve(ROOT, 'integrity'), env: intCovEnv },
   );
-  const sIntRep = runCmd(intPy, ['-m', 'coverage', 'report', '-m', '--fail-under=90'], {
+  const sIntRep = runCmd(intPy, ['-m', 'coverage', 'report', '-m', '--fail-under=94'], {
     cwd: resolve(ROOT, 'integrity'),
     env: intCovEnv,
   });
@@ -293,7 +300,7 @@ try {
     exitCode: sIntRun.status || sIntRep.status,
     coverage: {
       totalPct: parseFloatMatch(sIntRep.combined, /TOTAL\s+\d+\s+\d+\s+\d+\s+\d+\s+([\d.]+)%/),
-      gatePct: 90,
+      gatePct: 94,
     },
     notes: '6 POSIX-only/symlink tests skipped on Windows (all 205 pass with 97 % branch coverage on Linux CI).',
   });
@@ -313,9 +320,11 @@ try {
 
   // 6. Web Vitest unit & component tests + V8 coverage gate
   console.log('Running: web (Vitest unit & component + V8 coverage)...');
-  const sWebUnit = runCmd(process.execPath, ['scripts/coverage.mjs', '--min-lines', '70'], {
-    cwd: resolve(ROOT, 'web'),
-  });
+  const sWebUnit = runCmd(
+    process.execPath,
+    ['scripts/coverage.mjs', '--min-lines', '88', '--min-branches', '80', '--min-functions', '80'],
+    { cwd: resolve(ROOT, 'web') },
+  );
   const webSummaryPath = resolve(ROOT, 'web/coverage/summary.txt');
   const webSummaryTxt = existsSync(webSummaryPath) ? readFileSync(webSummaryPath, 'utf8') : '';
   const webPassed =
@@ -342,9 +351,9 @@ try {
       branchesPct: webAllBranches,
       functionsPct: webAllFuncs,
       coreLinesPct: webCoreLines,
-      gatePct: 70,
+      gatePct: 88,
     },
-    notes: `20 test files covering all 16 route pages, AppShell/UI primitives, API client/endpoints, auth guards/schemas, CSV/batch/retrieval state machine, results/provenance/CSV export, display settings, stores and hooks. All web/src/: ${webAllLines}% lines (gate >= 70%); core (api+features+lib+stores): ${webCoreLines}% lines (gate >= 70%).`,
+    notes: `21 test files covering all 17 route pages, AppShell/UI primitives, API client/endpoints, auth guards/schemas, CSV/batch/retrieval state machine, results/provenance/CSV export, analytics SSE, assistant images/citations, display settings, stores and hooks. All web/src/: ${webAllLines}% lines (gate >= 88%); core (api+features+lib+stores): ${webCoreLines}% lines (gate >= 88%).`,
   });
 
   // 7. Web Playwright E2E + axe-core WCAG 2.1 AA
@@ -395,13 +404,18 @@ try {
     durationMs: sWebE2e.durationMs,
     exitCode: sWebE2e.status,
     coverage: null,
-    notes: 'Desktop Chrome + Pixel 7 mobile: Page Object flows (UC-1, UC-2, Assistant, Adaptive UI) + 64 axe-core WCAG 2.1 A/AA checks (16 pages x 2 themes x 2 viewports); 2 touch-only checks skipped on desktop.',
+    notes: 'Desktop Chrome + Pixel 7 mobile: Page Object flows (UC-1, UC-2, Assistant, Adaptive UI) + 68 axe-core WCAG 2.1 A/AA checks (17 pages x 2 themes x 2 viewports); 2 touch-only checks skipped on desktop + 1 desktop-fit check skipped on mobile.',
   });
 
-  // 8. Cloud DB setup, KPI measurement, container & export-schema checks
-  console.log('Running: db-cloud, measure-kpi, containers, digests, export-schema...');
+  // 8. Cloud DB setup, KPI/uptime/tooling unit tests, container & export-schema checks
+  console.log('Running: db-cloud, scripts unit tests, containers, digests, export-schema...');
   const sDb = runCmd(process.execPath, ['--test', 'cloud/setup.test.mjs'], { cwd: resolve(ROOT, 'db') });
-  const sKpi = runCmd(process.execPath, ['--test', 'scripts/measure-kpi.test.mjs'], { cwd: ROOT });
+  const sKpi = runCmd(
+    process.execPath,
+    ['--test', 'scripts/measure-kpi.test.mjs', 'scripts/uptime-report.test.mjs', 'services/scripts/coverage.test.mjs'],
+    { cwd: ROOT },
+  );
+  const sJunitPy = runCmd(infPy, ['-m', 'unittest', 'scripts/test_unittest_junit.py'], { cwd: ROOT });
   const sCont = runCmd(process.execPath, ['scripts/check-containers.mjs'], {
     cwd: ROOT,
     env: { DOCKER_CONFIG: dockerCfg },
@@ -422,20 +436,22 @@ try {
     durationMs: sDb.durationMs,
     exitCode: sDb.status,
     coverage: null,
-    notes: 'CI job db-cloud additionally runs 15 live checks against a non-superuser PostgreSQL 16 container.',
+    notes: 'CI job db-cloud additionally runs 17 live checks against a non-superuser PostgreSQL 16 container.',
   });
+  const junitPyRan = parseLastIntMatch(sJunitPy.combined, /Ran\s+(\d+)\s+tests?/g);
+  const junitPyOk = sJunitPy.status === 0;
   suites.push({
     id: 'kpi-benchmark-unit',
-    name: 'KPI K1/K4 benchmark harness (unit)',
+    name: 'KPI, uptime, coverage-sync & JUnit-runner harnesses (unit)',
     level: 'Unit',
-    tool: 'node:test',
-    passed: parseIntMatch(sKpi.combined, /pass\s+(\d+)/),
-    failed: parseIntMatch(sKpi.combined, /fail\s+(\d+)/),
+    tool: 'node:test + unittest',
+    passed: parseIntMatch(sKpi.combined, /pass\s+(\d+)/) + (junitPyOk ? junitPyRan : 0),
+    failed: parseIntMatch(sKpi.combined, /fail\s+(\d+)/) + (junitPyOk ? 0 : Math.max(1, junitPyRan)),
     skipped: 0,
-    durationMs: sKpi.durationMs,
-    exitCode: sKpi.status,
+    durationMs: sKpi.durationMs + sJunitPy.durationMs,
+    exitCode: sKpi.status || sJunitPy.status,
     coverage: null,
-    notes: 'Verifies 1,000-spectrum batch timing and schema-valid export accounting against a fake platform API.',
+    notes: 'Verifies 1,000-spectrum KPI harness (measure-kpi.test.mjs), NFR-5 uptime calculator (uptime-report.test.mjs), PACKAGES===workspaces guard (coverage.test.mjs), and Python JUnit XML runner (test_unittest_junit.py).',
   });
   suites.push({
     id: 'container-static',
@@ -448,7 +464,7 @@ try {
     durationMs: sCont.durationMs + sPin.durationMs,
     exitCode: sCont.status || sPin.status,
     coverage: null,
-    notes: '131 Dockerfile/.dockerignore/Compose security rules + 21/21 @sha256 digest pin verification.',
+    notes: '148 Dockerfile/.dockerignore/Compose/observability/Trivy security rules + 24/24 @sha256 digest pin verification.',
   });
   suites.push({
     id: 'export-schema-contract',
@@ -475,6 +491,7 @@ try {
       failed: 0,
       skipped: 0,
       coverageLinesPct: 86.9,
+      gatePct: 84,
       evidence: 'docs/backend/evidence/coverage-node-unit-and-integration.txt + CI job integration',
     },
     {
@@ -495,7 +512,7 @@ try {
       passed: 28,
       failed: 0,
       skipped: 0,
-      evidence: 'docs/backend/evidence/check-all-summary.txt + CI job integration',
+      evidence: 'docs/backend/evidence/check-all-summary.txt + CI job integration + R3 live Docker',
     },
     {
       id: 'openapi-contract',
@@ -532,17 +549,17 @@ try {
       name: 'Azure deployment scripts (fake az CLI)',
       level: 'Integration',
       tool: 'infra/scripts/test-scripts.sh',
-      passed: 79,
+      passed: 99,
       failed: 0,
       skipped: 0,
-      evidence: 'CI job infra (75 + 4 skipped on Git Bash; 79/79 on Linux CI)',
+      evidence: 'CI job infra (95 + 4 skipped on Git Bash; 99/99 on Linux CI)',
     },
     {
       id: 'db-cloud-live',
       name: 'Managed-like non-superuser PostgreSQL setup',
       level: 'Integration',
       tool: 'db/cloud/test-cloud-setup.sh',
-      passed: 15,
+      passed: 17,
       failed: 0,
       skipped: 0,
       evidence: 'CI job db-cloud',
@@ -552,10 +569,20 @@ try {
       name: 'Web nginx config template (real nginx)',
       level: 'Config',
       tool: 'web/scripts/test-nginx-template.sh',
-      passed: 15,
+      passed: 17,
       failed: 0,
       skipped: 0,
-      evidence: 'CI job containers (green on 73b0276)',
+      evidence: 'CI job containers (green in run #34 on 9dabe41)',
+    },
+    {
+      id: 'trivy-cve-scan',
+      name: 'Container image CVE scan (11 images, pinned Trivy)',
+      level: 'Static & Config',
+      tool: 'scripts/scan-images.sh (Trivy 0.77.0)',
+      passed: 11,
+      failed: 0,
+      skipped: 0,
+      evidence: 'docs/containerization/evidence/trivy-scan-2026-12-30.md + CI job images',
     },
     {
       id: 'container-runtime',
@@ -572,20 +599,20 @@ try {
       name: 'AI assistant scripted dialog verification',
       level: 'E2E / AI',
       tool: 'services/assistant/scripts/dialogs.py (fake)',
-      passed: 15,
+      passed: 17,
       failed: 0,
       skipped: 0,
       evidence: 'docs/ai-assistant/evidence/dialogs-fake.md + CI job assistant',
     },
     {
       id: 'assistant-dialogs-live',
-      name: 'AI assistant live Gemini API dialogs',
+      name: 'AI assistant live Gemini API dialogs (text + images)',
       level: 'E2E / AI (Live)',
       tool: 'services/assistant/scripts/dialogs.py (gemini)',
-      passed: 12,
-      failed: 3,
+      passed: 17,
+      failed: 0,
       skipped: 0,
-      evidence: 'docs/ai-assistant/evidence/dialogs-gemini.md (plus D05 factual error disclosed)',
+      evidence: 'docs/ai-assistant/evidence/dialogs-gemini.md (15/15, 25 Dec) + dialog-image-gemini.md (2/2, 30 Dec)',
     },
   ];
 

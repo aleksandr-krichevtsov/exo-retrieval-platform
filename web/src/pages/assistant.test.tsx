@@ -259,7 +259,9 @@ describe('Assistant page', () => {
               id: 1,
               role: 'user',
               content: 'Explain this plot',
-              meta: { image: { mediaType: 'image/png', bytes: 142000, width: 1200, height: 600, filename: 'fig4.png' } },
+              meta: {
+                image: { mediaType: 'image/png', bytes: 142000, width: 1200, height: 600, filename: 'fig4.png' },
+              },
               createdAt: '2026-12-30T10:00:00Z',
             },
             {

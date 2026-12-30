@@ -107,7 +107,9 @@ describe('readImageFile', () => {
     expect(parsedJpg.mediaType).toBe('image/jpeg');
 
     const longName = `spectrum_${'a'.repeat(150)}.png`;
-    const parsedLong = await readImageFile(new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], longName, { type: 'image/png' }));
+    const parsedLong = await readImageFile(
+      new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], longName, { type: 'image/png' }),
+    );
     expect(parsedLong.filename).toHaveLength(120);
   });
 

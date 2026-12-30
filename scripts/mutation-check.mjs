@@ -249,6 +249,10 @@ function runNodeTests(testFiles, cwd) {
     cwd,
     encoding: 'utf8',
     timeout: 30_000,
+    env: {
+      ...process.env,
+      NODE_PATH: resolve(ROOT, 'services', 'node_modules'),
+    },
   });
   return {
     passed: res.status === 0,

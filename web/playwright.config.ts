@@ -12,10 +12,14 @@ export default defineConfig({
   // failed test is retried up to twice and the report marks it "flaky"; locally a failure still fails at once.
   retries: process.env.CI ? 2 : 0,
   expect: { timeout: process.env.CI ? 10_000 : 5_000 },
-  reporter: [['list']],
+  reporter: [
+    ['list'],
+    ['junit', { outputFile: 'test-results/junit.xml' }],
+    ['html', { open: 'never', outputFolder: 'playwright-report' }],
+  ],
   use: {
     baseURL: 'http://localhost:4173',
-    trace: 'retain-on-failure',
+    trace: 'retain-on-failure-and-retries',
     ...(process.env.PLAYWRIGHT_CHROMIUM_PATH
       ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } }
       : {}),

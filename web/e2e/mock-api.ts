@@ -357,7 +357,10 @@ export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockS
       if (!sessions.some((s) => s.id === 'sess-e2e-1')) {
         sessions.unshift({ id: 'sess-e2e-1', title: 'OOD threshold question', created_at: '2026-12-15T12:00:00Z' });
       }
-      const reqBody = req.postDataJSON() as { message?: string; image?: { mediaType: string; data: string; filename?: string } };
+      const reqBody = req.postDataJSON() as {
+        message?: string;
+        image?: { mediaType: string; data: string; filename?: string };
+      };
       const responsePayload = reqBody.image
         ? {
             ...assistantAnswer,

@@ -1,8 +1,8 @@
 # Integrity checks (criterion Cryptography): tests of the integrity component, verification of every committed
 # manifest, signature and log, and the rule that the experiment log only grows.
 #
-#   python    lint (pyflakes), tests with the coverage gate (>= 90 % of integrity/exo_integrity), pip-audit
-#   node      tests of the zero-dependency verifier (integrity/verify)
+#   python    lint (pyflakes), tests with JUnit XML and coverage gate (>= 94 % of integrity/exo_integrity), pip-audit
+#   node      tests of the zero-dependency verifier (integrity/verify) with JUnit XML
 #   artefacts the committed release manifest, signatures, signed log checkpoint and signed results verify (manifests
 #             with the Python verifier; log checkpoint and results with both verifiers); the experiment log extends the version on the base branch (append-only)
 #
@@ -40,12 +40,24 @@ jobs:
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - name: Lint
         run: python -m pyflakes exo_integrity tests scripts
-      - name: Tests with coverage gate
+      - name: Tests, JUnit XML and coverage gate (>= 94 %)
         run: |
-          python -m coverage run --branch --source=exo_integrity -m pytest tests -q -p no:cacheprovider
-          python -m coverage report -m --fail-under=90
+          set +e
+          python -m coverage run --branch --source=exo_integrity -m pytest tests -q -p no:cacheprovider --junitxml=junit.xml
+          test_rc=$?
+          python -m coverage report -m --fail-under=94
+          cov_rc=$?
+          python -m coverage xml -o coverage.xml
+          set -e
+          test "$test_rc" -eq 0 && test "$cov_rc" -eq 0
       - name: Dependency audit
         run: pip-audit -r requirements.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: coverage-integrity, path: integrity/coverage.xml, retention-days: 90, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: junit-integrity-python, path: integrity/junit.xml, retention-days: 90, if-no-files-found: ignore }
 
   node:
     runs-on: ubuntu-24.04
@@ -53,8 +65,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: "${{ env.NODE_VERSION }}" }
-      - name: Verifier tests (shared golden vectors with the Python suite)
-        run: node --test --test-reporter=spec integrity/verify/verify.test.mjs
+      - name: Verifier tests (shared golden vectors with the Python suite, JUnit XML)
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit-integrity-node.xml integrity/verify/verify.test.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: junit-integrity-node, path: junit-integrity-node.xml, retention-days: 90, if-no-files-found: ignore }
 
   artefacts:
     runs-on: ubuntu-24.04

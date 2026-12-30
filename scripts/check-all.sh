@@ -34,7 +34,7 @@ fresh_data() { bash db/scripts/load-test-data.sh > /dev/null; }
 
 step build              bash -c 'cd services && npm run -s build'
 step lint-node          bash -c 'cd services && npm run -s lint'
-step unit-node          bash -c 'cd services && node scripts/coverage.mjs --min-lines 70'
+step unit-node          bash -c 'cd services && node scripts/coverage.mjs --min-lines 75 --min-branches 80 --min-functions 72'
 step lint-python        bash -c "cd services/inference && $PYTHON -m pyflakes *.py"
 step unit-python        bash -c "cd services/inference && $PYTHON -m coverage run -m unittest && $PYTHON -m coverage report"
 step lint-assistant     bash -c "cd services/assistant && $PYTHON -m pyflakes *.py scripts tests"
@@ -48,7 +48,7 @@ step db-migrate         bash -c 'cd db && npm run -s migrate'
 fresh_data
 step db-verify          bash db/scripts/verify.sh
 fresh_data
-step integration-node   bash -c 'cd services && node scripts/coverage.mjs --integration --min-lines 80'
+step integration-node   bash -c 'cd services && node scripts/coverage.mjs --integration --min-lines 84 --min-branches 80 --min-functions 78'
 cp services/coverage/summary.txt "$LOGS/coverage-node-all.txt" 2>/dev/null
 fresh_data
 if bash scripts/start-services.sh > "$LOGS/start-services.log" 2>&1; then

@@ -353,6 +353,42 @@ test('answers of the worker: started → running; completed → ResultProduced o
   assert.equal(jobs.get(job.id)!.statusId, JobStatus.succeeded);
   await service.onInferenceCompleted(completed, env('InferenceCompleted', 'm-late'));
   assert.equal(outbox.filter((o) => o.type === 'ResultProduced').length, 1, 'a succeeded job is not produced again');
+
+  // A failed job also ignores late InferenceCompleted (early status guard before outbox).
+  const sp2 = await service.upload(TOM, file(goodCsv(0.004)));
+  const job2 = await service.createJob(TOM, { spectrumId: sp2.id, modelVersionId: 'mv-ok' });
+  jobs.get(job2.id)!.statusId = JobStatus.failed;
+  await service.onInferenceCompleted(
+    { ...(completed as object), jobId: job2.id } as never,
+    env('InferenceCompleted', 'm-late-fail'),
+  );
+  assert.equal(outbox.filter((o) => o.type === 'ResultProduced').length, 1, 'a failed job is not produced again');
+
+  // Asking createJob for a running or succeeded job returns it without emitting new outbox commands.
+  const beforeQueued = outbox.filter((o) => o.type === 'InferenceRequested').length;
+  assert.equal((await service.createJob(TOM, { spectrumId: sp.id, modelVersionId: 'mv-ok' })).status, 'succeeded');
+  jobs.get(job2.id)!.statusId = JobStatus.running;
+  assert.equal((await service.createJob(TOM, { spectrumId: sp2.id, modelVersionId: 'mv-ok' })).status, 'running');
+  assert.equal(outbox.filter((o) => o.type === 'InferenceRequested').length, beforeQueued);
+});
+
+test('concurrent double Retry: if requeueFailedJob sees the job no longer failed, no second command is emitted', async () => {
+  const { service, jobs, outbox } = setup();
+  const sp = await service.upload(TOM, file(goodCsv(0.005)));
+  const job = await service.createJob(TOM, { spectrumId: sp.id, modelVersionId: 'mv-ok' });
+  jobs.get(job.id)!.statusId = JobStatus.failed;
+  // Simulate a concurrent retry winning between findJob and requeueFailedJob:
+  const origFind = (service as any).repo.findJob;
+  (service as any).repo.findJob = async (s: string, mv: string) => {
+    const found = await origFind(s, mv);
+    const snapshot = found ? { ...found } : null;
+    if (found) found.statusId = JobStatus.queued;
+    return snapshot;
+  };
+  const before = outbox.filter((o) => o.type === 'InferenceRequested').length;
+  const retried = await service.createJob(TOM, { spectrumId: sp.id, modelVersionId: 'mv-ok' });
+  assert.equal(retried.status, 'queued');
+  assert.equal(outbox.filter((o) => o.type === 'InferenceRequested').length, before);
 });
 
 test('failures: exhausted messages and invalid answers fail the open job; a message without a job is ignored; stale running jobs time out', async () => {

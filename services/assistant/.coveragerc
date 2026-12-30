@@ -8,6 +8,6 @@ omit =
     scripts/*
     papers/*
 [report]
-fail_under = 80
+fail_under = 86
 show_missing = True
 skip_covered = False

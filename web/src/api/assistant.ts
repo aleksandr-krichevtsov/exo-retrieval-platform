@@ -53,7 +53,8 @@ export async function readImageFile(file: File): Promise<PendingImageAttachment>
   if (file.size > MAX_IMAGE_BYTES) throw new Error('The image is larger than 2 MB.');
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('The image could not be read.')));
+    reader.onload = () =>
+      typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('The image could not be read.'));
     reader.onerror = () => reject(new Error('The image could not be read.'));
     reader.readAsDataURL(file);
   });

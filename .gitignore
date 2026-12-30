@@ -36,8 +36,9 @@ Thumbs.db
 # local check output
 logs/
 
-# coverage of the Python service
+# coverage and JUnit reports of the Python / Node suites
 .coverage
 coverage.xml
+junit*.xml
 secrets/
 docs/containerization/evidence/*.build.log

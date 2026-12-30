@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "coverage": "node scripts/coverage.mjs --min-lines 70",
+    "coverage": "node scripts/coverage.mjs --min-lines 88 --min-branches 80 --min-functions 80",
     "test:e2e": "playwright test",
     "analyze": "tsc -b && vite build --mode analyze",
     "lighthouse": "node scripts/lighthouse.mjs"
