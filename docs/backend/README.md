@@ -182,8 +182,8 @@ or Slack webhook) and keep its credentials in secrets.
 | `ml` | `pyflakes`, `exo_ml` unit & integration tests with **coverage ≥ 80 %**, model-bundle / DB-seed / inference-service SHA-256 and version sync check (`ml/scripts/check_model_sync.py`) |
 | `integration` | PostgreSQL 16, RabbitMQ 3.13.7, Redis 8.2.12 as service containers: roles, migrations, test data, `verify.sh`; unit + integration tests with **lines ≥ 80 %**; services started (`scripts/start-services.sh`); `scripts/e2e.sh`; HTTP contract test; AsyncAPI validation |
 | `sonarcloud` | SonarCloud analysis with `sonar.qualitygate.wait=true`; runs when the repository secret `SONAR_TOKEN` exists (`sonar-project.properties`) |
-| `containers` | `hadolint` on all 11 Dockerfiles, `scripts/check-containers.mjs` (140 checks across Dockerfiles, `.dockerignore` and 5 Compose combinations), `scripts/pin-digests.mjs --check`, `web/scripts/test-nginx-template.sh` (15 checks) |
-| `images` | builds 11 images via `scripts/build-images.sh`; pushes `ghcr.io/<owner>/exo-<name>:<VERSION>` and `:sha-<commit>` only on `main` and only after all upstream jobs (`node`, `web`, `python`, `assistant`, `ml`, `integration`, `sonarcloud`, `containers`, `db-cloud`, `infra`) passed |
+| `containers` | `hadolint` on all 11 Dockerfiles, `scripts/check-containers.mjs` (148 checks across Dockerfiles, `.dockerignore`, 5 Compose combinations, cAdvisor/Grafana wiring, Redis non-root hardening, nginx JSON access logs and Trivy CI gate), `scripts/pin-digests.mjs --check` (24 pinned image references), `web/scripts/test-nginx-template.sh` (17 checks incl. JSON access logs) |
+| `images` | builds 11 images via `scripts/build-images.sh`, scans all 11 for fixable `HIGH`/`CRITICAL` CVEs with pinned Trivy (`scripts/scan-images.sh`, `.trivyignore.yaml`), and pushes `ghcr.io/<owner>/exo-<name>:<VERSION>` and `:sha-<commit>` only on `main` after every upstream job and the CVE scan passed |
 
 Integration tests (`*.int.test.ts`) start the real Nest application of a service in the test process (with the
 services it calls) against the real database, broker and cache, and call it over HTTP; they run when

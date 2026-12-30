@@ -234,9 +234,9 @@ Single entry point for clients (`gateway`, Express + http-proxy-middleware):
 
 | What | How | Where to look (Compose) |
 |---|---|---|
-| Logs | One JSON line per event (time, level, service, correlation ID, trace ID, span ID); request logs with route, status and duration; errors with stack trace. Written to stdout and pushed to **Loki** in batches (`LOKI_URL`) | Grafana → Explore → Loki, e.g. `{app="exo-retrieval"} \|= "<correlation-id>"`; a trace ID in a log line links to Jaeger |
+| Logs | One JSON line per event (time, level, service, correlation ID, trace ID, span ID); request logs with route, status and duration (including `web` nginx structured JSON access logs via `log_format exo_json`); errors with stack trace. Written to stdout and pushed to **Loki** in batches (`LOKI_URL`) | Grafana → Explore → Loki, e.g. `{app="exo-retrieval"} \|= "<correlation-id>"`; a trace ID in a log line links to Jaeger |
 | Traces | OpenTelemetry SDK in every Node service (HTTP, Express, PostgreSQL, outgoing HTTP) and in the Python worker; spans of message handling continue the trace of the request that wrote the message (`traceparent` in the AMQP headers, captured in the outbox) | Jaeger http://localhost:16686 — one trace per retrieval across gateway, retrieval, catalog, inference and registry |
-| Metrics | Prometheus client in every service on port 9464 (worker: 8000/metrics; RabbitMQ: 15692 per queue): HTTP duration by route and status, messages published / consumed by outcome, outbox pending, dependency calls by outcome, jobs queued and finished by status, results stored / rejected, inference runs and duration, rate-limited requests, process metrics | Prometheus http://localhost:9090; Grafana dashboard "Exo Retrieval — overview" http://localhost:3000 |
+| Metrics | Prometheus client in every service on port 9464 (worker & assistant: 8000/metrics; RabbitMQ: 15692 per queue; **cAdvisor**: 8080/metrics for per-container CPU and memory working set): HTTP duration by route and status, messages published / consumed by outcome, outbox pending, dependency calls by outcome, jobs queued and finished by status, results stored / rejected, inference runs and duration, rate-limited requests, process & container resource metrics | Prometheus http://localhost:9090; Grafana dashboard "Exo Retrieval — overview" http://localhost:3000 |
 | Alerts | 14 rules in `deploy/prometheus/rules.yml` (6 in group `exo-retrieval`, 6 in `exo-assistant`, 2 in `exo-analytics`): a target down, messages dead-lettered in the last 10 min, a dead-letter queue not empty, outbox not draining for 5 min, more than 10 % of jobs failed, 5xx answers per service, assistant and analytics health/latency alerts; sent by **Alertmanager** as e-mails ([docs/backend](../backend/README.md#alerts)) | Prometheus → Alerts; Alertmanager http://localhost:9093; the e-mails in Mailpit http://localhost:8025 |
 
 Checked in the build environment with the services run natively (no Docker there; RabbitMQ 3.12.1 from the Ubuntu
@@ -254,8 +254,8 @@ configuration is the documented default plus the provisioning in `deploy/`.
 
 The diagram shows the local (Docker Compose) deployment. The same images run in Azure Container Apps with a managed PostgreSQL server (**deployed on 19 December 2026** via `.github/workflows/cd.yml`); that architecture and its public URL are described, with its own diagram, in [docs/cloud](../cloud/README.md#architecture).
 
-Docker Compose runs the database, a one-off migration job, the five services, the inference worker, the gateway, the
-web interface (nginx), Mailpit (local mail catcher), RabbitMQ, Redis (cache), Jaeger, Prometheus, Alertmanager, Loki and Grafana. Published on
+Docker Compose runs the database, a one-off migration job, the business services (plus `analytics` and `assistant`), the inference worker, the gateway, the
+web interface (nginx), Mailpit (local mail catcher), RabbitMQ, Redis (cache), Jaeger, Prometheus, Alertmanager, Loki, Grafana and cAdvisor. Published on
 the host, only on `127.0.0.1`: the gateway, the web interface, the Mailpit inbox, the database port for local tools,
 and the UIs of RabbitMQ, Jaeger, Prometheus, Alertmanager and Grafana. Secrets come from `.env`, which is not in Git. How to run:
 see the root README.
