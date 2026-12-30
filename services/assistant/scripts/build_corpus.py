@@ -42,8 +42,11 @@ INCLUDE = [
 # would only add noise to the answers, and the reports written on the student's machine must not change the snapshot.
 # The raw KPI result of 24 December 2026 is kept as measured, but its K4 line (100 %) counts schema-valid records only; the reading note
 # beside it applies the definition of the Business Analysis (95.5 %), so only the note goes into the knowledge base.
+# Trivy scan logs are excluded too: `exo/assistant` embeds knowledge.jsonl, so indexing scan logs would create a cycle,
+# and their repeated per-image scanner headers add noise; docs/containerization/README.md summarizes the scan result.
 EXCLUDE = re.compile(r"(^|/)(node_modules|dist|\.venv)/|(^|/)docs/(ai-assistant|testing|realtime-analytics)/evidence/"
-                     r"|(^|/)docs/cloud/evidence/kpi-k1-k4-2026-12-24T10-25-45-326Z\.md$")
+                     r"|(^|/)docs/cloud/evidence/kpi-k1-k4-2026-12-24T10-25-45-326Z\.md$"
+                     r"|(^|/)docs/containerization/evidence/trivy-scan-.*\.md$")
 MAX_JSON_LINES = 400
 
 

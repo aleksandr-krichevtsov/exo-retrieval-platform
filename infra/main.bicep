@@ -279,7 +279,7 @@ module jobMigrate 'modules/job.bicep' = {
     environmentId: acaEnv.id
     identityId: identityId
     image: migrateImage
-    args: ['npm', 'run', 'migrate']
+    args: ['./node_modules/.bin/node-pg-migrate', 'up', '--migrations-dir', 'migrations', '--migrations-table', 'schema_migrations', '--migrations-schema', 'public']
     keyVaultUri: keyVaultUri
     env: concat(adminEnv, [{ name: 'DATABASE_URL', value: 'postgres://exo_admin@${pgHost}:5432/${databaseName}' }])
     secrets: adminSecret

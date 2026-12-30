@@ -5,7 +5,7 @@
 #   - a code change rebuilds only its compiled code, never the dependencies,
 #   - the runtime settings (non-root user, NODE_ENV, healthcheck program) are defined in one place.
 # Build: docker compose build node-base   (or: bash scripts/build-images.sh)
-ARG NODE_IMAGE=node:22.23.5-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+ARG NODE_IMAGE=node:22.24.0-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298
 # hadolint ignore=DL3006
 FROM ${NODE_IMAGE}
 
@@ -22,7 +22,11 @@ COPY registry/package.json registry/
 COPY analytics/package.json analytics/
 COPY gateway/package.json gateway/
 # The npm download cache is a BuildKit cache mount: it speeds up rebuilds and is not part of any layer.
-RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
+# Remove npm/corepack/yarn after installing: runtime services execute `node` directly and never need package managers
+# (shrinks the image and eliminates CVEs in bundled npm CLI dependencies).
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+              /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn*
 
 COPY base/healthcheck.js /usr/local/bin/healthcheck.js
 

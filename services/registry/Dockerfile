@@ -2,7 +2,7 @@
 # registry service: its compiled code on top of the shared base image (services/base/Dockerfile).
 # The six service Dockerfiles differ only in the service name and the port (scripts/check-containers.mjs checks it).
 # Build: docker compose build registry   (or: bash scripts/build-images.sh)
-ARG NODE_IMAGE=node:22.23.5-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+ARG NODE_IMAGE=node:22.24.0-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298
 
 # --- build stage: compiler and development dependencies; nothing of it reaches the final image -----------------
 # hadolint ignore=DL3006

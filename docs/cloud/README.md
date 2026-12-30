@@ -49,7 +49,7 @@ The BA names archives of observatory data as the main stakeholder: they need the
 | Credentials in the repository | ✅ | no real credential: secrets are generated into Key Vault by `bootstrap.sh`; `.gitignore` already excludes `secrets/` and `.env`; the one value passed to Bicep is read at run time and masked; only throw-away test values appear in `ci.yml` and `fault-test.sh` |
 | Legacy services | ✅ | Container Apps and Flexible Server are current; no classic cloud services, no VMs |
 | Fails after a restart | ✅ | `fault-test.sh` on 19 December: `catalog` and `gateway` restarted and healthy again, smoke test 9/9 after each |
-| Hard-coded local paths, no environment variables | ✅ | all settings are parameters (`infra/main.bicep` params, repository variables); the `web` image takes its upstream from the environment (`web/nginx.conf` template, tested by `web/scripts/test-nginx-template.sh`, 16 checks) |
+| Hard-coded local paths, no environment variables | ✅ | all settings are parameters (`infra/main.bicep` params, repository variables); the `web` image takes its upstream from the environment (`web/nginx.conf` template, tested by `web/scripts/test-nginx-template.sh`, 17 checks) |
 | Wasted resources | ✅ (design) | see [Cost](#cost) |
 
 ## Architecture
