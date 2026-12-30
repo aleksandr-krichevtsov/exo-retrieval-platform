@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Pins every base image to its content digest: "node:22.23.5-slim" becomes "node:22.23.5-slim@sha256:<digest>".
+// Pins every base image to its content digest: "node:22.24.0-trixie-slim" becomes "node:22.24.0-trixie-slim@sha256:<digest>".
 // The tag stays for humans, the digest makes the build reproducible (a re-pushed tag cannot change the image).
 // Needs Docker and access to the registries, so it runs on a developer machine or in CI, not in the cloud sandbox.
 //   node scripts/pin-digests.mjs            resolve and rewrite the files
@@ -19,11 +19,17 @@ const DOCKERFILES = ['services/base', 'services/inference', 'services/assistant'
 const COMPOSE = 'docker-compose.yml';
 const ARG_RE = /^(ARG \w+_IMAGE=)(\S+?)(@sha256:[0-9a-f]{64})?(\s*)$/gm;
 const IMAGE_RE = /^(\s+image:\s+)((?!exo\/)[^\s@$]+)(@sha256:[0-9a-f]{64})?(\s*(#.*)?)$/gm;
+const SHELL_IMAGE_RE = /^(TRIVY_IMAGE=')([^'@\s]+)(@sha256:[0-9a-f]{64})?('\s*)$/gm;
 
 function digestOf(ref) {
-  let r = spawnSync('docker', ['buildx', 'imagetools', 'inspect', ref, '--format', '{{.Manifest.Digest}}'], { encoding: 'utf8' });
+  let r = spawnSync('docker', ['buildx', 'imagetools', 'inspect', '--format', '{{.Manifest.Digest}}', ref], { encoding: 'utf8' });
   const out = (r.stdout || '').trim();
-  if (r.status === 0 && /^sha256:[0-9a-f]{64}$/.test(out)) return out; // digest of the multi-platform index
+  if (r.status === 0) {
+    if (/^sha256:[0-9a-f]{64}$/.test(out)) return out; // single-line digest (older buildx / CI)
+    // Newer Docker Desktop buildx prints the full manifest summary; the top-level Digest: line is at column 0.
+    const topDigest = /^Digest:\s+(sha256:[0-9a-f]{64})\s*$/m.exec(out);
+    if (topDigest) return topDigest[1];
+  }
   if (check) return null; // never pull gigabytes during a fast static/manifest check
   spawnSync('docker', ['pull', ref], { encoding: 'utf8' });
   r = spawnSync('docker', ['image', 'inspect', ref, '--format', '{{index .RepoDigests 0}}'], { encoding: 'utf8' });
@@ -60,6 +66,7 @@ function process_(file, re) {
 for (const f of DOCKERFILES) process_(f, ARG_RE);
 process_(COMPOSE, IMAGE_RE);
 process_('docker-compose.override.yml', IMAGE_RE);   // dbtools uses the PostgreSQL image
+process_('scripts/scan-images.sh', SHELL_IMAGE_RE);  // Trivy scanner image in CI job `images`
 // The six Node service Dockerfiles and the web/db build stages take their image from the same ARG default; the
 // services/* Dockerfiles only name a build stage image, which must equal services/base, so they are pinned too.
 for (const s of ['identity', 'catalog', 'retrieval', 'registry', 'analytics', 'gateway']) process_(`services/${s}/Dockerfile`, ARG_RE);

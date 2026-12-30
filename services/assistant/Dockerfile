@@ -3,7 +3,7 @@
 # reads the signed-in user's own jobs and results through the gateway, and calls Gemini. Without GEMINI_API_KEY it still starts and
 # answers with passages only (degraded mode, labelled in every answer).
 # Build: docker compose build assistant   (or: bash scripts/build-images.sh)
-ARG PYTHON_IMAGE=python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+ARG PYTHON_IMAGE=python:3.12.16-slim-trixie@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
 # --- build stage: installs the dependencies into a virtual environment; pip, its cache and build tools stay here ---
 # hadolint ignore=DL3006
@@ -19,6 +19,9 @@ RUN --mount=type=cache,target=/root/.cache/pip python -m venv /opt/venv && /opt/
 FROM ${PYTHON_IMAGE}
 ARG EXO_VERSION=0.0.0-unversioned
 ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PORT=8000 DATA_DIR=/data CORPUS_PATH=/app/corpus/knowledge.jsonl,/app/corpus/papers.jsonl
+# One BLAS/OpenMP thread: container CPU limits (0.50 vCPU) still expose all host cores, so multi-threaded OpenBLAS
+# thrashes during LocalEmbedder.fit() (scipy.sparse.linalg.svds) and slows cold startup past the healthcheck window.
+ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 WORKDIR /app
 COPY --from=build /opt/venv /opt/venv
 COPY config.py preprocess.py prompts.py llm.py retrieval.py tools.py sessions.py limits.py metrics.py orchestrator.py api.py observability.py secret_env.py main.py ./

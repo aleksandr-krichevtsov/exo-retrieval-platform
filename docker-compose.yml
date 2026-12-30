@@ -10,6 +10,8 @@
 #
 # Quick start (details in docs/containerization/README.md):
 #   cp .env.example .env                  # then set your own passwords and secrets
+#   bash scripts/stack-up.sh --build      # one-command start: db -> migrate -> test data (if empty) -> full stack
+#   # Or run each step manually:
 #   docker compose up -d db               # start PostgreSQL (first start runs db/bootstrap)
 #   docker compose run --rm migrate       # apply the migrations
 #   docker compose run --rm dbtools bash db/scripts/load-test-data.sh
@@ -93,7 +95,7 @@ services:
 
   # --- data -------------------------------------------------------------------------------------------------------
   db:
-    image: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    image: postgres:16.16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
     restart: unless-stopped
     logging: *logging
     stop_grace_period: 30s       # the official image stops PostgreSQL with SIGINT (fast shutdown)
@@ -153,8 +155,16 @@ services:
   redis:
     # Cache shared by the replicas of a service (common/src/cache.ts). No persistence: it is a cache, the database is
     # the source of truth. The password comes from REDIS_PASSWORD or, in production, from the file REDIS_PASSWORD_FILE.
+    # Runs directly as the image's non-root redis user (999:1000 in redis:8.2.12-alpine): because no persistent volume
+    # is mounted (--save "" --appendonly no), no root startup chown is needed, and the shell wrapper never runs as root.
     image: redis:8.2.12-alpine@sha256:5e9ef054b1f251c142f0a53df4e3dba564aa7add60039bade65cf7e53cb8faa0
+    user: "999:1000"
+    init: true
     restart: unless-stopped
+    read_only: true
+    tmpfs: [/data, /tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     logging: *logging
     command:
       - sh
@@ -361,8 +371,8 @@ services:
     networks: [monitoring]
 
   prometheus:
-    # Metrics: scrapes every service, the inference worker and RabbitMQ; alert rules in deploy/prometheus/rules.yml,
-    # firing alerts are sent to Alertmanager.
+    # Metrics: scrapes every service, the inference worker, RabbitMQ and cAdvisor; alert rules in
+    # deploy/prometheus/rules.yml, firing alerts are sent to Alertmanager.
     image: prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3
     restart: unless-stopped
     logging: *logging
@@ -459,3 +469,34 @@ services:
       resources:
         limits: { cpus: "0.25", memory: 128M }
     networks: [mail]
+
+  cadvisor:
+    # Container resource metrics (CPU, memory) scraped by Prometheus and charted in Grafana (rubric B4.4).
+    # Runs read-only without --privileged by mounting only the required host cgroup/Docker paths :ro; stays internal
+    # on the monitoring network (no published host port).
+    image: ghcr.io/google/cadvisor:v0.62.0@sha256:9147ad910480c9e00cc47cd5519b9477de2e91c643faa9f85f1226cb3a23d8f3
+    restart: unless-stopped
+    logging: *logging
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 256M }
+    networks: [monitoring]

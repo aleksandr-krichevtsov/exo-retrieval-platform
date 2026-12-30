@@ -1,5 +1,6 @@
 # Prometheus configuration of the local stack (docker-compose.yml). Every Node service serves its metrics on port
-# 9464 (METRICS_PORT), the inference worker and the assistant on their HTTP port 8000, RabbitMQ on 15692 (rabbitmq_prometheus plugin).
+# 9464 (METRICS_PORT), the inference worker and the assistant on their HTTP port 8000, RabbitMQ on 15692
+# (rabbitmq_prometheus plugin), and cAdvisor on 8080 (container CPU and memory metrics).
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
@@ -31,3 +32,6 @@ scrape_configs:
     metrics_path: /metrics/per-object   # one series per queue, so the dead-letter queues can be watched
     static_configs:
       - { targets: ["rabbitmq:15692"], labels: { service: rabbitmq } }
+  - job_name: cadvisor                 # container CPU and memory metrics for the Grafana dashboard (rubric B4.4)
+    static_configs:
+      - { targets: ["cadvisor:8080"], labels: { service: cadvisor } }

@@ -26,13 +26,17 @@ export const SECRET_NAMES = [
 export const EXTERNAL_SECRET_NAMES = ['gemini_api_key'];
 
 export function makeSecrets(dir, { force = false, names = SECRET_NAMES } = {}) {
-  mkdirSync(dir, { recursive: true });
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  // Restrict host directory traversal to the operator (and root / Docker daemon) so 0644 files needed by
+  // heterogeneous container UIDs cannot be read by other local accounts on a shared Linux/macOS host.
+  try { chmodSync(dir, 0o700); } catch { /* not supported on Windows: NTFS ACLs govern access */ }
   const created = [];
   const kept = [];
   for (const name of EXTERNAL_SECRET_NAMES) {
     const path = join(dir, name);
     if (existsSync(path)) { kept.push(name); continue; }
     writeFileSync(path, '', { mode: 0o644 });
+    try { chmodSync(path, 0o644); } catch { /* not supported on Windows: harmless */ }
     created.push(name);
   }
   for (const name of names) {

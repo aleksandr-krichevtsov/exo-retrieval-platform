@@ -1,0 +1,19 @@
+# Trivy ignore policy for container image CVE scans (scripts/scan-images.sh, CI job `images`).
+#
+# Gate policy: `scripts/scan-images.sh` fails (exit code 1) on any fixable HIGH or CRITICAL vulnerability
+# (`--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`). Unfixed upstream OS CVEs (no vendor patch yet)
+# are not gated so CI is not blocked on issues that cannot be patched, though they remain visible when running
+# Trivy without `--ignore-unfixed`.
+#
+# Rules for adding an exception below:
+#   1. Every entry MUST specify `id` (CVE/GHSA), a factual `statement` explaining why the finding is mitigated
+#      or not reachable in this image, and an `expired_at` date (`YYYY-MM-DD`, at most 90 days ahead) so the
+#      exception is re-evaluated automatically.
+#   2. Never add an exception before observing a real Trivy finding on a built image.
+#
+# Example entry format (Trivy YAML ignore schema):
+# vulnerabilities:
+#   - id: CVE-2026-00000
+#     statement: "Package is unused at runtime; mitigated by internal-only network isolation."
+#     expired_at: 2027-03-31
+vulnerabilities: []

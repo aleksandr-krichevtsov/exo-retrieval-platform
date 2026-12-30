@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 # Web interface: built with Node.js, served as static files by nginx (unprivileged, Alpine). No Node.js in the final image.
 # Build: docker compose build web   (or: bash scripts/build-images.sh)
-ARG NODE_IMAGE=node:22.23.5-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
-ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
+ARG NODE_IMAGE=node:22.24.0-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298
+ARG NGINX_IMAGE=nginx/nginx-unprivileged:1.30.9-alpine-slim@sha256:724b24441f3c0fd23b91bfcdb046038729a8662826745c1ef6e450fea87573c9
 
 # --- build stage ---------------------------------------------------------------------------------------------------
 # hadolint ignore=DL3006
@@ -17,6 +17,9 @@ RUN npm run build
 # hadolint ignore=DL3006
 FROM ${NGINX_IMAGE}
 ARG EXO_VERSION=0.0.0-unversioned
+# Apply latest Alpine security fixes (e.g. busybox CVEs) before dropping back to the unprivileged nginx user (101:101).
+USER root
+RUN apk upgrade --no-cache
 # The official image renders every /etc/nginx/templates/*.template with envsubst into /etc/nginx/conf.d at start; the .envsh
 # script (sourced before that) fills in the defaults, so Compose needs no extra settings.
 COPY nginx.conf /etc/nginx/templates/default.conf.template

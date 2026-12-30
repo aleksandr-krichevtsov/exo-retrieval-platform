@@ -49,6 +49,7 @@ chmod 755 "$T"; chmod -R a+rX "$T/html"   # the worker may run as another user t
   defined=$(awk 'END { for (n in ENVIRON) print "${" n "}" }' < /dev/null | tr '\n' ' ')
   envsubst "$defined" < "$WEB/nginx.conf" > "$T/site.conf" )
 sed -i -e "s#listen 8080;#listen 127.0.0.1:$PORT;#" -e "s#root /usr/share/nginx/html;#root $T/html;#" \
+       -e "s#/var/log/nginx/access.log#$T/logs/access.log#" \
        -e "s#/etc/nginx/snippets/security-headers.conf#\"$WEB/security-headers.conf\"#g" "$T/site.conf"   # quoted: the path may contain a space
 cat > "$T/nginx.conf" <<CONF
 pid $T/nginx.pid;
@@ -74,5 +75,22 @@ expect "single-page fallback" "<html>spa</html>" "$(curl -s "$base/some/route")"
 expect "assets are cached for a year" "1" "$(curl -sI "$base/assets/a.js" | grep -ci 'cache-control: public, max-age=31536000, immutable')"
 expect "security headers are sent" "1" "$(curl -sI "$base/" | grep -ci '^content-security-policy:')"
 nginx -p "$T" -c "$T/nginx.conf" -s quit 2>/dev/null || true
+sleep 0.2
+json_log_ok="$(python3 -c '
+import json, sys
+try:
+    lines = [l for l in open(sys.argv[1], encoding="utf-8").read().splitlines() if l.strip()]
+    records = [json.loads(l) for l in lines]
+    ok = (
+        len(records) >= 4
+        and all(r.get("service") == "web" and isinstance(r.get("status"), int) and r.get("method") for r in records)
+        and any(r.get("uri") == "/api/identity/me?x=1" for r in records)
+        and not any(r.get("uri") == "/healthz" for r in records)
+    )
+    print("ok" if ok else f"bad:{len(records)}")
+except Exception as e:
+    print(f"err:{e}")
+' "$T/logs/access.log" 2>&1 || true)"
+expect "web access logs are structured JSON and exclude /healthz" "ok" "$json_log_ok"
 [ "$bad" -eq 0 ] || { echo "--- nginx error log:"; tail -5 "$T/logs/error.log"; }
 echo; echo "Passed: $ok  Failed: $bad"; [ "$bad" -eq 0 ]

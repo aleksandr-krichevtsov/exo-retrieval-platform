@@ -3,7 +3,7 @@
 # The model backend is chosen with MODEL_BACKEND / MODEL_PATH (model_backend.py); until the surrogate is trained it is
 # the STUB, whose answers carry softwareVersion "stub-0.1.0".
 # Build: docker compose build inference   (or: bash scripts/build-images.sh)
-ARG PYTHON_IMAGE=python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+ARG PYTHON_IMAGE=python:3.12.16-slim-trixie@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
 # --- build stage: installs the dependencies into a virtual environment; pip, its cache and build tools stay here ---
 # hadolint ignore=DL3006

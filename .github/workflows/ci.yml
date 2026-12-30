@@ -18,9 +18,10 @@
 #   infra       Azure templates compiled and linted (Bicep), shell scripts checked (shellcheck) and tested with a fake
 #               Azure CLI (infra/scripts/test-scripts.sh); the KPI K1/K4 measurement script tested against a fake
 #               platform API (scripts/measure-kpi.test.mjs); no Azure account is used here
-#   images      Docker images of every service, the migration job and the web interface; pushed to GitHub Container
-#               Registry only from main and only when all checks above passed (no image of failing code is ever
-#               published). RabbitMQ and Redis are copied next to them (scripts/mirror-third-party.sh).
+#   images      Docker images of every service, the migration job and the web interface; scanned for fixable
+#               HIGH/CRITICAL CVEs with Trivy (pinned by version and @sha256 digest, .trivyignore.yaml) and pushed to
+#               GitHub Container Registry only from main after every check and the CVE scan passed (no image of failing
+#               or vulnerable code is ever published). RabbitMQ and Redis are copied next to them (scripts/mirror-third-party.sh).
 #   cd          a separate workflow (.github/workflows/cd.yml) deploys those images to Azure after this one succeeded
 #               on main: plan, manual approval, migrations, rollout, health check, smoke test, automatic rollback.
 #
@@ -336,7 +337,7 @@ jobs:
             echo "== $f"; az bicep build --file "$f" --stdout > /dev/null; az bicep lint --file "$f"
           done
       - name: shellcheck (warnings and errors)
-        run: shellcheck -S warning -x infra/scripts/*.sh scripts/mirror-third-party.sh web/scripts/*.sh db/cloud/*.sh
+        run: shellcheck -S warning -x infra/scripts/*.sh scripts/build-images.sh scripts/mirror-third-party.sh scripts/scan-images.sh scripts/stack-up.sh web/scripts/*.sh db/cloud/*.sh
       - name: Deployment scripts against a fake Azure CLI
         run: bash infra/scripts/test-scripts.sh
       - name: KPI measurement and uptime report scripts against fake APIs
@@ -356,11 +357,15 @@ jobs:
       - uses: docker/login-action@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      - name: Build all images (shared base first); push from main as ghcr.io/<owner>/exo-<name>:<VERSION> and :sha-<commit>
+      - name: Build all images (shared base first)
+        run: bash scripts/build-images.sh
+      - name: Scan built images for fixable HIGH/CRITICAL CVEs (Trivy pinned by version and digest)
+        run: bash scripts/scan-images.sh --out "$RUNNER_TEMP/trivy-scan.md"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: trivy-scan, path: "${{ runner.temp }}/trivy-scan.md", if-no-files-found: ignore }
+      - name: Push images to GHCR and mirror third-party images (main only, after scan passed)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
-            bash scripts/build-images.sh --push "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
-            bash scripts/mirror-third-party.sh "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
-          else
-            bash scripts/build-images.sh
-          fi
+          bash scripts/build-images.sh --push-only "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          bash scripts/mirror-third-party.sh "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"

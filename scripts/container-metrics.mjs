@@ -19,7 +19,7 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -80,14 +80,38 @@ function pruneCache() {
   docker('builder', 'prune', '-af');
   return true;
 }
-const imageNames = ['node-base', 'identity', 'catalog', 'retrieval', 'registry', 'inference', 'assistant', 'gateway', 'web', 'migrate'].map((n) => `exo/${n}:${version}`);
-function inspectImages(names) {
-  return names.map((ref) => {
+const imageNames = ['node-base', 'identity', 'catalog', 'retrieval', 'registry', 'analytics', 'inference', 'assistant', 'gateway', 'web', 'migrate'].map((n) => `exo/${n}:${version}`);
+
+// Streams the uncompressed rootfs tar via `docker create` + `docker export` so we get the exact unpacked size on both
+// Docker 29's containerd image store (where `image inspect .Size` is compressed content size) and legacy overlay2.
+async function uncompressedSizeOf(ref) {
+  const created = docker('create', ref, '/bin/true');
+  if (!created.ok || !created.out) return null;
+  const cid = created.out.split('\n')[0].trim();
+  try {
+    return await new Promise((resolve) => {
+      let bytes = 0;
+      const p = spawn('docker', ['export', cid], { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] });
+      p.stdout.on('data', (chunk) => { bytes += chunk.length; });
+      p.on('error', () => resolve(null));
+      p.on('close', (code) => resolve(code === 0 ? bytes : null));
+    });
+  } finally {
+    docker('rm', '-f', cid);
+  }
+}
+
+async function inspectImages(names) {
+  const out = [];
+  for (const ref of names) {
     const r = docker('image', 'inspect', ref, '--format', '{{.Size}}|{{len .RootFS.Layers}}|{{.Config.User}}|{{index .Config.Labels "org.opencontainers.image.version"}}');
-    if (!r.ok) return { ref, missing: true };
+    if (!r.ok) { out.push({ ref, missing: true }); continue; }
     const [size, layers, user, label] = r.out.split('|');
-    return { ref, bytes: Number(size), layers: Number(layers), user, label };
-  });
+    const disk = docker('image', 'ls', ref, '--format', '{{.Size}}').out.split('\n')[0]?.trim() || '';
+    const uncompressedBytes = await uncompressedSizeOf(ref);
+    out.push({ ref, bytes: Number(size), uncompressedBytes, diskUsage: disk, layers: Number(layers), user, label });
+  }
+  return out;
 }
 
 // -------------------------------------------------------------------------------------------------------------------
@@ -107,8 +131,11 @@ if (baselineRef) {
     record('baseline', `cold build of the layout at ${baselineRef}`, fmtSec(built.seconds), built.ok, built.ok ? '' : built.err.split('\n').slice(-1)[0]);
     data.build.baselineColdSeconds = built.seconds;
     const own = imgs.out.split('\n').filter((r) => r.startsWith('exo') || /^exo[-/_]/.test(r) || r.includes('exo-retrieval-platform'));
-    data.baseline = inspectImages(own.length ? own : imgs.out.split('\n')).filter((i) => !i.missing);
-    for (const i of data.baseline) record('baseline', `size of ${i.ref}`, `${fmtMiB(i.bytes)} MiB`, true, `${i.layers} layers, user "${i.user || 'root'}"`);
+    data.baseline = (await inspectImages(own.length ? own : imgs.out.split('\n'))).filter((i) => !i.missing);
+    for (const i of data.baseline) {
+      const uncomp = i.uncompressedBytes ? `, uncompressed ${fmtMiB(i.uncompressedBytes)} MiB` : '';
+      record('baseline', `size of ${i.ref}`, `${fmtMiB(i.bytes)} MiB content${uncomp}`, true, `${i.layers} layers, user "${i.user || 'root'}"`);
+    }
   } finally {
     git('worktree', 'remove', '--force', wt);
     rmSync(dir, { recursive: true, force: true });
@@ -137,20 +164,31 @@ data.build.changeSeconds = change.seconds;
 run('docker', [...BUILD, 'build', 'catalog'], { env: { ...process.env, EXO_VERSION: version } }); // restore the image of the unchanged source
 
 // -------------------------------------------------------------------------------------------------------------------
-// 3. Image sizes (rubric: backend < 1 GB, frontend < 500 MB), user, version label
-data.sizes = inspectImages(imageNames);
+// 3. Image sizes (rubric: backend < 1 GB, frontend < 500 MB — checked against both content and uncompressed size), user, version label
+data.sizes = await inspectImages(imageNames);
 for (const i of data.sizes) {
   if (i.missing) { record('size', i.ref, 'missing', false); continue; }
   const limit = i.ref.includes('/web:') ? 500 : 1024;
-  record('size', i.ref, `${fmtMiB(i.bytes)} MiB, ${i.layers} layers`, i.bytes / 1048576 < limit, `limit ${limit} MiB`);
+  const hasUncomp = typeof i.uncompressedBytes === 'number' && i.uncompressedBytes > 0;
+  const worstBytes = hasUncomp ? Math.max(i.bytes, i.uncompressedBytes) : i.bytes;
+  const uncomp = hasUncomp ? `, uncompressed ${fmtMiB(i.uncompressedBytes)} MiB` : ', uncompressed FAILED';
+  const disk = i.diskUsage ? `, disk ${i.diskUsage}` : '';
+  record('size', i.ref, `${fmtMiB(i.bytes)} MiB content${uncomp}${disk}, ${i.layers} layers`, hasUncomp && worstBytes / 1048576 < limit, `limit ${limit} MiB`);
   record('size', `${i.ref} user / version label`, `${i.user || 'root'} / ${i.label}`, !!i.user && !/^(root|0)/.test(i.user) && i.label === version);
 }
 if (data.baseline.length) {
-  const sum = (l) => l.reduce((a, i) => a + i.bytes, 0);
+  const sum = (l, key = 'bytes') => l.reduce((a, i) => a + (i[key] ?? 0), 0);
+  const allHave = (l, key) => l.length > 0 && l.every((i) => typeof i[key] === 'number' && i[key] > 0);
   const after = data.sizes.filter((i) => !i.missing && !i.ref.includes('node-base'));
   data.build.baselineTotalBytes = sum(data.baseline);
   data.build.afterTotalBytes = sum(after);
-  record('size', 'sum of all image sizes, before -> after (shared layers counted per image)', `${fmtMiB(sum(data.baseline))} -> ${fmtMiB(sum(after))} MiB`, true);
+  const uncompOk = allHave(data.baseline, 'uncompressedBytes') && allHave(after, 'uncompressedBytes');
+  data.build.baselineUncompressedTotalBytes = uncompOk ? sum(data.baseline, 'uncompressedBytes') : null;
+  data.build.afterUncompressedTotalBytes = uncompOk ? sum(after, 'uncompressedBytes') : null;
+  const uncompSummary = uncompOk
+    ? ` (${fmtMiB(data.build.baselineUncompressedTotalBytes)} -> ${fmtMiB(data.build.afterUncompressedTotalBytes)} MiB uncompressed)`
+    : ' (uncompressed total unavailable)';
+  record('size', 'sum of all image sizes, before -> after (shared layers counted per image)', `${fmtMiB(sum(data.baseline))} -> ${fmtMiB(sum(after))} MiB content${uncompSummary}`, uncompOk);
 }
 
 // -------------------------------------------------------------------------------------------------------------------

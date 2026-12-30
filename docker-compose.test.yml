@@ -75,3 +75,5 @@ services:
   grafana:
     profiles: ["observability"]
     ports: !reset []
+  cadvisor:
+    profiles: ["observability"]

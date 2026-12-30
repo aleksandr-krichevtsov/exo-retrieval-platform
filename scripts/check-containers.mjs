@@ -131,10 +131,26 @@ if (base) {
   check('only the assistant is on the network "llm" (the one with a route to the Internet for a service container; published-port containers use "public"), and it is not on the data network', Object.entries(base.services).every(([n, s]) => ('llm' in (s.networks ?? {})) === (n === 'assistant')) && !('data' in base.services.assistant.networks) && !base.networks.llm?.internal);
   const nodeBaseUsers = ['identity', 'catalog', 'retrieval', 'registry', 'analytics', 'gateway'].every((n) => base.services[n].build?.additional_contexts?.base === 'service:node-base');
   check('the six Node services are built on the shared base image (named context "base")', nodeBaseUsers);
+  const redis = base.services.redis;
+  check('redis runs as non-root user 999:1000 with read-only rootfs, no capabilities, no new privileges and init', redis?.user === '999:1000' && redis?.read_only === true && redis?.cap_drop?.includes('ALL') && redis?.security_opt?.includes('no-new-privileges:true') && redis?.init === true, JSON.stringify({ user: redis?.user, ro: redis?.read_only }));
+  const cadvisor = base.services.cadvisor;
+  check('cadvisor runs read-only with limits, healthcheck, no-new-privileges, monitoring network only and never privileged', !!cadvisor && !cadvisor.privileged && cadvisor.read_only === true && cadvisor.security_opt?.includes('no-new-privileges:true') && !!cadvisor.deploy?.resources?.limits?.memory && !!cadvisor.deploy?.resources?.limits?.cpus && !!cadvisor.healthcheck?.test && Object.keys(cadvisor.networks ?? {}).join() === 'monitoring');
 }
 const rawFiles = ['docker-compose.yml', 'docker-compose.override.yml', 'docker-compose.prod.yml', 'docker-compose.debug.yml', 'docker-compose.test.yml'].map((f) => [f, read(f)]);
 check('no compose file contains a literal password, secret or token value', rawFiles.every(([, t]) => !/^\s+\w*(PASSWORD|SECRET|TOKEN)\w*:\s+(?![$"'\/{])\S+/m.test(t.replace(/#.*$/gm, ''))));
 check('.gitignore keeps .env and secrets/ out of Git', /^\.env$/m.test(read('.gitignore')) && /^secrets\/$/m.test(read('.gitignore')));
+check('web/Dockerfile uses current official nginx/nginx-unprivileged (not archived nginxinc/ or EOL 1.27)', /ARG NGINX_IMAGE=nginx\/nginx-unprivileged:1\.(2[89]|3\d)/.test(read('web/Dockerfile')) && !/nginxinc\//.test(read('web/Dockerfile')));
+const webNginx = read('web/nginx.conf');
+check('web/nginx.conf configures structured JSON access logs (escape=json + exo_json)', /log_format\s+exo_json\s+escape=json\b/.test(webNginx) && /access_log\s+\/var\/log\/nginx\/access\.log\s+exo_json;/.test(webNginx));
+const promCfg = read('deploy/prometheus/prometheus.yml');
+const grafanaDash = JSON.parse(read('deploy/grafana/dashboards/exo-overview.json'));
+const dashExprs = (grafanaDash.panels ?? []).flatMap((p) => (p.targets ?? []).map((t) => t.expr ?? '')).join('\n');
+check('Prometheus scrapes cAdvisor (cadvisor:8080) and Grafana dashboard charts container CPU and memory', /targets:\s*\["cadvisor:8080"\]/.test(promCfg) && dashExprs.includes('container_cpu_usage_seconds_total') && dashExprs.includes('container_memory_working_set_bytes'));
+const ciYml = read('.github/workflows/ci.yml');
+const scanScript = read('scripts/scan-images.sh');
+check('CI job images scans built images with pinned Trivy (.trivyignore.yaml) before pushing', existsSync(join(root, '.trivyignore.yaml')) && /^TRIVY_IMAGE='[^']+@sha256:[0-9a-f]{64}'$/m.test(scanScript) && ciYml.includes('scripts/scan-images.sh') && ciYml.indexOf('scripts/scan-images.sh') < ciYml.indexOf('--push-only'));
+check('one-command startup script scripts/stack-up.sh exists and enforces db -> migrate -> up', existsSync(join(root, 'scripts', 'stack-up.sh')) && read('scripts/stack-up.sh').includes('run --rm migrate'));
+check('scripts/make-secrets.mjs restricts secrets/ directory mode to 0700', /0o700/.test(read('scripts/make-secrets.mjs')));
 
 if (dev) {
   const published = Object.entries(dev.services).flatMap(([n, s]) => (s.ports ?? []).map((p) => [n, p]));
@@ -157,7 +173,8 @@ if (prod) {
   void secretsDirMissing;
 }
 if (test) {
-  check('test: no container restarts by itself and the observability stack is a separate profile', Object.entries(test.services).filter(([n]) => !['node-base'].includes(n) && !(test.services[n].profiles ?? []).includes('tools')).every(([n, s]) => s.restart === 'no' || (s.profiles ?? []).includes('observability') || ['prometheus', 'alertmanager', 'loki', 'grafana', 'jaeger'].includes(n)) && ['jaeger', 'prometheus', 'alertmanager', 'loki', 'grafana'].every((n) => (test.services[n].profiles ?? []).includes('observability')));
+  const OBS = ['jaeger', 'prometheus', 'alertmanager', 'loki', 'grafana', 'cadvisor'];
+  check('test: no container restarts by itself and the observability stack is a separate profile', Object.entries(test.services).filter(([n]) => !['node-base'].includes(n) && !(test.services[n].profiles ?? []).includes('tools')).every(([n, s]) => s.restart === 'no' || (s.profiles ?? []).includes('observability') || OBS.includes(n)) && OBS.every((n) => (test.services[n].profiles ?? []).includes('observability')));
   check('test: the database is in memory (tmpfs), not in a volume', test.services.db.tmpfs?.includes('/var/lib/postgresql/data') && !(test.services.db.volumes ?? []).some((v) => v.target === '/var/lib/postgresql/data'));
 }
 const debug = merged.debug;
