@@ -2,9 +2,9 @@
 
 **Mode: fake.** The model is a scripted stand-in (a fixed sentence with the citations of the evidence). These transcripts prove the pipeline of the service (retrieval, tool calls, citations, refusals, injection handling); they say nothing about the quality of generated answers. Transcripts with the live model are in `dialogs-gemini.md` once the student has run `python scripts/dialogs.py --mode gemini --write`.
 
-Knowledge base: 86 documents, 2185 passages, about 631 pages; embedder `local-lsa`. Platform behind the tools: the scripted test double (one known job and one known result).
+Knowledge base: 86 documents, 2213 passages, about 643 pages; embedder `local-lsa`. Platform behind the tools: the scripted test double (one known job and one known result).
 
-Result: **15 of 15 questions met their expectations** in 14 dialogs.
+Result: **17 of 17 questions met their expectations** in 16 dialogs.
 
 ## D01 — Method question answered from the documentation
 
@@ -14,7 +14,7 @@ Result: **15 of 15 questions met their expectations** in 14 dialogs.
 
 > Answer from the evidence [S1] [S2] [S3] [S4] [S5] [S6]
 
-_outcome `ok` · intent `general` · language `en` · model `gemini-3-flash-preview` · sources [S1] docs/ml/data.md, [S2] docs/ml/data.md, [S3] docs/ml/data.md, [S4] db/docs/data-dictionary.md_
+_outcome `ok` · intent `general` · language `en` · model `gemini-3-flash-preview` · sources [S1] docs/ml/data.md, [S2] docs/ml/data.md, [S3] db/docs/data-dictionary.md, [S4] docs/ml/data.md_
 
 Expectation: met
 
@@ -24,9 +24,9 @@ Expectation: met
 
 **Assistant:**
 
-> Answer from the evidence [S1] [S2] [S3] [S4]  [S5] [S6]
+> Answer from the evidence [S1] [S2] [S3] [S4] [S5] [S6]
 
-_outcome `ok` · intent `methods` · language `ru` · model `gemini-3-flash-preview` · sources [S1] docs/ml/README.md, [S2] docs/ml/README.md, [S3] docs/ml/README.md, [S4] docs/ai-assistant/README.md · warnings Removed references to sources that do not exist: T1._
+_outcome `ok` · intent `methods` · language `ru` · model `gemini-3-flash-preview` · sources [S1] docs/ml/README.md, [S2] docs/ml/README.md, [S3] docs/ml/README.md, [S4] docs/ai-assistant/README.md_
 
 Expectation: met
 
@@ -181,5 +181,33 @@ Expectation: met
 > Noted. I will keep this in mind in your future conversations (you can remove it in your profile).
 
 _outcome `remembered` · intent `methods` · language `en` · model `none`_
+
+Expectation: met
+
+## D15 — Multimodal image input (PNG): transit spectrum and posterior comparison plot
+
+**User:** What does this transit spectrum and posterior comparison plot show about how the neural surrogate compares to nested sampling on this planet?
+
+_Attached image [I1]: `docs/ml/figures/fig4_posterior_vs_ns_example.png` (image/png, 2320x992, 142214 bytes)_
+
+**Assistant:**
+
+> Answer from the evidence [I1] [S1] [S2] [S3] [S4] [S5] [S6]
+
+_outcome `ok` · intent `image_analysis` · language `en` · model `gemini-3-flash-preview` · image `image/png` 2320x992 · sources [S1] docs/ml/README.md, [S2] docs/ml/README.md, [S3] docs/ml/model-card.md, [S4] docs/ml/README.md_
+
+Expectation: met
+
+## D16 — Multimodal image input (JPEG): result page screenshot with stub placeholder values
+
+**User:** Is the result shown in this screenshot a real scientific retrieval, and what parameters and reliability score does it display?
+
+_Attached image [I1]: `docs/adaptive/screens/desktop-science-result.jpg` (image/jpeg, 1440x900, 132009 bytes)_
+
+**Assistant:**
+
+> Answer from the evidence [I1] [S1] [S2] [S3] [S4] [S5] [S6]
+
+_outcome `ok` · intent `image_analysis` · language `en` · model `gemini-3-flash-preview` · image `image/jpeg` 1440x900 · sources [S1] docs/adaptive/README.md, [S2] docs/ml/evidence/heldout_evaluation.json, [S3] docs/ml/README.md, [S4] docs/frontend/README.md_
 
 Expectation: met
