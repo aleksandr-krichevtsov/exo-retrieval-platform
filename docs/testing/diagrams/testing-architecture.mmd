@@ -1,20 +1,28 @@
 flowchart TB
-  subgraph CI["GitHub Actions CI (11 jobs in ci.yml + 3 jobs in integrity.yml)"]
+  subgraph CI["GitHub Actions CI (ci.yml: 11 jobs · integrity.yml: 3 jobs — automatic on push/PR)"]
     direction LR
-    S1["Static & Lint\nESLint · Prettier · pyflakes\nhadolint · shellcheck · Bicep\nnpm/pip audit · check-containers"]
-    S2["Unit & Property\nnode:test (112 CI / 111+1 Win) · unittest (94 + 140)\nexo_ml (17) · pytest (205 CI / 199+6 Win)\nVitest (103) · Mutation (24)"]
-    S3["Integration & Contract\nReal PG + MQ + Redis (16 int)\nDB verify (39) · OpenAPI (103)\nAsyncAPI · Export Schema · Golden Vectors"]
-    S4["E2E, A11y & Resilience\nscripts/e2e.sh (28) · Playwright (106+2)\naxe-core WCAG 2.1 AA (64)\nresilience.mjs (11) · Load Curves"]
+    C1["Static, Lint & Security\nESLint · Prettier · pyflakes · Bicep\nhadolint · shellcheck · Trivy CVE\nnpm/pip audit · check-containers"]
+    C2["Unit, Component & Property\nnode:test + fast-check · Vitest V8\nunittest + Hypothesis · exo_ml\npytest + Node golden vectors"]
+    C3["Integration & Contract\nReal PG + MQ + Redis (int tests)\nDB verify (39) · OpenAPI (103)\nAsyncAPI · Export Schema · fake az"]
+    C4["UI E2E & Full-Stack\nscripts/e2e.sh (28)\nPlaywright Desktop + Pixel 7\naxe-core WCAG 2.1 AA · dialogs.py"]
   end
 
-  subgraph Artifacts["Automated Reports & Evidence"]
-    A1["Coverage XML & LCOV\n74.1–97.0 % across 7 gated suites"]
-    A2["JSON Evidence & Charts\nmetrics-summary · load · mutation\ndefects-and-cycles · fig1–fig6"]
-    A3["Qualitative Audits\n6 Exploratory Charters (incl. live ET-06)\nNielsen 10 · Walkthroughs · Lighthouse"]
+  subgraph Local["Local / On-Demand Verification (run manually, NOT CI jobs)"]
+    direction LR
+    L1["Mutation Testing\nscripts/mutation-check.mjs\n(24 targeted mutants)"]
+    L2["Load, Stress & Resilience\nload-test-platform.mjs · k6\nscripts/resilience.mjs (11)\nNewman / Postman (11 reqs)"]
+    L3["Coverage Scaling & Qualitative\nprove-coverage-scaling.mjs\nExploratory ET-01..ET-06\nNielsen 10 · Walkthroughs"]
   end
 
-  S1 --> S2 --> S3 --> S4
-  S2 --> A1
-  S3 --> A2
-  S4 --> A2
-  S4 --> A3
+  subgraph Artifacts["CI Artifacts (90-day retention) & Committed Evidence"]
+    A1["CI Artifacts (if: always())\ncoverage-* · junit-* · trivy-scan\nplaywright-report · playwright-traces"]
+    A2["Committed Evidence & Charts\nmetrics-summary · mutation · load\ncoverage-scaling-proof · fig1-fig6"]
+  end
+
+  C1 --> C2 --> C3 --> C4
+  C2 --> A1
+  C3 --> A1
+  C4 --> A1
+  L1 --> A2
+  L2 --> A2
+  L3 --> A2

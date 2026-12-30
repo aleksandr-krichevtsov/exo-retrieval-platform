@@ -1,0 +1,33 @@
+# Coverage Scaling Proof (`scripts/prove-coverage-scaling.mjs`)
+
+Executed on 2026-12-30T10:08:45.947Z (win32, Node v24.20.0) in isolated temporary copies.
+Repository working tree was not modified.
+
+Formula under test: adding `new` untested executable lines/units to a component with `covered / total`
+changes its coverage to `covered / (total + new)` because Node (`services/scripts/coverage.mjs`),
+Python (`coverage.py` with `source = ...`), and Vitest V8 (`coverage.all: true`) all include unimported
+source files in the denominator at 0 %.
+
+## 1. Node services (`services/scripts/coverage.mjs`, gate >= 75 % lines)
+
+- Baseline:           5602 / 7087 lines = 79.05 % (exit 0 -> PASS)
+- Added untested file: `catalog/src/untested-scaling-demo.ts` (587 non-comment lines, 0 tests)
+- Formula prediction:  5602 / (7087 + 587) = 73.00 %
+- Measured after add:  5609 / 7674 lines = 73.09 % (exit 1 -> FAIL)
+- Difference (meas - pred): 0.0912 pp
+- Summary row:         catalog/src/untested-scaling-demo.ts          0.0    100.0     100.0  (not loaded by any test)
+- Gate message:        Coverage below the threshold: lines 73.1 % < 75 %
+
+## 2. Python inference service (`coverage.py`, `.coveragerc` `branch = True`, `fail_under = 88`)
+
+- Baseline:           1139 / 1222 stmt+branch units = 93.21 % (reported 93 %, exit 0 -> PASS)
+- Added untested file: `untested_scaling_demo.py` (103 executable statements, 0 branches, 0 tests)
+- Formula prediction:  1139 / (1222 + 103) = 85.96 %
+- Measured after add:  1139 / 1325 = 85.96 % (reported 85 %, exit 2 -> FAIL)
+- Difference (meas - pred): 0.0000 pp
+- Report row:          untested_scaling_demo.py     103    103      0      0     0%   1-103
+- Gate message:        Coverage failure: total of 85 is less than fail-under=88
+
+## 3. Web frontend (`web/scripts/coverage.mjs`, Vitest + V8 `all: true`, gate >= 88 % lines)
+
+- Note: skipped in this restricted sandbox because creating a directory junction for `web/node_modules` returned `EPERM`; run outside the sandbox to execute the Web temp-copy proof as well.

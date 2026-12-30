@@ -1,0 +1,38 @@
+# Limitations, Open Items, References and AI Disclosure
+
+This document answers what is intentionally excluded from testing, which earlier Cycle-5 gaps were closed in December 2026, and which items remain open before the final defense. It concludes with prioritized next steps, cited standards and tool documentation, and our AI-tool disclosure.
+
+## 1. Closed Since Cycle 5 (19–30 December 2026)
+
+Earlier drafts (Cycle 5, 16 Dec 2026) listed cloud deployment and five `ET-06` exploratory bugs as open. Those are now resolved:
+
+- **Live Azure deployment & K1/K4 benchmark:** deployed on **19 Dec 2026** (`cd.yml` `#27`, `#32`, refused bad tag `#33`, smoke `10/10`); live 1,000-spectrum benchmark on **24 Dec 2026** passed **K1 (`4.3 min ≤ 20 min`)**, **K4 (`95.5 % ≥ 90 %`)**, and **NFR-1 (`233 ms` median at 1.0 vCPU)** ([docs/cloud/README.md](../cloud/README.md), [kpi-reading-2026-12-24.md](../cloud/evidence/kpi-reading-2026-12-24.md)).
+- **`ET-06` live exploratory defects (`DEF-035`–`DEF-039`):** all five fixed with automated regression tests on 29 Dec 2026 (`8fb95e1`, `6c4ed47`), bringing open Critical and High defects to **`0`**.
+- **AI assistant live dialogs & image input:** text/tool dialogs re-run on 25 Dec passed **`15/15`** (`dialogs-gemini.md`); ephemeral PNG/JPEG image input added and verified live **`2/2`** on 30 Dec (`dialog-image-gemini.md`).
+- **Testing infrastructure (R5, 30 Dec):** tightened all 7 coverage gates, added `PACKAGES === workspaces` guard, JUnit XML & failure-coverage uploads, `playwright-report` + retried traces, `fast-check` & `Hypothesis` property tests, and full SQL-guard state-machine tests.
+
+## 2. Current Scope Exclusions and Open Limitations
+
+1. **External volunteer usability test (BA NFR-6 — pending):** timed unassisted UC-1 (`≤ 3 min`) with `≥ 3` external volunteers is scheduled before pre-defense (protocol & consent kit prepared in `docs/ux/research/`); no volunteer timings are invented.
+2. **NFR-5 monthly availability window (in progress):** the public Azure deployment is kept up continuously from 19 Dec through the final defense, with `uptime.yml` active (`#16`–`#18` green) and `scripts/uptime-report.mjs` unit-tested (`7/7`); the formal `≥ 99 %` measurement window runs from 9 January to the final defense, so no final availability percentage is claimed yet.
+3. **10,000-row cloud registry search benchmark (NFR-2 / US-5.2):** registry filtering, sorting, and indexes are verified, but a 10,000-row cloud DB latency benchmark (`≤ 2 s`) has not been executed.
+4. **Stage-1 ADC 2025/2024 extraction & `Could` features (`US-1.2`, `US-2.4`, `US-3.1`–`US-3.3`):** deferred under the BA MoSCoW cut order; repository compliance (zero Kaggle files stored) is verified (`TC-003`). Raw 2,000-sample CSV export and PNG plot download (`US-2.3`) and forward-model fit overlay (`US-6.2`) are not implemented in the SPA.
+5. **Scientific calibration caveat (H1 / K2a):** 5/5 molecular abundances pass `|Δmedian|/σ_NS ≤ 1.0`, while `temperature` scores `2.890` clean / `4.272` noisy on the pre-registered held-out split (`M3+Aux` ablation reaches `0.303`/`0.230`); disclosed in [docs/ml/README.md](../ml/README.md).
+6. **`web/` dependency audit & Web Worker in jsdom:** `web/` reports 34 pre-existing `npm audit` findings (4 high in prod deps; [docs/cicd/README.md](../cicd/README.md) Limitation #9) and is not gated on `npm audit`. In Vitest jsdom coverage, the 40-line `web/src/features/retrieval/check.worker.ts` stays at `0 %` (its validation core `spectrum-csv.ts` is `100 %` lines and the real worker runs in Chromium via Playwright).
+7. **Browser & hardware coverage:** Playwright runs Chromium (Desktop Chrome + Pixel 7); Firefox, WebKit/Safari, physical foldable hardware, and native mobile keyboards are untested.
+8. **AI assistant free-tier concurrent latency (`DEF-031`, Medium, open):** 12-user concurrent burst measured `p95 = 13.03 s > 10 s` under free-tier RPM limits (`loadtest-gemini.md`); Gemini-embedding RAG evaluation stopped on free-tier quota.
+9. **Mutation testing tool choice:** `@stryker-mutator/core@10.3.0` was trialed (`139/199 = 69.85 %`) but not added to `services/package.json` because it introduces 4 moderate `npm audit` vulnerabilities that fail CI ([advanced-checks.md](advanced-checks.md)).
+10. **SonarCloud gate:** `sonarcloud` job runs as a gate only after `SONAR_TOKEN` is configured by the repository owner.
+
+## 3. Prioritized Next Steps
+
+1. Run the NFR-6 external volunteer usability test (`≥ 3` volunteers, informed consent) and record real timings.
+2. Collect the NFR-5 availability report from `uptime.yml` at the end of the 9 January – final defense window.
+3. Upgrade transitive `web/` dependencies to clear the 34 `npm audit` findings and enable `npm audit` in CI `web`.
+4. Add nightly Firefox/WebKit Playwright runs and close the `export-format` / `rate-limiter` assertion gaps identified by our StrykerJS trial.
+
+## 4. References and AI Tools
+
+- **Standards & literature:** ISTQB CTFL Syllabus v4.0 (2023); Martin, R. C. (2008) *Clean Code* (FIRST); Nielsen, J. (1994) *10 Usability Heuristics*; Wharton et al. (1994) *The Cognitive Walkthrough Method*; W3C WCAG 2.1 AA (2018); W3C PROV-DM (2013); EHU/ESDC Diploma Project Knowledge Base (*Auto Tests* & *Testing* rubrics).
+- **Opened official tool docs (for design decisions):** Node.js 22 LTS Test Runner (`node:test`, built-in JUnit reporter), Vitest 2.1 Coverage (`reportOnFailure`), Playwright (`devices`, `trace: 'retain-on-failure-and-retries'`), Cypress (`cy.viewport`), GitHub Actions (`upload-artifact` 90-day retention ceiling), StrykerJS (`command` test runner).
+- **Use of AI tools:** Claude (Anthropic) and Antigravity (Google) assisted with test harnesses, scripts, diagrams, documentation, and read-only reviews. Every number, command output, API run ID, and defect record comes strictly from executed commands, git history, or opened sources; the author reviews and approves every commit.

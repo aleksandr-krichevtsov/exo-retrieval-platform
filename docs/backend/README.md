@@ -1,6 +1,6 @@
 # Back-end (criterion 2)
 
-**Status:** implemented, checked locally and in GitHub Actions CI (green from `86e2a14` on 8 December 2026 through run `#26` on `3749aa5`, [docs/cicd](../cicd/README.md)), and **deployed on Azure since 19 December 2026** ([docs/cloud](../cloud/README.md)) · **Date:** 10 December 2026 *(updated 29 December 2026 after Stage 4 additions and pre-defense audit)* · **Scope:** the services in `services/`,
+**Status:** implemented, checked locally and in GitHub Actions CI (green from `86e2a14` on 8 December 2026 through run `#34` on `9dabe41`, 30 December 2026, [docs/cicd](../cicd/README.md)), and **deployed on Azure since 19 December 2026** ([docs/cloud](../cloud/README.md)) · **Date:** 10 December 2026 *(updated 29 December 2026 after Stage 4 additions and pre-defense audit)* · **Scope:** the services in `services/`,
 the database migrations in `db/`, the local stack in `docker-compose.yml` and `deploy/`, the CI/CD workflows in
 `.github/workflows/`.
 
@@ -63,7 +63,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 | Central log management | Loki; filter by service, level, correlation ID | Grafana → Explore → Loki `{service="retrieval", level="error"}` |
 | Request tracing | Correlation ID through gateway, services and messages; OpenTelemetry traces in Jaeger across HTTP and RabbitMQ (Node and Python) | http://localhost:16686; any response header `x-correlation-id` |
 | Alerting | 14 Prometheus rules (6 core platform + 6 AI assistant + 2 real-time analytics) → **Alertmanager** → e-mail (locally into Mailpit); critical alerts go to a second recipient at once, warnings are grouped; a down service suppresses its own warnings | [Alerts](#alerts); [evidence/alerting.txt](evidence/alerting.txt); stop a service: `docker compose stop catalog`, wait ~1.5 min, open http://localhost:8025 |
-| Quality gates in CI | ESLint, pyflakes; unit tests with coverage gates (Node lines ≥ 70 %, Python ≥ 80 %); unit + integration tests against real PostgreSQL/RabbitMQ/Redis with a gate of **≥ 80 % of lines** (local run: 86.9 %); database rule checks; end-to-end, HTTP contract and AsyncAPI checks; `npm audit` / `pip-audit`; SonarCloud quality gate (when its token is set); images are published only if all of them pass | [CI](#ci-and-quality-gates) |
+| Quality gates in CI | ESLint, pyflakes; unit tests with coverage gates (Node lines ≥ 75 %, Python ≥ 88 %); unit + integration tests against real PostgreSQL/RabbitMQ/Redis with a gate of **≥ 84 % of lines** (local run: 86.9 %); database rule checks; end-to-end, HTTP contract and AsyncAPI checks; `npm audit` / `pip-audit`; SonarCloud quality gate (when its token is set); images are published only if all of them pass | [CI](#ci-and-quality-gates) |
 
 ### Penalty list of the rubric
 
@@ -177,10 +177,10 @@ or Slack webhook) and keep its credentials in secrets.
 
 | Job | Gate |
 |---|---|
-| `node` | ESLint (0 errors), build, unit tests, **lines ≥ 70 %**, `npm audit --audit-level=moderate` for `services` and `db` |
-| `python` | pyflakes, unit tests, **coverage ≥ 80 %** (`.coveragerc`), `pip-audit` |
-| `ml` | `pyflakes`, `exo_ml` unit & integration tests with **coverage ≥ 80 %**, model-bundle / DB-seed / inference-service SHA-256 and version sync check (`ml/scripts/check_model_sync.py`) |
-| `integration` | PostgreSQL 16, RabbitMQ 3.13.7, Redis 8.2.12 as service containers: roles, migrations, test data, `verify.sh`; unit + integration tests with **lines ≥ 80 %**; services started (`scripts/start-services.sh`); `scripts/e2e.sh`; HTTP contract test; AsyncAPI validation |
+| `node` | ESLint (0 errors), Prettier format check, build, workspace-sync coverage self-test, unit + `fast-check` tests, **lines ≥ 75 %** (`80 %` B / `72 %` F), `npm audit --audit-level=moderate` for `services` and `db`; uploads coverage & JUnit XML |
+| `python` | pyflakes, unit + `Hypothesis` tests, **coverage ≥ 88 %** (`.coveragerc`, `branch = True`), `pip-audit`; uploads coverage & JUnit XML |
+| `ml` | `pyflakes`, `exo_ml` unit & integration tests with **coverage ≥ 88 %**, model-bundle / DB-seed / inference-service SHA-256 and version sync check (`ml/scripts/check_model_sync.py`); uploads coverage & JUnit XML |
+| `integration` | PostgreSQL 16, RabbitMQ 3.13.7, Redis 8.2.12 as service containers: roles, migrations, test data, `verify.sh`; unit + integration tests with **lines ≥ 84 %** (`80 %` B / `78 %` F); services started (`scripts/start-services.sh`); `scripts/e2e.sh`; HTTP contract test; AsyncAPI validation; uploads coverage & JUnit XML |
 | `sonarcloud` | SonarCloud analysis with `sonar.qualitygate.wait=true`; runs when the repository secret `SONAR_TOKEN` exists (`sonar-project.properties`) |
 | `containers` | `hadolint` on all 11 Dockerfiles, `scripts/check-containers.mjs` (148 checks across Dockerfiles, `.dockerignore`, 5 Compose combinations, cAdvisor/Grafana wiring, Redis non-root hardening, nginx JSON access logs and Trivy CI gate), `scripts/pin-digests.mjs --check` (24 pinned image references), `web/scripts/test-nginx-template.sh` (17 checks incl. JSON access logs) |
 | `images` | builds 11 images via `scripts/build-images.sh`, scans all 11 for fixable `HIGH`/`CRITICAL` CVEs with pinned Trivy (`scripts/scan-images.sh`, `.trivyignore.yaml`), and pushes `ghcr.io/<owner>/exo-<name>:<VERSION>` and `:sha-<commit>` only on `main` after every upstream job and the CVE scan passed |
@@ -189,7 +189,7 @@ Integration tests (`*.int.test.ts`) start the real Nest application of a service
 services it calls) against the real database, broker and cache, and call it over HTTP; they run when
 `INTEGRATION=1` and are skipped otherwise. The workflow file was checked with actionlint 1.7.12, and every action's
 version and inputs against the action's own `action.yml` ([evidence/ci-static-check.txt](evidence/ci-static-check.txt)).
-**The workflow runs green on GitHub Actions** (from `86e2a14` on 8 December through run `#26` on `3749aa5`, covering all 11 jobs in `ci.yml` plus the 3 jobs in `integrity.yml`; see [docs/cicd](../cicd/README.md)). The SonarCloud
+**The workflow runs green on GitHub Actions** (from `86e2a14` on 8 December through run `#34` on `9dabe41`, 30 December 2026, covering all 11 jobs in `ci.yml` plus the 3 jobs in `integrity.yml`; see [docs/cicd](../cicd/README.md) and [docs/testing/ci-artifacts.md](../testing/ci-artifacts.md)). The SonarCloud
 organization and project keys in `sonar-project.properties` are the defaults SonarCloud gives an imported GitHub
 repository; they are confirmed when the project is created.
 

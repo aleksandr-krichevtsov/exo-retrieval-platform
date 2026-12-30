@@ -21,7 +21,7 @@ cd services
 npm ci
 npm test          # builds all services and runs the unit tests (Node)
 npm run lint      # ESLint
-npm run coverage  # unit tests with coverage (lines >= 70 %); coverage:all adds the integration tests (>= 80 %)
+npm run coverage  # unit tests with coverage (lines >= 75 %); coverage:all adds the integration tests (>= 84 %)
 cd inference && pip install -r requirements.txt -r requirements-dev.txt && python -m unittest   # Python
 ```
 

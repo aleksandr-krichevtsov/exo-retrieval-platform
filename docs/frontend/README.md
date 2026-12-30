@@ -13,7 +13,7 @@ Architecture Decision Record of the web interface of the Exo Retrieval platform.
   real services (Docker Compose) and deployed on Azure since 19 December 2026 ([docs/cloud](../cloud/README.md)). At
   Stage 3 submission (27 November 2026) it was covered by 44 unit/component tests and 50 Playwright E2E scenarios
   (98 runs across desktop and phone); Stage 4 added the `/assistant` and `/analytics` routes (17 pages total), V8 line
-  coverage gating (`≥ 70 %` across all `web/src/`), and pre-defense UX fixes (demonstration-values marking in CSV/JSON
+  coverage gating (`≥ 88 %` across all `web/src/` and core), and pre-defense UX fixes (demonstration-values marking in CSV/JSON
   exports for stub runs, clear handling of already-processed batches with `jobsTotal === 0`, grouped assistant
   citations `[S1, S2]`, desktop auth viewport fit, inset `<Select>` chevron, `/registry` column sorting and
   filter-preserving Back navigation, `/assistant` composer alignment, and styled upload/licence picker).

@@ -45,7 +45,7 @@ Diagrams: [`diagrams/architecture.png`](diagrams/architecture.png) (where crypto
 | 10 | Key management documented and implemented | `keys.py`, `integrity/README.md`, section 7 below | `python -m exo_integrity key generate --help`, `key retire`, `key revoke`; tests in `test_dsse_keys.py` |
 | 11 | Performance and complexity measured | `scripts/bench.py` → `evidence/benchmark.json` | `python integrity/scripts/bench.py` |
 | 12 | Theory compared with measurement | `scripts/birthday.py`, `scripts/timing.py` | `evidence/birthday.json`, `evidence/timing.json`; report section 5 |
-| 13 | Automated tests with coverage | `integrity/tests`, `verify/verify.test.mjs` | 205 Python tests, 97 % branch coverage of `exo_integrity` (gate 90 %, `evidence/coverage-integrity.txt`), 5 Node test groups |
+| 13 | Automated tests with coverage | `integrity/tests`, `verify/verify.test.mjs` | 205 Python tests, 97 % branch coverage of `exo_integrity` (gate 94 % in `integrity.yml`, originally 90 % in `evidence/coverage-integrity.txt`), 5 Node test groups |
 | 14 | Existing platform cryptography inventoried and checked | section 4 and `report.md` section 4 | `cd services && node ../integrity/scripts/argon2-params.mjs` (`evidence/argon2-params.json`); source files named in section 4 |
 | 15 | CI | `.github/workflows/integrity.yml` | jobs `python`, `node`, `artefacts` (green on GitHub Actions); `actionlint` reports no findings (`evidence/actionlint.txt`) |
 | 16 | Standards and literature | `report.md` references | opened and checked (see section 9 for the two exceptions) |

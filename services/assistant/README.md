@@ -7,7 +7,7 @@ FastAPI service behind the platform's "Assistant" page: answers questions about 
 ```bash
 pip install -r requirements.txt -r requirements-dev.txt
 python -m unittest discover -s tests -t .           # no key, no network: a scripted Gemini and a scripted platform
-python -m coverage run -m unittest discover -s tests -t . && python -m coverage report      # gate: 80 %
+python -m coverage run -m unittest discover -s tests -t . && python -m coverage report      # gate: 86 %
 
 python scripts/build_corpus.py --check              # snapshot of the platform documents is current
 python scripts/write_prompt_docs.py --check         # docs/ai-assistant/prompts.md is generated from prompts.py
