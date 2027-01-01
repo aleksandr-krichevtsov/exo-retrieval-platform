@@ -40,7 +40,7 @@ PARAMETERS = [{"id": 1, "code": "temperature", "name": "Atmospheric temperature"
 RESULT = {"id": RESULT_ID, "jobId": JOB_ID, "modelVersionId": MODEL_ID, "isInDistribution": True, "oodScore": 8.68, "oodThreshold": 11.65,
           "visibility": "private", "createdAt": "2026-12-20T10:00:01.300Z",
           "parameters": [{"parameterId": 2, "median": -4.01, "ci68Low": -4.11, "ci68High": -3.92, "ci95Low": -4.21, "ci95High": -3.82}],
-          "provenance": {"spectrumSha256": "ab" * 32, "modelArtifactSha256": "cd" * 32, "softwareVersion": "surrogate-maf5-0.1.0",
+          "provenance": {"spectrumSha256": "ab" * 32, "spectrumSource": "Simulation", "reductionPipeline": "none", "modelArtifactSha256": "cd" * 32, "softwareVersion": "surrogate-maf5-0.1.0",
                          "datasetVersionId": "00000000-0000-4000-8000-000000000111", "activityStartedAt": "2026-12-20T10:00:00.100Z",
                          "activityEndedAt": "2026-12-20T10:00:01.280Z", "agentService": "retrieval-service"}}
 DATASET = {"id": DATASET_ID, "code": "abc", "name": "Atmospheric Big Challenge (ABC) database", "sourceUrl": "https://doi.org/10.5281/zenodo.6770103",

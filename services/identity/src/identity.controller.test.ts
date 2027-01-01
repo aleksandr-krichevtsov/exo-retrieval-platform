@@ -61,9 +61,10 @@ test('the controller passes each request to the service with the correlation ID'
   await c.requestPasswordReset({ email: 'a@b.org' } as never);
   await c.confirmPasswordReset({ token: 't' } as never);
   await c.me({ userId: 'u-1', roles: [] });
+  await c.deleteAccount({ userId: 'u-1', roles: [] }, { password: 'p' });
   assert.deepEqual(
     calls.map((x) => x[0]),
-    ['register', 'login', 'requestPasswordReset', 'confirmPasswordReset', 'me'],
+    ['register', 'login', 'requestPasswordReset', 'confirmPasswordReset', 'me', 'deleteAccount'],
   );
   assert.equal(calls[4][1], 'u-1');
 });

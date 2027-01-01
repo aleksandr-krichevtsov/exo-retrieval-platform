@@ -84,6 +84,22 @@ describe('identity service (integration)', { skip: SKIP }, () => {
     assert.equal(bad.status, 400);
   });
 
+  test('a user deletes the account: sign-in stops, the e-mail is free again (BA 2.8)', async () => {
+    const own = `delete-${randomUUID()}@example.org`;
+    const password = 'Correct-horse-7';
+    await call(`${svc.url}/auth/register`, { body: { email: own, fullName: 'Del Me', password } });
+    const { accessToken: token } = (await call(`${svc.url}/auth/login`, { body: { email: own, password } })).body;
+    assert.equal((await call(`${svc.url}/users/me/delete`, { body: { password } })).status, 401, 'needs a token');
+    const wrong = await call(`${svc.url}/users/me/delete`, { token, body: { password: 'Wrong-horse-7' } });
+    assert.equal(wrong.status, 403);
+    const done = await call(`${svc.url}/users/me/delete`, { token, body: { password } });
+    assert.equal(done.status, 200);
+    assert.equal((await call(`${svc.url}/users/me`, { token })).status, 401);
+    assert.equal((await call(`${svc.url}/auth/login`, { body: { email: own, password } })).status, 401);
+    const again = await call(`${svc.url}/auth/register`, { body: { email: own, fullName: 'New', password } });
+    assert.equal(again.status, 201);
+  });
+
   test('health and the generated OpenAPI description', async () => {
     assert.equal((await call(`${svc.url}/health/live`)).status, 200);
     assert.equal((await call(`${svc.url}/health/ready`)).status, 200);

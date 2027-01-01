@@ -210,5 +210,8 @@ class SessionStore:
         with self.lock:
             n = self.db.execute("DELETE FROM sessions WHERE updated_at<?", (cutoff,)).rowcount
             self.db.execute("DELETE FROM usage WHERE day<?", (cutoff[:10],))
+            # Settings and notes that were not changed in this time and whose user has no conversation left: after the deletion
+            # of an account nobody could delete them any more.
+            self.db.execute("DELETE FROM profiles WHERE updated_at<? AND user_id NOT IN (SELECT user_id FROM sessions)", (cutoff,))
             self.db.commit()
         return n

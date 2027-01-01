@@ -9,7 +9,7 @@ import { UserEntity } from './entities';
  */
 
 /** Action types of identity.action_log (reference data, migration 0002). */
-export const ACTION = { signIn: 1, requestReset: 7, resetPassword: 8 } as const;
+export const ACTION = { signIn: 1, requestDeletion: 6, requestReset: 7, resetPassword: 8 } as const;
 export type ActionType = (typeof ACTION)[keyof typeof ACTION];
 
 export interface ResetTarget {
@@ -70,6 +70,16 @@ export class IdentityTx {
   logAction(userId: string, action: ActionType, correlationId?: string): Promise<void> {
     return logAction(this.tx, userId, action, correlationId);
   }
+
+  /** Records the erasure request and carries it out (the procedure closes the request). */
+  async erase(userId: string): Promise<void> {
+    await this.tx.query(
+      `INSERT INTO identity.deletion_requests (user_id) VALUES ($1)
+       ON CONFLICT (user_id) WHERE completed_at IS NULL DO NOTHING`,
+      [userId],
+    );
+    await this.tx.query('CALL identity.anonymize_user($1)', [userId]);
+  }
 }
 
 async function logAction(
@@ -125,6 +135,18 @@ export class IdentityRepository {
       [userId],
     );
     return rows.length > 0;
+  }
+
+  async passwordHashOfActiveUser(userId: string): Promise<string | undefined> {
+    const [u] = await this.db.query('SELECT password_hash FROM identity.users WHERE user_id = $1 AND is_active', [
+      userId,
+    ]);
+    return u?.password_hash;
+  }
+
+  async purgeActionLog(): Promise<number> {
+    const [row] = await this.db.query('SELECT identity.purge_action_log() AS deleted');
+    return Number(row.deleted);
   }
 
   async deleteResetToken(tokenSha256: string): Promise<void> {

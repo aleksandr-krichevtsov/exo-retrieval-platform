@@ -66,6 +66,13 @@ export class PasswordResetConfirmDto {
   password!: string;
 }
 
+export class DeleteAccountDto {
+  @ApiProperty({ description: 'Password of the account, to confirm the deletion.' })
+  @IsString()
+  @Length(1, 128, { message: 'Enter your password' })
+  password!: string;
+}
+
 export class MessageDto {
   @ApiProperty({ description: 'Text for the user.' }) message!: string;
 }

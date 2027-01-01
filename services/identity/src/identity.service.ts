@@ -1,7 +1,10 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
+  OnModuleDestroy,
+  OnModuleInit,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -10,6 +13,7 @@ import * as argon2 from 'argon2';
 import * as jwt from 'jsonwebtoken';
 import { JsonLogger, required } from '@exo/common';
 import {
+  DeleteAccountDto,
   LoginDto,
   MessageDto,
   PasswordResetConfirmDto,
@@ -23,6 +27,7 @@ import { UserEntity } from './entities';
 import { ACTION, IdentityRepository } from './identity.repository';
 
 const TOKEN_TTL_SECONDS = 3600;
+const PURGE_EVERY_MS = 24 * 60 * 60 * 1000;
 /** identity.roles: new accounts get the researcher role (reference data, migration 0002). */
 const RESEARCHER_ROLE_ID = 1;
 const JWT_ISSUER = 'exo-identity';
@@ -39,13 +44,50 @@ let dummy: Promise<string> | undefined;
 const dummyHash = () => (dummy ??= argon2.hash(randomBytes(16).toString('hex'), { type: argon2.argon2id }));
 
 @Injectable()
-export class IdentityService {
+export class IdentityService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new JsonLogger('identity');
+  private purgeTimer?: NodeJS.Timeout;
 
   constructor(
     private readonly repo: IdentityRepository,
     private readonly mailer: Mailer,
   ) {}
+
+  /** Retention (BA 2.8): action-log entries are kept 12 months. Run at start and then once a day. */
+  onModuleInit(): void {
+    void this.purgeActionLog();
+    this.purgeTimer = setInterval(() => void this.purgeActionLog(), PURGE_EVERY_MS);
+    this.purgeTimer.unref();
+  }
+
+  onModuleDestroy(): void {
+    clearInterval(this.purgeTimer);
+  }
+
+  async purgeActionLog(): Promise<void> {
+    try {
+      const deleted = await this.repo.purgeActionLog();
+      if (deleted) this.logger.write('info', 'old action-log entries deleted', { deleted });
+    } catch (e) {
+      this.logger.write('warn', 'action log not purged', { reason: (e as Error).message });
+    }
+  }
+
+  /**
+   * Erasure on request (BA 2.8, GDPR Art. 17): the password is asked again, then the request is recorded and
+   * carried out in one transaction (identity.anonymize_user), well inside the 30 days.
+   */
+  async deleteAccount(userId: string, dto: DeleteAccountDto, correlationId?: string): Promise<MessageDto> {
+    const hash = await this.repo.passwordHashOfActiveUser(userId);
+    if (!hash) throw new UnauthorizedException('The account no longer exists');
+    if (!(await argon2.verify(hash, dto.password).catch(() => false)))
+      throw new ForbiddenException('The password is not correct');
+    await this.repo.transaction(async (tx) => {
+      await tx.logAction(userId, ACTION.requestDeletion, correlationId);
+      await tx.erase(userId);
+    });
+    return { message: 'Your account has been deleted.' };
+  }
 
   /** New accounts get the researcher role; other roles are granted by an administrator. */
   async register(dto: RegisterDto): Promise<UserDto> {

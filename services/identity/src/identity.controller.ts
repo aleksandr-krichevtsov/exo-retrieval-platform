@@ -4,6 +4,7 @@ import {
   ApiAcceptedResponse,
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiForbiddenResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiOkResponse,
@@ -13,6 +14,7 @@ import {
 } from '@nestjs/swagger';
 import { AuthUser, CurrentUser, Public, currentCorrelationId } from '@exo/common';
 import {
+  DeleteAccountDto,
   LoginDto,
   MessageDto,
   PasswordResetConfirmDto,
@@ -99,5 +101,20 @@ export class IdentityController {
   })
   me(@CurrentUser() user: AuthUser): Promise<UserDto> {
     return this.service.me(user.userId);
+  }
+
+  @ApiBearerAuth()
+  @Post('users/me/delete')
+  @HttpCode(200)
+  @ApiOkResponse({ type: MessageDto, description: 'The personal data of the account are erased' })
+  @ApiForbiddenResponse({ description: 'The password is not correct' })
+  @ApiOperation({
+    operationId: 'deleteAccount',
+    summary: 'Delete my account',
+    description:
+      'Erases the name, e-mail address and password of the signed-in account at once (BA 2.8 asks for at most 30 days). It cannot be undone. Results already shared with the registry stay, without any personal data. A token issued before the deletion stays valid until it expires (at most one hour).',
+  })
+  deleteAccount(@CurrentUser() user: AuthUser, @Body() dto: DeleteAccountDto): Promise<MessageDto> {
+    return this.service.deleteAccount(user.userId, dto, currentCorrelationId());
   }
 }

@@ -8,7 +8,7 @@ import { IdentityRepository } from './identity.repository';
 import { IdentityService } from './identity.service';
 
 /*
- * Registration, "who am I" and the second step of the password reset, with the real repository over a small database
+ * Registration, "who am I", the second step of the password reset and account deletion, with the real repository over a small database
  * stand-in that keeps the accounts and tokens and takes back everything a failed transaction wrote.
  * The same statements run against PostgreSQL in identity.int.test.ts.
  */
@@ -28,10 +28,11 @@ interface State {
   accounts: Account[];
   tokens: { userId: string; hash: string; used: boolean }[];
   log: { userId: string; action: number; correlationId: string | null }[];
+  deletions: string[];
 }
 
 function setup(state: Partial<State> = {}, failOn?: RegExp) {
-  let s: State = { accounts: [], tokens: [], log: [], ...state };
+  let s: State = { accounts: [], tokens: [], log: [], deletions: [], ...state };
   const query = async (sql: string, a: string[]): Promise<unknown[]> => {
     if (failOn?.test(sql)) throw new Error('connection terminated');
     const account = (id: string) => s.accounts.find((u) => u.id === id)!;
@@ -53,6 +54,16 @@ function setup(state: Partial<State> = {}, failOn?: RegExp) {
       s.tokens.filter((t) => t.userId === a[0]).forEach((t) => (t.used = true));
     else if (sql.startsWith('INSERT INTO identity.action_log'))
       s.log.push({ userId: a[0], action: Number(a[1]), correlationId: a[2] });
+    else if (sql.startsWith('SELECT password_hash FROM identity.users'))
+      return s.accounts.filter((u) => u.id === a[0] && u.isActive).map((u) => ({ password_hash: u.passwordHash }));
+    else if (sql.startsWith('INSERT INTO identity.deletion_requests')) s.deletions.push(a[0]);
+    else if (sql.startsWith('CALL identity.anonymize_user'))
+      Object.assign(account(a[0]), {
+        email: `deleted-${a[0]}@deleted.invalid`,
+        fullName: 'deleted user',
+        isActive: false,
+      });
+    else if (sql.startsWith('SELECT identity.purge_action_log')) return [{ deleted: 3 }];
     else assert.fail(`unexpected statement: ${sql}`);
     return [];
   };
@@ -126,6 +137,50 @@ test('"who am I" with a valid token of a deactivated or deleted account is 401',
   assert.equal((await svc.me('u1')).email, 'tom@example.org');
   await assert.rejects(svc.me('u2'), status(401));
   await assert.rejects(svc.me('nobody'), status(401));
+});
+
+test('account deletion needs the password, erases the account in one transaction and is logged (BA 2.8)', async () => {
+  const passwordHash = await argon2.hash('Correct-horse-7', { type: argon2.argon2id });
+  const { svc, state } = setup({ accounts: [account({ passwordHash })] });
+  await assert.rejects(svc.deleteAccount('u1', { password: 'Wrong-horse-7' }, CID), status(403));
+  assert.equal(state().accounts[0].isActive, true);
+  assert.deepEqual(state().deletions, []);
+  assert.deepEqual(await svc.deleteAccount('u1', { password: 'Correct-horse-7' }, CID), {
+    message: 'Your account has been deleted.',
+  });
+  assert.equal(state().accounts[0].isActive, false);
+  assert.equal(state().accounts[0].fullName, 'deleted user');
+  assert.deepEqual(state().deletions, ['u1']);
+  assert.deepEqual(state().log, [{ userId: 'u1', action: 6, correlationId: CID }]);
+  await assert.rejects(svc.me('u1'), status(401));
+  await assert.rejects(svc.deleteAccount('u1', { password: 'Correct-horse-7' }), status(401));
+});
+
+test('when the erasure fails, nothing of the request is kept and the account stays', async () => {
+  const passwordHash = await argon2.hash('Correct-horse-7', { type: argon2.argon2id });
+  const { svc, state } = setup({ accounts: [account({ passwordHash })] }, /anonymize_user/);
+  await assert.rejects(svc.deleteAccount('u1', { password: 'Correct-horse-7' }), /connection terminated/);
+  assert.equal(state().accounts[0].isActive, true);
+  assert.deepEqual(state().deletions, []);
+  assert.deepEqual(state().log, []);
+});
+
+test('the action log is purged at start and then daily; a failed purge does not stop the service', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const { svc } = setup();
+  let runs = 0;
+  const purge = svc.purgeActionLog.bind(svc);
+  svc.purgeActionLog = () => {
+    runs++;
+    return purge();
+  };
+  svc.onModuleInit();
+  t.mock.timers.tick(24 * 60 * 60 * 1000);
+  assert.equal(runs, 2);
+  svc.onModuleDestroy();
+  t.mock.timers.tick(24 * 60 * 60 * 1000);
+  assert.equal(runs, 2);
+  await setup({}, /purge_action_log/).svc.purgeActionLog(); // only a warning in the log
 });
 
 test('a reset link sets the new password once, uses up every open link of the account and is logged', async () => {

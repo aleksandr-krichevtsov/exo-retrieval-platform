@@ -459,6 +459,13 @@ class TestSessionStore(unittest.TestCase):
         self.store.db.commit()
         self.assertEqual(self.store.purge_older_than(30), 1)
 
+    def test_purge_removes_old_notes_of_users_without_conversations(self):
+        for user in ("gone", "active"):
+            self.store.db.execute("INSERT INTO profiles (user_id, updated_at) VALUES (?, '2000-01-01T00:00:00Z')", (user,))
+        self.store.create_session("active")
+        self.store.purge_older_than(30)
+        self.assertEqual([r[0] for r in self.store.db.execute("SELECT user_id FROM profiles")], ["active"])
+
 
 class TestPromptsAndEvalSet(unittest.TestCase):
     def test_system_prompt_parts_and_canary(self):
