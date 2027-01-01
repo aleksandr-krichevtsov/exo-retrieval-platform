@@ -13,7 +13,7 @@ digraph g {
   e2 [label="E1. Message with Retry;\nfile and choices are kept", fillcolor="#FAE4E2"]
   e2b [label="E2. Session expired: sign-in dialog\nover the page, then the same step", fillcolor="#FAE4E2"]
   p [label="Result page loaded?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
-  e3 [label="E3. Tried 3 times, then an error inside\nthe page; menu and session stay", fillcolor="#FAE4E2"]
+  e3 [label="E3. Tried again, one reload, then an error\ninside the page; menu and session stay", fillcolor="#FAE4E2"]
   o [label="Input like the\ntraining data?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
   ok [label="5. Result page:\nparameters, intervals, plot,\nprovenance; chip In distribution", fillcolor="#DFF3E8"]
   un [label="A2. Result page with the flag\nUnusual input, the reason and\nadvice to run nested sampling", fillcolor="#FCEFD0"]

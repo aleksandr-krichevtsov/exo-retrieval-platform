@@ -135,7 +135,7 @@ a{color:#5236D9}
 <li><b>A2. Unusual input.</b> The result is stored and shown with the flag, the reason and the advice to run full nested sampling (Figure 8).</li>
 <li><b>E1. Inference service does not answer.</b> Message with Retry; the file and the model stay in the form.</li>
 <li><b>E2. Session expired.</b> Sign-in dialog over the page; after signing in the researcher returns to the same step.</li>
-<li><b>E3. The result page cannot be loaded</b> (new in 0.2, problem UP-02). Its file is requested up to three times; then an error inside the page says that nothing stored is lost. Menu and session remain (Figure 17).</li>
+<li><b>E3. The result page cannot be loaded</b> (new in 0.2, problem UP-02). Its file is tried up to three times; if it still does not come but the server answers, the document is loaded again once and tries again (some browsers remember a failed file, so a new try needs a new document). Then an error inside the page says that nothing stored is lost. Menu and session remain (Figure 17).</li>
 </ul>
 <p><b>Successful end.</b> The result is stored as private, appears in My results, and a short confirmation is shown.</p>
 </div><figure class="d">{{s1}}<figcaption><b>Figure 1.</b> Flow of scenario S1 with alternative branches.</figcaption></figure></div>
@@ -299,7 +299,7 @@ a{color:#5236D9}
 <tr><td>E-mail has no domain</td><td>Field</td><td>Add the part after @.</td><td>Field type e-mail; checked when the field is left</td></tr>
 <tr><td>Wrong e-mail or password</td><td>Above the form</td><td>E-mail or password is not correct. Check both and try again, or reset your password.</td><td>Password manager support; Show password</td></tr>
 <tr><td>Inference service does not answer</td><td>Above the form</td><td>The retrieval could not start. The service did not answer. Try again in a minute.</td><td>Retry keeps the file and the choices</td></tr>
-<tr><td>A page cannot be loaded</td><td>Page</td><td>This page could not be opened. Nothing that was stored is lost. A finished retrieval is in My results. Reload the page to try again; you stay signed in.</td><td>The file of the page is requested up to three times (Firefox before version 155 may not ask again; then only this message helps)</td></tr>
+<tr><td>A page cannot be loaded</td><td>Page</td><td>This page could not be opened. Nothing that was stored is lost. A finished retrieval is in My results. Reload the page to try again; you stay signed in.</td><td>The file of the page is tried up to three times; if that fails, the user is still on that page and the server answers, the document is loaded again once and tries again</td></tr>
 <tr><td>Unusual input (not an error)</td><td>Result page</td><td>Treat this result with caution, with the distance score, the threshold and the advice to run full nested sampling.</td><td>Cannot be prevented; it is information for the user</td></tr>
 <tr><td>Export not allowed for some results</td><td>Export dialog</td><td>1 of 3 results cannot be exported, with the result ID and the terms of the dataset.</td><td>The dialog lists the training data of every result</td></tr>
 <tr><td>Nothing matches the filters</td><td>Registry</td><td>No shared results match these filters, with the filters repeated and Clear filters.</td><td>Result counter updates while filtering</td></tr>
@@ -365,8 +365,8 @@ a{color:#5236D9}
 <figure><img class="crop" src="screens/before-page-error.jpg" alt="Error before"><figcaption><b>Figure 20. UP-02, before:</b> one error replaced the whole interface. After: Figure 17.</figcaption></figure>
 <div><h3>Tests of the changes</h3><ul>
 <li><code>web/e2e/translation.spec.ts</code>: a translated page shows the same texts as the original, from the upload to the result and the filters.</li>
-<li><code>web/e2e/retrieval.spec.ts</code>: a lost request for the result page is repeated; if it stays lost, menu and session remain; the format panel shows the example.</li>
-<li><code>web/src/lib/lazy-page.test.tsx</code>: number of tries, error inside the page, recovery on another address.</li>
+<li><code>web/e2e/retrieval.spec.ts</code>: one lost request does not stop the result page; a file lost for a whole visit comes with one reload, and one that stays lost ends in the error; without a connection nothing is reloaded; menu and session remain; the format panel shows the example.</li>
+<li><code>web/src/lib/lazy-page.test.tsx</code>: number of tries, the single reload, error inside the page, recovery on another address.</li>
 <li><code>web/src/pages/results-and-registry.test.tsx</code>: first visit without filters, with two ways to the upload.</li>
 </ul></div>
 </div>
