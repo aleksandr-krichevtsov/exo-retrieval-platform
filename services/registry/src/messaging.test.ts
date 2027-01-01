@@ -103,3 +103,42 @@ test('a temporary database error is thrown, so the broker retries the message', 
   await assert.rejects(m.onResultProduced(RESULT as never, ENV), /connection terminated/);
   assert.equal(outbox.length, 0);
 });
+
+test('the subscription answers with ResultRejected when a result is given up or breaks its contract, and only when it names a job', async () => {
+  const { m, outbox } = setup(async () => assert.fail('nothing may be stored'));
+  const started: string[] = [];
+  let sub!: Parameters<(typeof m)['broker']['subscribe']>[0];
+  Object.assign(m.broker, {
+    subscribe: async (s: typeof sub) => {
+      sub = s;
+    },
+    start: () => started.push('broker'),
+    close: async () => void started.push('broker closed'),
+  });
+  (m as unknown as { relay: object }).relay = {
+    wake: () => undefined,
+    start: () => started.push('relay'),
+    stop: () => started.push('relay stopped'),
+  };
+  await m.onModuleInit();
+  assert.equal(sub.queue, 'registry.result-events');
+  assert.deepEqual(started, ['broker', 'relay']);
+
+  await sub.onExhausted!(RESULT, { ...ENV, attempt: 5 }, new Error('connection terminated'));
+  assert.deepEqual(outbox.pop(), {
+    type: 'ResultRejected',
+    payload: { jobId: RESULT.jobId, reason: 'It could not be stored after 5 attempts (connection terminated).' },
+  });
+  await sub.onExhausted!(RESULT, { ...ENV, attempt: 5 }, new Error('again'));
+  assert.equal(outbox.length, 0, 'the same message is rejected once');
+
+  await sub.onInvalid!({ jobId: RESULT.jobId }, ENV, 'x'.repeat(1000));
+  const invalid = outbox.pop();
+  assert.equal(invalid?.type, 'ResultRejected');
+  assert.ok(invalid!.payload.reason.length <= 500, 'the reason fits the contract of ResultRejected');
+  for (const body of [undefined, {}, { jobId: 42 }, { jobId: 'not-a-uuid' }]) await sub.onInvalid!(body, ENV, 'broken');
+  assert.equal(outbox.length, 0, 'without a job there is nobody to tell');
+
+  await m.onApplicationShutdown();
+  assert.deepEqual(started.slice(2), ['relay stopped', 'broker closed']);
+});
