@@ -161,6 +161,7 @@ use cases UC-1 and UC-2 of the BA.
 | Retry repeats exactly the last start (file and model); a file already uploaded is not uploaded again and a failed job is queued again (`use-retrieval.ts`, `upload.ts`, idempotent `POST /jobs`) | The database stores each file of a user once; Retry must keep the file and the model (S1-E1) |
 | An expired session opens a sign-in dialog over the page (`session-dialog.tsx`) | S1-E2: after signing in the user continues at the same step; the chosen file stays |
 | The query cache is cleared whenever the signed-in user changes (`app.tsx`) | The next user on the same tab must never see the previous user's name or results |
+| The file of a page is requested up to three times (`lib/lazy-page.ts`; Firefox before version 155 may not ask again); if it stays lost, the error is shown inside the page and the sidebar and the session remain (`error-boundary.tsx`) | Usability test, problem UP-02: a failure of one part must not replace the whole interface |
 | Errors that belong to a form or dialog are shown there; other failed actions and failed background refreshes become a toast (`lib/query-client.ts`) | Every error is shown once, where the user looks |
 | Reads that may succeed on a second try (network, 429, 5xx) are retried twice; 4xx never | A retry cannot fix a wrong request |
 | Batch upload sends one file at a time and waits as long as the gateway asks on 429 (`Retry-After`) | The gateway limits each user to 120 requests per minute; a batch of 1,000 files slows down instead of failing |
@@ -276,7 +277,7 @@ Example: a result as the client receives it (shortened to one parameter):
 | Sign in | e-mail required; "Add the part after @." for a missing domain (UX specification, Section 8); password required | 401: message above the form, e-mail kept, password cleared and marked, link to reset |
 | Create account | name 1–200; e-mail; password 10–128 with a letter and a digit (same as the identity service); passwords match | 409 under the e-mail field |
 | Reset password | e-mail; new password with the same rules; passwords match | expired or used link, with a link to ask for a new one |
-| New retrieval | file: `.csv`, up to 1 MB, not empty, columns, number of bins, grid, value ranges | 422 from the service in the dropzone; job failure with Retry |
+| New retrieval | file: `.csv`, up to 100 MB, not empty, columns, number of bins, grid, value ranges | 422 from the service in the dropzone; job failure with Retry |
 | New batch | every file as above, listed with its result; batch name 1–120; at most 1,000 files | 422 names the file |
 | Registry filters | search up to 64 characters; numbers only (the typographic minus is accepted); lower ≤ upper value | — |
 
@@ -395,7 +396,7 @@ of each role); the other pages share their components.
 
 ## UX specification compliance
 
-Every screen and state of the UX specification is built (the differences from the mockups are listed below): Figures 5–12 (sign in after a failed attempt, invalid file,
+Every screen and state of the UX specification is built (the differences from the mockups of [version 0.1](../ux/ux-specification-v0.1.pdf) are listed below; [version 0.2](../ux/ux-specification.pdf) shows screenshots of the interface): Figures 5–12 of version 0.1 (sign in after a failed attempt, invalid file,
 result, flagged result, light theme, registry, empty registry, export with a blocked result), the navigation per role
 (Section 4), the page states, the messages of Section 8 and the component library of Section 6 (tabs, pagination,
 tooltip, toast, session-expired dialog included). Values in the specification are illustrative (52 bins, 1.1–7.8 µm);
@@ -480,7 +481,7 @@ Legend: ✅ fully implemented · ⚠️ partially implemented · ❌ not impleme
 | Reports show only the outcome of each calibration report | No coverage figures per parameter yet | Evaluation service |
 | Metrics, learning curves, comparison of runs (topic application) | Not available | Evaluation service and the trained model |
 | Models and data is read-only; no user administration page | Administrators change the catalog with migrations | Admin endpoints and forms after the evaluation service |
-| No account page (UX specification, Section 11, remaining screens) | Name and password are changed only through password reset | Account page with `PATCH /identity/users/me` |
+| No account page (UX specification 0.1, Section 11; 0.2, Section 13) | Name and password are changed only through password reset | Account page with `PATCH /identity/users/me` |
 | No refresh token | After one hour the user signs in again in the dialog | Refresh tokens in the identity service |
 | A batch does not list its spectra one by one | The batch page shows counts; individual results are in My results | `GET /batches/{id}/jobs` |
 | Interface in English only | — | i18n library if needed |

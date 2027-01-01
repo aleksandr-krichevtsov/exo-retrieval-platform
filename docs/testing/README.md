@@ -31,7 +31,7 @@ All other numbers, the six charts and the comparison of the six cycles are in **
 | 10 | **[qualitative-audit.md](qualitative-audit.md)** | Exploratory charters (`ET-01`–`ET-05` + live 35-min `ET-06`), Nielsen's 10 Usability Heuristics, and 3 cognitive walkthroughs |
 | 11 | **[test-report.md](test-report.md)** | Execution report (1 January 2027) and the register of 60 defects (`DEF-001`–`DEF-060`) with root causes and fix commits |
 | 12 | **[how-to-run.md](how-to-run.md)** | Copy-paste commands to reproduce every suite, scaling proof, mutation check, load benchmark, chart, and link check |
-| 13 | **[limitations.md](limitations.md)** | Honest scope exclusions (NFR-6 with a reservation, NFR-5 active window, `web/` npm audit, Chromium-only, H1 temp), references, and AI disclosure |
+| 13 | **[limitations.md](limitations.md)** | Honest scope exclusions (NFR-6 not verified, NFR-5 active window, `web/` npm audit, Chromium-only, H1 temp), references, and AI disclosure |
 | 14 | **[rubric-checklist.md](rubric-checklist.md)** | Full Criterion 16 & Criterion 17 Minimum, Maximum, Penalties, and Application Commitment mapping |
 
 ## Supporting Artifacts & Evidence

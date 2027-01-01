@@ -13,7 +13,7 @@ This document answers what is tested (and what is left out), how Business Analys
 **Exit criteria:**
 - **Automated & functional (met):** 100 % of offline suites exit `0`; every coverage-gated module clears its CI threshold on the Node.js and Python versions of the CI; `0` open Critical and `0` open High defects; all `Must` requirements traced in [test-cases.md](test-cases.md).
 - **Security & accessibility (met with disclosed `web/` npm audit note):** `0` moderate+ CVEs in audited backend/DB/Python manifests; `148/148` container rules + `11/11` Trivy image scans pass; `0` `axe-core` WCAG 2.1 AA violations.
-- **Cloud & usability (partial):** Azure deploy (19 Dec), K1 `4.3 min` / K4 `95.5 %` (24 Dec), and NFR-1 (`233 ms` median at 1.0 vCPU) **met**; NFR-5 availability window runs from 9 Jan to final defense; NFR-6 met with a reservation (light test of 26 Dec: 3 of 3 within 3 min as the BA words it (`0:28`, `1:49`, `2:31` with a site failure), 2 of 3 by the stricter counting rule of the test, [findings](../ux/research/findings.md)).
+- **Cloud & usability (partial):** Azure deploy (19 Dec), K1 `4.3 min` / K4 `95.5 %` (24 Dec), and NFR-1 (`233 ms` median at 1.0 vCPU) **met**; NFR-5 availability window runs from 9 Jan to final defense; NFR-6 (light test of 26 Dec): not verified by the rule fixed before the test (2 valid attempts of the 3 needed: `0:28`, `1:49`); counted by the BA sentence alone, all three are within 3 min (`2:31` with a failure of the site reported by P1); this second reading was added after the result was known ([findings](../ux/research/findings.md)).
 
 ## 2. Risk-Based Prioritization (BA Risks R1–R9) → Levels → Cadence
 

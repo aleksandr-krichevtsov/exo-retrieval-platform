@@ -8,8 +8,8 @@ Nielsen's 10 Usability Heuristics evaluation backed by rendered UI evidence, thr
 and a qualitative accuracy audit of live AI Assistant transcripts.
 
 > **Honest scope disclosure (NFR-6 & exploratory sessions):**
-> 1. External usability testing with at least 3 unassisted volunteers (BA NFR-6, target UC-1 ≤ 3 min) has **not** been
->    conducted yet and is scheduled before pre-defense (protocol & consent kit prepared in `docs/ux/research/`). No volunteer data are invented.
+> 1. This audit was done without volunteers. The light usability test of 26 December (three first-time users)
+>    is reported separately ([findings](../ux/research/findings.md)). BA NFR-6: not verified by the rule fixed before the test (2 valid attempts of the 3 needed: `0:28`, `1:49`); counted by the BA sentence alone, all three are within 3 min (`2:31` with a failure of the site reported by P1); this second reading was added after the result was known.
 > 2. Charters `ET-01`–`ET-05` are **retrospective structured thematic audits** compiled from real defect investigations
 >    across Cycles 1–5 (matching the exact discovery phases and commit hashes in
 >    [`evidence/defects-and-cycles.json`](evidence/defects-and-cycles.json) and [`test-report.md`](test-report.md)).
@@ -162,7 +162,7 @@ Each step is evaluated against the four Wharton et al. (1994) cognitive walkthro
 
 1. **Completed high-impact fixes from qualitative checks:** eliminated cross-user query-cache leak (`DEF-001`), stripped `agentUserId` from public responses (`DEF-002`), fixed mobile Result page CLS `0.165 → 0.000` (`DEF-005`), eliminated watch-screen overflow (`DEF-008`), added `Sources (n)` click-through E2E & axe-core checks for `/assistant` (`DEF-034`), resolved grouped `[S1, S2]` citations in backend (`83b8007`) and frontend (`rich-text.tsx`), added explicit parameter names and OOD polarity text to tool outputs (`83b8007`, 25 Dec re-run `15/15` with no factual errors in D02/D05), and fixed all five live `ET-06` defects (`DEF-035` High restart `LocalEmbedder` crash, `DEF-036` desktop auth viewport fit, `DEF-037` inset `<Select>` + `/registry` sorting & filter-preserving Back, `DEF-038` `/assistant` Send button alignment, `DEF-039` styled file picker & controlled licence selector) on 29 December 2026.
 2. **Remaining qualitative improvements & follow-ups:**
-   - Execute **NFR-6 external volunteer usability test** (≥ 3 astronomy/CS volunteers, informed consent, unassisted timed UC-1 ≤ 3 min) before pre-defense.
+   - **NFR-6:** light usability test held on 26 December, not verified by the rule fixed before the test (2 valid attempts of the 3 needed: `0:28`, `1:49`); counted by the BA sentence alone, all three are within 3 min (`2:31` with a failure of the site reported by P1); this second reading was added after the result was known ([findings](../ux/research/findings.md)); one more first-time user is needed.
    - Re-evaluate concurrent live AI assistant latency under higher-tier API quotas if the 10 s p95 concurrent limit (`DEF-031`, `13.03 s` on free-tier `MODEL_RPM = 10`) is required under load.
    - Consider expanding `Sources (n)` by default on desktop viewports, adding inline conversation renaming, optional `?` tooltips for statistical interval headers, and an explicit positive confirmation note in `ExportDialog` when all selected licences permit export.
    - Test on real mobile hardware (Android/iOS on-screen keyboard) and Safari/Firefox alongside Chromium.

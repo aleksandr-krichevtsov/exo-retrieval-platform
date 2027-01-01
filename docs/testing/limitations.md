@@ -13,7 +13,7 @@ Earlier drafts (Cycle 5, 16 Dec 2026) listed cloud deployment and five `ET-06` e
 
 ## 2. Current Scope Exclusions and Open Limitations
 
-1. **Usability test (BA NFR-6 — met with a reservation):** three first-time users took the light test on 26 December: 3 of 3 within 3 min as the BA words it (`0:28`, `1:49`, `2:31` with a site failure), 2 of 3 by the stricter counting rule of the test, which excludes interrupted attempts; the problems UP-01 to UP-06 are kept in the table of that test and are not counted among the defects of the register ([findings](../ux/research/findings.md)).
+1. **Usability test (BA NFR-6 — not verified):** three first-time users took the light test on 26 December. Result: not verified by the rule fixed before the test (2 valid attempts of the 3 needed: `0:28`, `1:49`); counted by the BA sentence alone, all three are within 3 min (`2:31` with a failure of the site reported by P1); this second reading was added after the result was known; the problems UP-01 to UP-06 are kept in the table of that test and are not counted among the defects of the register ([findings](../ux/research/findings.md)).
 2. **NFR-5 monthly availability window (in progress):** the public Azure deployment is kept up continuously from 19 Dec through the final defense, with `uptime.yml` active (`#16`–`#18` green) and `scripts/uptime-report.mjs` unit-tested (`7/7`); the formal `≥ 99 %` measurement window runs from 9 January to the final defense, so no final availability percentage is claimed yet.
 3. **10,000-row cloud registry search benchmark (NFR-2 / US-5.2):** registry filtering, sorting, and indexes are verified, but a 10,000-row cloud DB latency benchmark (`≤ 2 s`) has not been executed.
 4. **Stage-1 ADC 2025/2024 extraction & `Could` features (`US-1.2`, `US-2.4`, `US-3.1`–`US-3.3`):** deferred under the BA MoSCoW cut order; repository compliance (zero Kaggle files stored) is verified (`TC-003`). Raw 2,000-sample CSV export and PNG plot download (`US-2.3`) and forward-model fit overlay (`US-6.2`) are not implemented in the SPA.
@@ -29,7 +29,7 @@ Earlier drafts (Cycle 5, 16 Dec 2026) listed cloud deployment and five `ET-06` e
 
 ## 3. Prioritized Next Steps
 
-1. Remove the reservation of NFR-6 with one more first-time user (same light test; all attempts are then reported).
+1. Verify NFR-6 with one more first-time user who completes UC-1 alone within 3 min (same light test, changed interface; all attempts are then reported).
 2. Collect the NFR-5 availability report from `uptime.yml` at the end of the 9 January – final defense window.
 3. Upgrade transitive `web/` dependencies to clear the 36 `npm audit` findings and enable `npm audit` in CI `web`.
 4. Add nightly Firefox/WebKit Playwright runs and close the `export-format` / `rate-limiter` assertion gaps identified by our StrykerJS trial.

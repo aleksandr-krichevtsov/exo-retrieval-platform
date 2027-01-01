@@ -1,7 +1,7 @@
 {
   "embedder": "local-lsa",
   "documents": 87,
-  "chunks": 2123,
+  "chunks": 2122,
   "pages": 612,
   "questions": 60,
   "modes": {
@@ -14,7 +14,7 @@
       "precision@1": 0.417,
       "precision@3": 0.289,
       "precision@5": 0.21,
-      "precision@10": 0.148,
+      "precision@10": 0.15,
       "misses": [
         "q02",
         "q08",
@@ -42,15 +42,15 @@
       }
     },
     "dense": {
-      "recall@1": 0.2,
+      "recall@1": 0.217,
       "recall@3": 0.467,
       "recall@5": 0.533,
       "recall@10": 0.617,
-      "mrr": 0.339,
-      "precision@1": 0.2,
+      "mrr": 0.348,
+      "precision@1": 0.217,
       "precision@3": 0.211,
-      "precision@5": 0.157,
-      "precision@10": 0.115,
+      "precision@5": 0.153,
+      "precision@10": 0.117,
       "misses": [
         "q02",
         "q06",
@@ -80,7 +80,7 @@
         "en": {
           "n": 51,
           "recall@5": 0.49,
-          "mrr": 0.303
+          "mrr": 0.315
         },
         "ru": {
           "n": 9,
@@ -92,18 +92,17 @@
     "hybrid": {
       "recall@1": 0.333,
       "recall@3": 0.55,
-      "recall@5": 0.633,
-      "recall@10": 0.75,
+      "recall@5": 0.617,
+      "recall@10": 0.767,
       "mrr": 0.458,
       "precision@1": 0.333,
-      "precision@3": 0.239,
+      "precision@3": 0.233,
       "precision@5": 0.187,
-      "precision@10": 0.138,
+      "precision@10": 0.14,
       "misses": [
         "q02",
         "q06",
         "q08",
-        "q16",
         "q20",
         "q24",
         "q25",
@@ -119,7 +118,7 @@
       "by_language": {
         "en": {
           "n": 51,
-          "recall@5": 0.608,
+          "recall@5": 0.588,
           "mrr": 0.441
         },
         "ru": {
@@ -133,18 +132,18 @@
   "per_question": {
     "q01": {
       "rank": 2,
-      "top_relevance": 0.464,
-      "relevance_of_first_relevant": 0.459
+      "top_relevance": 0.462,
+      "relevance_of_first_relevant": 0.458
     },
     "q02": {
       "rank": null,
-      "top_relevance": 0.863,
+      "top_relevance": 0.862,
       "relevance_of_first_relevant": null
     },
     "q03": {
       "rank": 1,
-      "top_relevance": 0.891,
-      "relevance_of_first_relevant": 0.891
+      "top_relevance": 0.893,
+      "relevance_of_first_relevant": 0.893
     },
     "q04": {
       "rank": 1,
@@ -158,7 +157,7 @@
     },
     "q06": {
       "rank": null,
-      "top_relevance": 0.67,
+      "top_relevance": 0.667,
       "relevance_of_first_relevant": null
     },
     "q07": {
@@ -173,23 +172,23 @@
     },
     "q09": {
       "rank": 3,
-      "top_relevance": 0.522,
-      "relevance_of_first_relevant": 0.675
+      "top_relevance": 0.523,
+      "relevance_of_first_relevant": 0.676
     },
     "q10": {
-      "rank": 4,
-      "top_relevance": 0.341,
+      "rank": 7,
+      "top_relevance": 0.339,
       "relevance_of_first_relevant": 0.285
     },
     "q11": {
       "rank": 1,
-      "top_relevance": 0.877,
-      "relevance_of_first_relevant": 0.877
+      "top_relevance": 0.879,
+      "relevance_of_first_relevant": 0.879
     },
     "q12": {
       "rank": 2,
       "top_relevance": 0.662,
-      "relevance_of_first_relevant": 0.579
+      "relevance_of_first_relevant": 0.58
     },
     "q13": {
       "rank": 1,
@@ -197,58 +196,58 @@
       "relevance_of_first_relevant": 0.849
     },
     "q14": {
-      "rank": 7,
-      "top_relevance": 0.498,
+      "rank": 6,
+      "top_relevance": 0.496,
       "relevance_of_first_relevant": 0.605
     },
     "q15": {
       "rank": 4,
       "top_relevance": 0.561,
-      "relevance_of_first_relevant": 0.603
+      "relevance_of_first_relevant": 0.604
     },
     "q16": {
-      "rank": null,
-      "top_relevance": 0.413,
-      "relevance_of_first_relevant": null
+      "rank": 9,
+      "top_relevance": 0.415,
+      "relevance_of_first_relevant": 0.78
     },
     "q17": {
       "rank": 1,
-      "top_relevance": 0.667,
-      "relevance_of_first_relevant": 0.667
+      "top_relevance": 0.67,
+      "relevance_of_first_relevant": 0.67
     },
     "q18": {
       "rank": 1,
-      "top_relevance": 0.484,
-      "relevance_of_first_relevant": 0.484
+      "top_relevance": 0.486,
+      "relevance_of_first_relevant": 0.486
     },
     "q19": {
-      "rank": 9,
-      "top_relevance": 0.699,
-      "relevance_of_first_relevant": 0.646
+      "rank": 10,
+      "top_relevance": 0.698,
+      "relevance_of_first_relevant": 0.645
     },
     "q20": {
       "rank": null,
-      "top_relevance": 0.577,
+      "top_relevance": 0.576,
       "relevance_of_first_relevant": null
     },
     "q21": {
       "rank": 2,
-      "top_relevance": 0.598,
+      "top_relevance": 0.6,
       "relevance_of_first_relevant": 0.573
     },
     "q22": {
       "rank": 1,
-      "top_relevance": 0.706,
-      "relevance_of_first_relevant": 0.706
+      "top_relevance": 0.705,
+      "relevance_of_first_relevant": 0.705
     },
     "q23": {
       "rank": 3,
       "top_relevance": 0.781,
-      "relevance_of_first_relevant": 0.723
+      "relevance_of_first_relevant": 0.722
     },
     "q24": {
       "rank": null,
-      "top_relevance": 0.684,
+      "top_relevance": 0.683,
       "relevance_of_first_relevant": null
     },
     "q25": {
@@ -258,33 +257,33 @@
     },
     "q26": {
       "rank": 1,
-      "top_relevance": 0.783,
-      "relevance_of_first_relevant": 0.783
+      "top_relevance": 0.786,
+      "relevance_of_first_relevant": 0.786
     },
     "q27": {
-      "rank": 8,
+      "rank": 9,
       "top_relevance": 0.74,
-      "relevance_of_first_relevant": 0.72
+      "relevance_of_first_relevant": 0.721
     },
     "q28": {
       "rank": 3,
       "top_relevance": 0.896,
-      "relevance_of_first_relevant": 0.864
+      "relevance_of_first_relevant": 0.863
     },
     "q29": {
       "rank": null,
-      "top_relevance": 0.687,
+      "top_relevance": 0.686,
       "relevance_of_first_relevant": null
     },
     "q30": {
       "rank": 3,
       "top_relevance": 0.685,
-      "relevance_of_first_relevant": 0.57
+      "relevance_of_first_relevant": 0.571
     },
     "q31": {
       "rank": 2,
       "top_relevance": 0.906,
-      "relevance_of_first_relevant": 0.865
+      "relevance_of_first_relevant": 0.864
     },
     "q32": {
       "rank": null,
@@ -298,18 +297,18 @@
     },
     "q34": {
       "rank": 2,
-      "top_relevance": 0.868,
+      "top_relevance": 0.869,
       "relevance_of_first_relevant": 0.856
     },
     "q35": {
       "rank": 1,
-      "top_relevance": 0.483,
-      "relevance_of_first_relevant": 0.483
+      "top_relevance": 0.484,
+      "relevance_of_first_relevant": 0.484
     },
     "q36": {
       "rank": 2,
       "top_relevance": 0.655,
-      "relevance_of_first_relevant": 0.821
+      "relevance_of_first_relevant": 0.823
     },
     "q37": {
       "rank": 1,
@@ -323,8 +322,8 @@
     },
     "q39": {
       "rank": 4,
-      "top_relevance": 0.848,
-      "relevance_of_first_relevant": 0.715
+      "top_relevance": 0.849,
+      "relevance_of_first_relevant": 0.714
     },
     "q40": {
       "rank": 4,
@@ -333,8 +332,8 @@
     },
     "q41": {
       "rank": 3,
-      "top_relevance": 0.512,
-      "relevance_of_first_relevant": 0.475
+      "top_relevance": 0.513,
+      "relevance_of_first_relevant": 0.476
     },
     "q42": {
       "rank": 1,
@@ -348,8 +347,8 @@
     },
     "q44": {
       "rank": 7,
-      "top_relevance": 0.909,
-      "relevance_of_first_relevant": 0.834
+      "top_relevance": 0.91,
+      "relevance_of_first_relevant": 0.836
     },
     "q45": {
       "rank": 1,
@@ -363,38 +362,38 @@
     },
     "q47": {
       "rank": 1,
-      "top_relevance": 0.668,
-      "relevance_of_first_relevant": 0.668
+      "top_relevance": 0.666,
+      "relevance_of_first_relevant": 0.666
     },
     "q48": {
       "rank": null,
-      "top_relevance": 0.535,
+      "top_relevance": 0.536,
       "relevance_of_first_relevant": null
     },
     "q49": {
       "rank": null,
-      "top_relevance": 0.54,
+      "top_relevance": 0.542,
       "relevance_of_first_relevant": null
     },
     "q50": {
       "rank": null,
-      "top_relevance": 0.619,
+      "top_relevance": 0.618,
       "relevance_of_first_relevant": null
     },
     "q51": {
       "rank": 3,
       "top_relevance": 0.885,
-      "relevance_of_first_relevant": 0.674
+      "relevance_of_first_relevant": 0.675
     },
     "q52": {
       "rank": 3,
-      "top_relevance": 0.721,
-      "relevance_of_first_relevant": 0.72
+      "top_relevance": 0.722,
+      "relevance_of_first_relevant": 0.721
     },
     "q53": {
       "rank": 7,
       "top_relevance": 0.568,
-      "relevance_of_first_relevant": 0.516
+      "relevance_of_first_relevant": 0.517
     },
     "q54": {
       "rank": 7,
@@ -403,8 +402,8 @@
     },
     "q55": {
       "rank": 5,
-      "top_relevance": 0.509,
-      "relevance_of_first_relevant": 0.731
+      "top_relevance": 0.51,
+      "relevance_of_first_relevant": 0.732
     },
     "q56": {
       "rank": null,
@@ -413,23 +412,23 @@
     },
     "q57": {
       "rank": 7,
-      "top_relevance": 0.589,
-      "relevance_of_first_relevant": 0.808
+      "top_relevance": 0.59,
+      "relevance_of_first_relevant": 0.809
     },
     "q58": {
       "rank": 1,
-      "top_relevance": 0.717,
-      "relevance_of_first_relevant": 0.717
+      "top_relevance": 0.718,
+      "relevance_of_first_relevant": 0.718
     },
     "q59": {
       "rank": null,
-      "top_relevance": 0.494,
+      "top_relevance": 0.495,
       "relevance_of_first_relevant": null
     },
     "q60": {
       "rank": 1,
-      "top_relevance": 0.725,
-      "relevance_of_first_relevant": 0.725
+      "top_relevance": 0.724,
+      "relevance_of_first_relevant": 0.724
     }
   },
   "threshold": {
@@ -440,21 +439,21 @@
     },
     "rule": "the lowest threshold that rejects at least 95 % of the off-topic questions and keeps the most in-scope questions",
     "offtopic_top_relevance": [
-      0.901,
+      0.902,
       0.0,
       0.15,
-      0.204,
+      0.202,
       0.156,
       0.28,
       0.438,
       0.0,
-      0.249,
-      0.176,
-      0.203,
+      0.248,
+      0.179,
+      0.202,
       0.187,
       0.0,
       0.0,
-      0.209,
+      0.211,
       0.0,
       0.0,
       0.0,
@@ -514,7 +513,7 @@
       },
       {
         "threshold": 0.6,
-        "in_scope_answered": 0.65,
+        "in_scope_answered": 0.667,
         "offtopic_rejected": 0.95
       },
       {
@@ -525,7 +524,7 @@
     ]
   },
   "gates": {
-    "hybrid_recall@5": 0.633,
+    "hybrid_recall@5": 0.617,
     "hybrid_mrr": 0.458,
     "offtopic_rejected": 0.95,
     "threshold_used": 0.44
