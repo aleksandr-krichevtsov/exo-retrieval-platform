@@ -14,6 +14,8 @@ import { Table, Td, Th } from '@/components/ui/table';
 import { keys, useGrid, useUsableModelVersions } from '@/features/results/queries';
 import { MAX_BATCH, uploadBatch } from '@/features/retrieval/batch-upload';
 import { checkFiles } from '@/features/retrieval/check-files';
+import { detailsErrors, EMPTY_DETAILS } from '@/features/retrieval/details';
+import { SpectrumDetailsFields } from '@/features/retrieval/spectrum-details';
 import { sampleCsv } from '@/features/retrieval/spectrum-csv';
 import { modelLabel } from '@/lib/labels';
 import { downloadText } from '@/lib/utils';
@@ -38,6 +40,7 @@ export function NewBatchPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [label, setLabel] = useState(`Batch ${today()}`);
   const [labelTouched, setLabelTouched] = useState(false);
+  const [details, setDetails] = useState(EMPTY_DETAILS);
   const [modelVersionId, setModelVersionId] = useState('');
   const [progress, setProgress] = useState<{ done: number; waiting: boolean } | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -82,6 +85,7 @@ export function NewBatchPage() {
       setProgress({ done: 0, waiting: false });
       return uploadBatch(
         valid.map((i) => i.file),
+        details,
         label.trim(),
         modelVersionId,
         (done, waiting) => setProgress({ done, waiting }),
@@ -98,13 +102,20 @@ export function NewBatchPage() {
       } else {
         toast.success('Batch started', `${b.jobsTotal} spectra are queued.`);
       }
+      if (b.keptDetails > 0)
+        toast.info(
+          'Some details of earlier uploads were kept',
+          `${b.keptDetails} file${b.keptDetails === 1 ? ' was' : 's were'} uploaded before with another source, reduction pipeline or target.`,
+        );
       navigate(`/batches/${b.id}`);
     },
     onSettled: () => setProgress(null),
   });
 
   const busy = run.isPending;
-  const canRun = valid.length > 0 && !tooMany && !!label.trim() && !labelError && !!modelVersionId && !busy;
+  const described = Object.keys(detailsErrors(details)).length === 0;
+  const canRun =
+    valid.length > 0 && !tooMany && described && !!label.trim() && !labelError && !!modelVersionId && !busy;
 
   return (
     <>
@@ -223,6 +234,8 @@ export function NewBatchPage() {
               </Alert>
             )}
 
+            <SpectrumDetailsFields value={details} onChange={setDetails} disabled={busy} many />
+
             <Field
               label="Batch name"
               error={labelError}
@@ -280,7 +293,11 @@ export function NewBatchPage() {
             )}
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[0.8125rem] text-muted">Your uploads stay private until you share a result.</p>
+              <p className="text-[0.8125rem] text-muted">
+                {valid.length > 0 && !described
+                  ? 'Enter the source and the reduction pipeline to continue.'
+                  : 'Your uploads stay private until you share a result.'}
+              </p>
               <div className="flex flex-col-reverse gap-2.5 sm:flex-row">
                 {busy && (
                   <Button type="button" variant="secondary" onClick={() => abort.current?.abort()}>

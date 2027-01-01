@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { fillDetails } from '../mock-api';
 
 /** Page Object for New retrieval (`/retrieve`) and its dropzone / stepper controls. */
 export class RetrievePage {
@@ -23,7 +24,9 @@ export class RetrievePage {
     await this.fileInput.setInputFiles(file);
   }
 
+  /** Fills in the source, the reduction pipeline and the target, then runs the retrieval. */
   async submit(): Promise<void> {
+    await fillDetails(this.page);
     await this.runButton.click();
   }
 }

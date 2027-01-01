@@ -10,6 +10,9 @@ export function provenanceJson(result: Result, model?: ModelVersion, spectrum?: 
     entity: {
       spectrumFile: spectrum?.fileName,
       spectrumSha256: p.spectrumSha256,
+      source: p.spectrumSource,
+      reductionPipeline: p.reductionPipeline,
+      target: p.targetName,
       model: model ? `${model.model} ${model.version}` : result.modelVersionId,
       modelSha256: p.modelArtifactSha256,
       calibrationReport: model ? (model.calibrationPassed ? 'passed' : 'not passed') : undefined,

@@ -3,6 +3,7 @@ import { LogOut, SlidersHorizontal } from 'lucide-react';
 import { Suspense, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { identityApi } from '@/api/endpoints';
+import { DeleteAccountDialog } from '@/features/account/delete-account-dialog';
 import { ROLE_LABEL } from '@/features/auth/home';
 import { SessionDialog } from '@/features/auth/session-dialog';
 import { DisplaySettings } from '@/features/display/display-settings';
@@ -41,7 +42,7 @@ function SideLink({ to, label, icon: Icon }: NavItem) {
  */
 export function AppShell() {
   useRouteFocus();
-  const [settings, setSettings] = useState<'display' | 'account' | null>(null);
+  const [settings, setSettings] = useState<'display' | 'account' | 'delete' | null>(null);
   const roles = useAuth((s) => s.session?.roles ?? []);
   const signOut = useAuth((s) => s.signOut);
   const navigate = useNavigate();
@@ -60,10 +61,10 @@ export function AppShell() {
   const roleLabel = roles.map((r) => ROLE_LABEL[r]).join(', ');
   // Leave the protected page first; otherwise the route guard would remember it as the page to return to, and the
   // next user would be sent there after signing in.
-  const leave = () => {
+  const leave = (notice?: string) => {
     setSettings(null);
     navigate('/sign-in', { replace: true });
-    signOut();
+    signOut(notice);
   };
 
   return (
@@ -95,27 +96,36 @@ export function AppShell() {
             <SlidersHorizontal aria-hidden />
             Display settings
           </Button>
-          <div className="flex items-center gap-2.5 px-1">
-            <span
-              className="grid size-8 shrink-0 place-items-center rounded-full border border-control-border bg-surface2 text-xs font-semibold"
-              aria-hidden
+          <div className="flex items-center gap-1">
+            {/* The user block opens the same dialog as the round button on phones: account and display. */}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              title="Account and display"
+              className="flex min-h-touch min-w-0 flex-1 items-center gap-2.5 rounded-control px-1 text-left hover:bg-surface2"
+              onClick={() => setSettings('account')}
             >
-              {initials}
-            </span>
-            <div className="min-w-0 flex-1">
-              {me.isPending ? (
-                <Skeleton className="mb-1 h-3 w-24" />
-              ) : (
-                <p className="truncate text-sm font-medium">{name}</p>
-              )}
-              <p className="truncate text-xs text-muted">{roleLabel}</p>
-            </div>
+              <span
+                className="grid size-8 shrink-0 place-items-center rounded-full border border-control-border bg-surface2 text-xs font-semibold"
+                aria-hidden
+              >
+                {initials}
+              </span>
+              <span className="min-w-0 flex-1">
+                {me.isPending ? (
+                  <Skeleton className="mb-1 h-3 w-24" />
+                ) : (
+                  <span className="block truncate text-sm font-medium">{name}</span>
+                )}
+                <span className="block truncate text-xs text-muted">{roleLabel}</span>
+              </span>
+            </button>
             <Button
               variant="ghost"
               size="icon"
               aria-label={name ? `Sign out ${name}` : 'Sign out'}
               title="Sign out"
-              onClick={leave}
+              onClick={() => leave()}
             >
               <LogOut aria-hidden />
             </Button>
@@ -183,9 +193,18 @@ export function AppShell() {
         ))}
       </nav>
       <DisplaySettings
-        open={settings !== null}
+        open={settings === 'display' || settings === 'account'}
         onOpenChange={(o) => !o && setSettings(null)}
-        account={settings === 'account' ? { name, role: roleLabel, onSignOut: leave } : undefined}
+        account={
+          settings === 'account'
+            ? { name, role: roleLabel, onSignOut: () => leave(), onDelete: () => setSettings('delete') }
+            : undefined
+        }
+      />
+      <DeleteAccountDialog
+        open={settings === 'delete'}
+        onOpenChange={(o) => !o && setSettings(null)}
+        onDeleted={leave}
       />
       <SessionDialog />
     </div>

@@ -44,6 +44,8 @@ export default defineConfig(({ mode }) => ({
   server: { port: 5173, proxy: { '/api': 'http://localhost:8080' } },
   preview: { proxy: { '/api': 'http://localhost:8080' } },
   build: {
+    // Small fonts must stay files: the Content-Security-Policy does not allow fonts from data: URLs.
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf)$/.test(file) ? false : undefined),
     rollupOptions: {
       output: { manualChunks: { react: ['react', 'react-dom', 'react-router-dom'], query: ['@tanstack/react-query'] } },
     },

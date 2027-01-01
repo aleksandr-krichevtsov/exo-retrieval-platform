@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { toBlocks } from './blocks';
 import { RichText } from './rich-text';
@@ -67,6 +67,51 @@ describe('RichText', () => {
 
     rerender(<RichText text="Unattached [I1]." sources={[]} tools={[]} hasImage={false} />);
     expect(screen.getByText('I1')).not.toHaveAttribute('title');
+  });
+
+  it('draws LaTeX formulas in every notation the model uses, also in bold text and over several lines', async () => {
+    const { container } = render(
+      <RichText
+        text={String.raw`Depth $\delta = (R_p/R_s)^2$ and \(T_{eq}\), **at $T$ fixed** [S1].
+
+$$
+H
+- \frac{k_B T}{\mu g}
+$$
+
+\[ x^2 \]`}
+        sources={[source]}
+        tools={[]}
+      />,
+    );
+    await waitFor(() => expect(container.querySelectorAll('.katex')).toHaveLength(5));
+    expect(container.querySelectorAll('.katex-display')).toHaveLength(2);
+    expect(container.querySelector('strong .katex')).not.toBeNull();
+    expect(container.querySelectorAll('math')).toHaveLength(5); // MathML for screen readers
+    expect(container.querySelector('li')).toBeNull();
+    expect(container.querySelector('code')).toBeNull();
+    expect(screen.getByText('S1')).toBeInTheDocument();
+  });
+
+  it('leaves amounts of money and code as text', () => {
+    const { container } = render(
+      <RichText text={'It costs $5 and $10, or $5-$10; run `echo $A$B`.'} sources={[]} tools={[]} />,
+    );
+    expect(container.textContent).toBe('It costs $5 and $10, or $5-$10; run echo $A$B.');
+    expect(container.querySelectorAll('code')).toHaveLength(1);
+  });
+
+  it('shows the source of an invalid formula and never creates a link or an image from one', async () => {
+    const { container } = render(
+      <RichText
+        text={String.raw`Bad $\frac{1$ and $\href{javascript:alert(1)}{x}$ and $\includegraphics{https://e.org/a.png}$ and $y$.`}
+        sources={[]}
+        tools={[]}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector('.katex')).not.toBeNull());
+    expect(screen.getByText(String.raw`$\frac{1$`)).toBeVisible();
+    expect(container.querySelector('a, img, script')).toBeNull();
   });
 
   it('keeps consecutive list items together and splits paragraphs at blank lines', () => {

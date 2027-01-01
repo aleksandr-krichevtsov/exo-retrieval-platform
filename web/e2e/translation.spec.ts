@@ -42,6 +42,10 @@ async function walk(page: Page, delay?: number) {
   await note();
   await file.setInputFiles(csv('planet.csv'));
   await note();
+  // By position, because the labels are translated: the source and the reduction pipeline.
+  const details = page.locator('#main form input:not([type=file])');
+  await details.nth(0).fill('Simulation');
+  await details.nth(1).fill('none');
   await page.locator('button', { hasText: 'Run retrieval' }).click();
   await expect(page).toHaveURL(new RegExp(`/results/${R1}$`), { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1 })).toContainText('planet.csv');

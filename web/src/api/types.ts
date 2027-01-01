@@ -47,7 +47,14 @@ export interface ModelVersion {
   parameters: Parameter[];
 }
 
-export interface Spectrum {
+/** What the user states about a spectrum when uploading it (BA US-5.1, US-5.2). */
+export interface SpectrumDetails {
+  source: string;
+  reductionPipeline: string;
+  targetName?: string;
+}
+
+export interface Spectrum extends SpectrumDetails {
   id: string;
   fileName: string;
   checksumSha256: string;
@@ -81,6 +88,9 @@ export interface ParameterValue {
 
 export interface Provenance {
   spectrumSha256: string;
+  spectrumSource: string;
+  reductionPipeline: string;
+  targetName?: string;
   modelArtifactSha256: string;
   datasetVersionId: string;
   softwareVersion: string;
@@ -124,6 +134,7 @@ export interface ExportResult {
 
 export interface RegistryFilter {
   q?: string;
+  target?: string;
   modelVersionId?: string;
   inDistribution?: boolean;
   parameterId?: number;

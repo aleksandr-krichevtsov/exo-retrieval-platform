@@ -61,6 +61,8 @@ const RESULT: Result = {
   ],
   provenance: {
     spectrumSha256: 'b'.repeat(64),
+    spectrumSource: 'Simulation',
+    reductionPipeline: 'none',
     modelArtifactSha256: 'a'.repeat(64),
     datasetVersionId: MODEL.trainedOnDatasetVersionId,
     softwareVersion: 'surrogate-0.1.0',
@@ -78,6 +80,8 @@ const SPECTRUM: SpectrumDetail = {
   grid: 'abc-52',
   bins: 3,
   uploadedAt: '2026-12-15T09:59:00Z',
+  source: 'Simulation',
+  reductionPipeline: 'none',
   points: [
     { wavelengthUm: 1.1, depth: 0.015, depthErr: 0.0002 },
     { wavelengthUm: 2.3, depth: 0.0154, depthErr: 0.0003 },

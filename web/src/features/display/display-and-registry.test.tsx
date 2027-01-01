@@ -22,6 +22,8 @@ const SAMPLE_RESULT: Result = {
   parameters: [],
   provenance: {
     spectrumSha256: 'b'.repeat(64),
+    spectrumSource: 'Simulation',
+    reductionPipeline: 'none',
     modelArtifactSha256: 'a'.repeat(64),
     datasetVersionId: '33333333-3333-4333-8333-333333333333',
     softwareVersion: 'surrogate-0.1.0',
@@ -48,11 +50,12 @@ describe('DisplaySettings, RegistryRow, ErrorBoundary and role navigation', () =
   it('updates theme scheme, text scale and handles mobile account sign-out in DisplaySettings', async () => {
     const onOpenChange = vi.fn();
     const onSignOut = vi.fn();
+    const onDelete = vi.fn();
     renderWithProviders(
       <DisplaySettings
         open
         onOpenChange={onOpenChange}
-        account={{ name: 'Tom Novak', role: 'Researcher', onSignOut }}
+        account={{ name: 'Tom Novak', role: 'Researcher', onSignOut, onDelete }}
       />,
     );
 
@@ -70,6 +73,9 @@ describe('DisplaySettings, RegistryRow, ErrorBoundary and role navigation', () =
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign out Tom Novak' }));
     expect(onSignOut).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete account…' }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
 
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);

@@ -1,9 +1,11 @@
 import type { ModelVersion, Parameter, Result, SpectrumDetail } from '@/api/types';
 import { parameterName } from './queries';
 
+/** Text typed by a user must not be read as a formula by a spreadsheet program (as in the registry export). */
+const text = (v?: string) => (v && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
 const cell = (v: unknown) => {
   const s = v === undefined || v === null ? '' : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 /** Marks stub results explicitly as demonstration values so exported files are never mistaken for scientific results. */
@@ -41,6 +43,9 @@ export function resultCsv(r: Result, params?: Parameter[], model?: ModelVersion,
     'model_sha256',
     'software',
     'run_ended_at',
+    'target',
+    'spectrum_source',
+    'reduction_pipeline',
   ];
   const rows = r.parameters.map((p) => {
     const { name, unit } = parameterName(params, p.parameterId);
@@ -66,6 +71,9 @@ export function resultCsv(r: Result, params?: Parameter[], model?: ModelVersion,
       r.provenance.modelArtifactSha256,
       r.provenance.softwareVersion,
       r.provenance.activityEndedAt,
+      text(r.provenance.targetName),
+      text(r.provenance.spectrumSource),
+      text(r.provenance.reductionPipeline),
     ];
   });
   return [head, ...rows].map((row) => row.map(cell).join(',')).join('\n') + '\n';

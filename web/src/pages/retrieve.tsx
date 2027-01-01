@@ -12,6 +12,8 @@ import { Stepper } from '@/components/ui/stepper';
 import { Table, Td, Th } from '@/components/ui/table';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useGrid, useUsableModelVersions } from '@/features/results/queries';
+import { detailsErrors, EMPTY_DETAILS } from '@/features/retrieval/details';
+import { SpectrumDetailsFields } from '@/features/retrieval/spectrum-details';
 import { checkSpectrumCsv, sampleCsv } from '@/features/retrieval/spectrum-csv';
 import { stepsOf, useRetrieval } from '@/features/retrieval/use-retrieval';
 import { validateSpectrumFile } from '@/features/retrieval/validate-file';
@@ -27,16 +29,23 @@ export function RetrievePage() {
   const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
   const [check, setCheck] = useState<{ ok: boolean; message?: string } | null>(null);
+  const [details, setDetails] = useState(EMPTY_DETAILS);
   const [modelVersionId, setModelVersionId] = useState('');
 
-  // The safe choice is the default (UX spec S1 step 3): the first version that passed its calibration report.
+  // The safe choice is the default (UX spec S1 step 4): the first version that passed its calibration report.
   useEffect(() => {
     if (!modelVersionId && versions.data?.length) setModelVersionId(versions.data[0].id);
   }, [versions.data, modelVersionId]);
 
   useEffect(() => {
-    if (run.result) navigate(`/results/${run.result.id}`, { state: { fresh: true, reused: run.reused } });
-  }, [run.result, run.reused, navigate]);
+    if (!run.result) return;
+    if (run.keptDetails)
+      toast.info(
+        'The details of the first upload were kept',
+        'You uploaded this file before. Its source, reduction pipeline and target do not change.',
+      );
+    navigate(`/results/${run.result.id}`, { state: { fresh: true, reused: run.reused } });
+  }, [run.result, run.reused, run.keptDetails, navigate]);
 
   // Validation starts as soon as a file is chosen, with no extra click (S1 steps 1–2).
   // The file being checked; a slow read of an earlier file must not overwrite the check of a later one.
@@ -60,7 +69,9 @@ export function RetrievePage() {
   const busy = run.phase === 'uploading' || run.phase === 'running';
   const invalid = check?.ok === false || run.phase === 'invalid';
   const error = check?.ok === false ? check.message : (run.serverInvalid ?? undefined);
-  const canRun = !!file && check?.ok === true && !!modelVersionId && !busy && run.phase !== 'invalid';
+  const described = Object.keys(detailsErrors(details)).length === 0;
+  const fileReady = !!file && check?.ok === true && run.phase !== 'invalid';
+  const canRun = fileReady && described && !!modelVersionId && !busy;
   const bins = grid.data?.bins.length;
   const sample = () => {
     if (!grid.data) return;
@@ -107,7 +118,7 @@ export function RetrievePage() {
             className="flex flex-col gap-5 p-4 sm:p-5"
             onSubmit={(e) => {
               e.preventDefault();
-              if (canRun) run.start({ file: file!, modelVersionId });
+              if (canRun) run.start({ file: file!, details, modelVersionId });
             }}
           >
             <FileDropzone
@@ -131,6 +142,8 @@ export function RetrievePage() {
                 <Download aria-hidden /> Download a sample file
               </Button>
             )}
+
+            <SpectrumDetailsFields value={details} onChange={setDetails} disabled={busy} />
 
             <Field label="Model version" help="Only versions that passed their calibration report are listed.">
               {({ id, describedBy }) =>
@@ -175,7 +188,11 @@ export function RetrievePage() {
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
               {/* UX spec, Figure 6: the reason for the disabled button; the privacy note stays in the format panel. */}
               <p className="text-[0.8125rem] text-muted">
-                {invalid ? 'Nothing was stored. Fix the file to continue.' : ''}
+                {invalid
+                  ? 'Nothing was stored. Fix the file to continue.'
+                  : fileReady && !described
+                    ? 'Enter the source and the reduction pipeline to continue.'
+                    : ''}
               </p>
               <Button type="submit" loading={busy} disabled={!canRun}>
                 {busy ? 'Running…' : 'Run retrieval'}

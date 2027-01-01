@@ -8,10 +8,11 @@ const optionalNumber = z
   .trim()
   .refine((s) => s === '' || Number.isFinite(Number(s.replace('−', '-'))), 'Enter a number, for example 1200 or −3.5.');
 
-/** Registry filters (UX spec S2 step 1): search, model, reliability, parameter range. */
+/** Registry filters (UX spec S2 step 1; BA US-5.2): search, target, model, reliability, parameter range. */
 export const filterSchema = z
   .object({
     q: z.string().trim().max(64, 'Use at most 64 characters.'),
+    target: z.string().trim().max(100, 'Use at most 100 characters.'),
     modelVersionId: z.string(),
     reliability: z.enum(['any', 'in', 'unusual']),
     parameterId: z.string(),
@@ -26,6 +27,7 @@ export type FilterValues = z.infer<typeof filterSchema>;
 
 export const emptyFilter = (parameterId = ''): FilterValues => ({
   q: '',
+  target: '',
   modelVersionId: '',
   reliability: 'any',
   parameterId,
@@ -37,12 +39,14 @@ export function toNumber(s: string): number | undefined {
   return s.trim() === '' ? undefined : Number(s.trim().replace('−', '-'));
 }
 
-export const isFiltered = (v: FilterValues) => !!(v.q || v.modelVersionId || v.reliability !== 'any' || v.min || v.max);
+export const isFiltered = (v: FilterValues) =>
+  !!(v.q || v.target || v.modelVersionId || v.reliability !== 'any' || v.min || v.max);
 
 export function toQuery(v: FilterValues, limit: number, offset: number): RegistryFilter {
   const ranged = v.min !== '' || v.max !== '';
   return {
     q: v.q || undefined,
+    target: v.target || undefined,
     modelVersionId: v.modelVersionId || undefined,
     inDistribution: v.reliability === 'any' ? undefined : v.reliability === 'in',
     parameterId: ranged && v.parameterId ? Number(v.parameterId) : undefined,
@@ -63,6 +67,7 @@ const article = (noun: string) => (/^[aeiou]/i.test(noun) ? 'an' : 'a');
 export function describeEmpty(v: FilterValues, params?: Parameter[], models?: ModelVersion[]): string {
   const parts: string[] = [];
   if (v.q) parts.push(`has an ID or checksum starting with ${v.q}`);
+  if (v.target) parts.push(`has a target starting with ${v.target}`);
   const m = models?.find((x) => x.id === v.modelVersionId);
   if (m) parts.push(`was produced by ${modelLabel(m)}`);
   if (v.reliability !== 'any') parts.push(`is marked ${v.reliability === 'in' ? 'In distribution' : 'Unusual input'}`);
@@ -78,6 +83,7 @@ export function describeEmpty(v: FilterValues, params?: Parameter[], models?: Mo
   const advice: string[] = [];
   if (lo !== undefined || hi !== undefined) advice.push(`widen the ${name} range`);
   if (v.q) advice.push('clear the search');
+  if (v.target) advice.push('clear the target');
   if (!advice.length) advice.push('clear the filters');
   const sentence = parts.length
     ? `Nothing in the registry ${parts.join(' and ')}.`

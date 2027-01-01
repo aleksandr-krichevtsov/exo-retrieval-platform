@@ -15,6 +15,7 @@ test('UC-2 / S2: a curator sees what may leave the platform and exports the allo
   await expect(dialog).toHaveAccessibleName('Export 2 results');
   await expect(dialog.getByRole('alert')).toContainText('1 of 2 results cannot be exported');
   await expect(dialog.getByRole('row', { name: /bbbbbbbb|exo/ })).toContainText('Not allowed');
+  await expect(dialog).toContainText('1 result becomes public'); // US-6.3, said before the export
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Export 1 result' }).click();
   expect((await download).suggestedFilename()).toMatch(/^exo-export-.*\.(csv|json)$/);
@@ -32,6 +33,12 @@ test('S2-A1: nothing found repeats the filters and offers Clear filters', async 
   await expect(page.getByText('Nothing in the registry has an ID or checksum starting with zzzz.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).last().click();
   await expect(page.getByText('2 shared results · showing 1 to 2')).toBeVisible();
+  // US-5.2: search by target
+  await page.getByLabel('Target').fill('test planet');
+  await expect(page).toHaveURL(/target=test\+planet/);
+  await expect(page.getByText('2 shared results · showing 1 to 2')).toBeVisible();
+  await page.getByLabel('Target').fill('WASP');
+  await expect(page.getByText('Nothing in the registry has a target starting with WASP.')).toBeVisible();
 });
 
 test('Roles: a curator does not see researcher sections and gets an explanation on direct access', async ({ page }) => {
@@ -64,4 +71,27 @@ test('Privacy: after sign-out the next user on the same tab sees nothing of the 
   await openAccountMenuOnPhone(page, 'Anna Weber');
   await expect(page.getByRole('button', { name: 'Sign out Anna Weber' }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText('Tom Novak')).toHaveCount(0);
+});
+
+test('BA 2.8: a user deletes the account after entering the password; a wrong password deletes nothing', async ({
+  page,
+}) => {
+  const api = await mockApi(page);
+  await signIn(page, 'tom.novak@example.org');
+  if (page.viewportSize()!.width < 1024) await openAccountMenuOnPhone(page, 'Tom Novak');
+  else await page.getByRole('button', { name: /^Tom Novak/ }).click();
+  await page.getByRole('button', { name: 'Delete account…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete your account?' });
+  await expect(dialog).toContainText('This cannot be undone.');
+  await dialog.getByLabel('Your password').fill('Wrong-password-1');
+  await dialog.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(dialog.getByText('The password is not correct.')).toBeVisible();
+  expect(api.calls.filter((c) => c.startsWith('DELETE /assistant'))).toHaveLength(0);
+  await dialog.getByLabel('Your password').fill('Test-password-1');
+  await dialog.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(
+    page.getByText('Your account and your conversations with the assistant have been deleted.'),
+  ).toBeVisible();
+  expect(api.calls.filter((c) => c.startsWith('DELETE /assistant/v1/profile'))).toHaveLength(1);
 });

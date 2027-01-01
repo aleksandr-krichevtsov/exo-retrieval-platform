@@ -9,6 +9,7 @@ import { AuthLayout } from '@/components/layout/auth-layout';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
+import { PrivacyNotice } from '@/features/account/privacy-notice';
 import { registerSchema, type RegisterValues } from '@/features/auth/schemas';
 import { useAuth } from '@/stores/auth';
 
@@ -97,6 +98,7 @@ export function RegisterPage() {
             />
           )}
         </Field>
+        <PrivacyNotice />
         <Button type="submit" loading={register.isPending} className="w-full">
           Create account
         </Button>

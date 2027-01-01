@@ -98,4 +98,23 @@ describe('ExportDialog (UC-2, UX spec Figure 12)', () => {
     expect(await screen.findByText('The download failed')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Retry/ })).toBeInTheDocument();
   });
+
+  it('says before the export that the results become public, but not for results that already are', async () => {
+    const view = renderWithProviders(
+      <ExportDialog results={[A, B]} open onOpenChange={() => undefined} onDone={() => undefined} />,
+    );
+    expect(await screen.findByText('1 result becomes public')).toBeInTheDocument();
+    expect(screen.getByText(/This cannot be undone/)).toBeInTheDocument();
+    view.unmount();
+    renderWithProviders(
+      <ExportDialog
+        results={[{ ...A, visibility: 'public' }]}
+        open
+        onOpenChange={() => undefined}
+        onDone={() => undefined}
+      />,
+    );
+    expect(await screen.findByRole('button', { name: 'Export 1 result' })).toBeInTheDocument();
+    expect(screen.queryByText(/becomes? public/)).not.toBeInTheDocument();
+  });
 });

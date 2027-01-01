@@ -7,6 +7,7 @@ import type { Batch, Grid, Job, Result, Spectrum } from '@/api/types';
 import { jsonResponse } from '@/test/render';
 import { batchStatus, uploadBatch } from './batch-upload';
 import { checkFiles } from './check-files';
+import { detailsErrors, EMPTY_DETAILS, keptEarlierDetails } from './details';
 import { sha256Hex } from './spectrum-csv';
 import { uploadOrReuse } from './upload';
 import { stepsOf, useRetrieval } from './use-retrieval';
@@ -20,6 +21,8 @@ const GRID: Grid = {
   ],
 };
 
+const DETAILS = { source: ' Simulation ', reductionPipeline: 'none', targetName: ' ' };
+const STORED = { source: 'Simulation', reductionPipeline: 'none' };
 const VALID_CSV = 'wavelength_um,depth,depth_err\n1.1,0.015,0.0002\n2.2,0.016,0.0002\n';
 
 function makeFile(name: string, content: string): File {
@@ -64,23 +67,25 @@ describe('Retrieval upload, batching and file-check utilities', () => {
       grid: 'test-2',
       bins: 2,
       uploadedAt: '2026-12-15T10:00:00Z',
+      source: 'not recorded',
+      reductionPipeline: 'not recorded',
     };
 
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ statusCode: 409, message: 'Duplicate' }, 409))
       .mockResolvedValueOnce(jsonResponse([stored]));
 
-    await expect(uploadOrReuse(file)).resolves.toEqual(stored);
+    await expect(uploadOrReuse(file, DETAILS)).resolves.toEqual(stored);
 
     // 409 when stored list has no matching hash rethrows the original ApiError
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ statusCode: 409, message: 'Duplicate' }, 409))
       .mockResolvedValueOnce(jsonResponse([]));
-    await expect(uploadOrReuse(file)).rejects.toMatchObject({ status: 409 });
+    await expect(uploadOrReuse(file, DETAILS)).rejects.toMatchObject({ status: 409 });
 
     // Non-409 error is rethrown immediately
     fetchMock.mockResolvedValueOnce(jsonResponse({ statusCode: 422, message: 'Bad CSV' }, 422));
-    await expect(uploadOrReuse(file)).rejects.toMatchObject({ status: 422 });
+    await expect(uploadOrReuse(file, DETAILS)).rejects.toMatchObject({ status: 422 });
   });
 
   it('uploads a batch with 429 Retry-After waiting, deduplicated IDs, 422 filename prefix, and abort handling', async () => {
@@ -106,13 +111,18 @@ describe('Retrieval upload, batching and file-check utilities', () => {
     const progress: [number, boolean][] = [];
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ statusCode: 429, message: 'Slow down' }, 429, { 'retry-after': '1' }))
-      .mockResolvedValueOnce(jsonResponse({ id: 'spec-1' }))
-      .mockResolvedValueOnce(jsonResponse({ id: 'spec-1' }))
+      .mockResolvedValueOnce(jsonResponse({ id: 'spec-1', ...STORED }))
+      .mockResolvedValueOnce(jsonResponse({ id: 'spec-1', ...STORED, source: 'Earlier source' }))
       .mockResolvedValueOnce(jsonResponse(batch));
 
     try {
-      const created = await uploadBatch([f1, f2], 'Run 1', 'mv-1', (done, wait) => progress.push([done, wait]));
-      expect(created).toEqual(batch);
+      const created = await uploadBatch([f1, f2], DETAILS, 'Run 1', 'mv-1', (done, wait) =>
+        progress.push([done, wait]),
+      );
+      expect(created).toEqual({ ...batch, keptDetails: 1 });
+      const sent = fetchMock.mock.calls[1][1].body as FormData;
+      expect([...sent.keys()]).toEqual(['source', 'reductionPipeline', 'file']); // an empty target is not sent
+      expect(sent.get('source')).toBe('Simulation');
       expect(progress).toEqual([
         [0, true],
         [1, false],
@@ -126,12 +136,24 @@ describe('Retrieval upload, batching and file-check utilities', () => {
 
     // 422 error includes the offending filename
     fetchMock.mockResolvedValueOnce(jsonResponse({ statusCode: 422, message: 'Wrong bins' }, 422));
-    await expect(uploadBatch([f1], 'Run 2', 'mv-1', () => undefined)).rejects.toThrow('a.csv: Wrong bins');
+    await expect(uploadBatch([f1], DETAILS, 'Run 2', 'mv-1', () => undefined)).rejects.toThrow('a.csv: Wrong bins');
 
     // Aborted signal rejects with AbortError
     const ac = new AbortController();
     ac.abort();
-    await expect(uploadBatch([f1], 'Run 3', 'mv-1', () => undefined, ac.signal)).rejects.toThrow('Upload cancelled');
+    await expect(uploadBatch([f1], DETAILS, 'Run 3', 'mv-1', () => undefined, ac.signal)).rejects.toThrow(
+      'Upload cancelled',
+    );
+  });
+
+  it('checks the details of a spectrum with the rules of the service and notices details that were kept', () => {
+    expect(Object.keys(detailsErrors(EMPTY_DETAILS))).toEqual(['source', 'reductionPipeline']);
+    expect(detailsErrors(DETAILS)).toEqual({});
+    const long = 'x'.repeat(201);
+    expect(Object.keys(detailsErrors({ source: long, reductionPipeline: long, targetName: long }))).toHaveLength(3);
+    const stored = { ...STORED } as Spectrum;
+    expect(keptEarlierDetails(stored, DETAILS)).toBe(false);
+    expect(keptEarlierDetails(stored, { ...DETAILS, targetName: 'WASP-39 b' })).toBe(true);
   });
 
   it('classifies batchStatus accurately across running, all-failed, partial and succeeded states', () => {
@@ -269,6 +291,8 @@ describe('stepsOf and useRetrieval state machine', () => {
       parameters: [],
       provenance: {
         spectrumSha256: 'b'.repeat(64),
+        spectrumSource: 'Simulation',
+        reductionPipeline: 'none',
         modelArtifactSha256: 'a'.repeat(64),
         datasetVersionId: 'dv-1',
         softwareVersion: 'surrogate-0.1.0',
@@ -279,13 +303,13 @@ describe('stepsOf and useRetrieval state machine', () => {
     };
 
     fetchMock
-      .mockResolvedValueOnce(jsonResponse({ id: 'spec-1' }))
+      .mockResolvedValueOnce(jsonResponse({ id: 'spec-1', ...STORED }))
       .mockResolvedValueOnce(jsonResponse(job))
       .mockResolvedValueOnce(jsonResponse(job))
       .mockResolvedValueOnce(jsonResponse({ total: 1, items: [resObj] }));
 
     const { result } = renderHook(() => useRetrieval(), { wrapper: wrapper() });
-    act(() => result.current.start({ file, modelVersionId: 'mv-1' }));
+    act(() => result.current.start({ file, details: DETAILS, modelVersionId: 'mv-1' }));
 
     await waitFor(() => expect(result.current.phase).toBe('done'));
     expect(result.current.result?.id).toBe('res-1');
@@ -296,7 +320,7 @@ describe('stepsOf and useRetrieval state machine', () => {
     expect(result.current.phase).toBe('idle');
 
     fetchMock.mockResolvedValueOnce(jsonResponse({ statusCode: 503, message: 'Down' }, 503));
-    act(() => result.current.start({ file, modelVersionId: 'mv-1' }));
+    act(() => result.current.start({ file, details: DETAILS, modelVersionId: 'mv-1' }));
     await waitFor(() => expect(result.current.phase).toBe('failed'));
     expect(result.current.failure?.title).toBe('The retrieval could not start');
 
@@ -310,7 +334,7 @@ describe('stepsOf and useRetrieval state machine', () => {
     // Server-side 422 on a new file sets phase === 'invalid'
     const badFile = makeFile('bad.csv', VALID_CSV);
     fetchMock.mockResolvedValueOnce(jsonResponse({ statusCode: 422, message: 'Bad grid' }, 422));
-    act(() => result.current.start({ file: badFile, modelVersionId: 'mv-1' }));
+    act(() => result.current.start({ file: badFile, details: DETAILS, modelVersionId: 'mv-1' }));
     await waitFor(() => expect(result.current.phase).toBe('invalid'));
     expect(result.current.serverInvalid).toBe('Bad grid');
   });
@@ -326,7 +350,7 @@ describe('stepsOf and useRetrieval state machine', () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     fetchMock.mockResolvedValueOnce(jsonResponse({ statusCode: 422, message: 'Bad grid' }, 422));
-    act(() => result.current.start({ file: makeFile('bad.csv', VALID_CSV), modelVersionId: 'mv-1' }));
+    act(() => result.current.start({ file: makeFile('bad.csv', VALID_CSV), details: DETAILS, modelVersionId: 'mv-1' }));
     await waitFor(() => expect(result.current.phase).toBe('invalid'));
     expect(result.current.serverInvalid).toBe('Bad grid');
 

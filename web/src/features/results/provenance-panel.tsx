@@ -52,6 +52,18 @@ export function ProvenancePanel({
       </span>,
     ],
     [
+      'Target',
+      p.targetName ? (
+        <span key="t">{p.targetName}</span>
+      ) : (
+        <span key="t" className="text-muted">
+          not given
+        </span>
+      ),
+    ],
+    ['Source', <span key="o">{p.spectrumSource}</span>],
+    ['Reduction pipeline', <span key="l">{p.reductionPipeline}</span>],
+    [
       'Model',
       model ? (
         <span key="m">
@@ -104,7 +116,7 @@ export function ProvenancePanel({
             className="grid grid-cols-1 gap-0.5 border-b border-border py-2 last:border-b-0 sm:grid-cols-[8.5rem_1fr] sm:items-center"
           >
             <dt className="text-[0.8125rem] text-muted">{k}</dt>
-            <dd className="flex min-h-9 min-w-0 items-center text-sm">{v}</dd>
+            <dd className="flex min-h-9 min-w-0 items-center text-sm [overflow-wrap:anywhere]">{v}</dd>
           </div>
         ))}
       </dl>

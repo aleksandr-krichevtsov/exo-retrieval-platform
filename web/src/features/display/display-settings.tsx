@@ -1,4 +1,4 @@
-import { LogOut, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { LogOut, Monitor, Moon, Sun, Trash2, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -58,8 +58,8 @@ function Choice({
 
 /**
  * Display settings (Adaptive UI: the user chooses the colour scheme and the scale of the interface). Saved in this
- * browser and applied before the first paint on the next visit. On phones the same dialog is the user menu: name,
- * role and Sign out.
+ * browser and applied before the first paint on the next visit. Opened from the user block, the same dialog is the user
+ * menu: name, role, Sign out and Delete account.
  */
 export function DisplaySettings({
   open,
@@ -68,8 +68,8 @@ export function DisplaySettings({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Shown on phones and tablets, where there is no sidebar with the user block. */
-  account?: { name: string; role: string; onSignOut: () => void };
+  /** Shown when the dialog is opened from the user block (sidebar) or the round button (phones and tablets). */
+  account?: { name: string; role: string; onSignOut: () => void; onDelete: () => void };
 }) {
   const { scheme, setScheme, textSize, setTextSize } = useTheme();
   const d = useDevice();
@@ -136,6 +136,12 @@ export function DisplaySettings({
           {d.folded ? ', foldable screen with two segments' : ''}. The layout adapts to it automatically.
         </p>
       </div>
+      {account && (
+        <Button variant="danger" size="sm" className="self-start" onClick={account.onDelete}>
+          <Trash2 aria-hidden />
+          Delete account…
+        </Button>
+      )}
     </Dialog>
   );
 }

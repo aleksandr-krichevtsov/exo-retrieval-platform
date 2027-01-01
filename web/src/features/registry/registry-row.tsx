@@ -31,6 +31,9 @@ export const RegistryRow = memo(function RegistryRow({ result: r, selected, medi
         <Link to={`/results/${r.id}`} state={backTo ? { backTo } : undefined} className="font-mono">
           {resultLabel(r)}
         </Link>
+        {r.provenance.targetName && (
+          <span className="block text-[0.8125rem] text-muted [overflow-wrap:anywhere]">{r.provenance.targetName}</span>
+        )}
       </Td>
       <Td className="whitespace-nowrap font-mono">{model}</Td>
       <Td>

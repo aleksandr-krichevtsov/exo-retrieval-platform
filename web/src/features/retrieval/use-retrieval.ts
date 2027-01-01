@@ -2,10 +2,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/api/client';
 import { findResultOfJob, retrievalApi } from '@/api/endpoints';
-import type { Job } from '@/api/types';
+import type { Job, Spectrum, SpectrumDetails } from '@/api/types';
 import type { StepState } from '@/components/ui/stepper';
 import { keys } from '../results/queries';
+import { keptEarlierDetails } from './details';
 import { uploadOrReuse } from './upload';
+
+/** What the user starts: one file, what is known about it, and the model version. */
+export interface RetrievalStart {
+  file: File;
+  details: SpectrumDetails;
+  modelVersionId: string;
+}
 
 export type Phase = 'idle' | 'invalid' | 'ready' | 'uploading' | 'running' | 'slow' | 'failed' | 'done';
 
@@ -44,28 +52,31 @@ export function useRetrieval() {
   const [jobId, setJobId] = useState<string | null>(null);
   const [serverInvalid, setServerInvalid] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
-  const spectrum = useRef<{ file: File; id: string } | null>(null);
+  const spectrum = useRef<{ file: File; stored: Spectrum } | null>(null);
   /** The last file and model the user started; Retry repeats exactly this (S1-E1). */
-  const lastStart = useRef<{ file: File; modelVersionId: string } | null>(null);
+  const lastStart = useRef<RetrievalStart | null>(null);
   /** True when the service returned a job that already existed (the same file and model were run before). */
   const [reused, setReused] = useState(false);
+  /** True when the file had been uploaded before with other details, which were kept. */
+  const [keptDetails, setKeptDetails] = useState(false);
 
   const start = useMutation({
     meta: { silent: true },
-    mutationFn: async ({ file, modelVersionId }: { file: File; modelVersionId: string }) => {
+    mutationFn: async ({ file, details, modelVersionId }: RetrievalStart) => {
       setServerInvalid(null);
       setSlow(false);
       setReused(false);
-      lastStart.current = { file, modelVersionId };
+      lastStart.current = { file, details, modelVersionId };
       if (spectrum.current?.file !== file) {
         try {
-          spectrum.current = { file, id: (await uploadOrReuse(file)).id };
+          spectrum.current = { file, stored: await uploadOrReuse(file, details) };
         } catch (e) {
           if (e instanceof ApiError && (e.status === 400 || e.status === 422)) setServerInvalid(e.message);
           throw e;
         }
       }
-      return retrievalApi.createJob(spectrum.current.id, modelVersionId);
+      setKeptDetails(keptEarlierDetails(spectrum.current.stored, details));
+      return retrievalApi.createJob(spectrum.current.stored.id, modelVersionId);
     },
     onSuccess: (job) => {
       // A failed job that is queued again keeps its ID: replace the cached "failed" answer with the new state,
@@ -147,6 +158,7 @@ export function useRetrieval() {
     serverInvalid,
     jobId,
     reused,
+    keptDetails,
   };
 }
 

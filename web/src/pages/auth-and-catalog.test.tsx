@@ -98,6 +98,8 @@ const PUBLIC_RESULT: Result = {
   parameters: [{ parameterId: 1, median: 1240, ci68Low: 1180, ci68High: 1300, ci95Low: 1120, ci95High: 1360 }],
   provenance: {
     spectrumSha256: 'b'.repeat(64),
+    spectrumSource: 'Simulation',
+    reductionPipeline: 'none',
     modelArtifactSha256: 'a'.repeat(64),
     datasetVersionId: MODELS[0].trainedOnDatasetVersionId,
     softwareVersion: 'surrogate-0.1.0',
@@ -148,6 +150,9 @@ describe('Auth, catalog, public result, shell and router pages', () => {
       { route: '/register' },
     );
 
+    // BA 2.8: informed about the processing at sign-up
+    expect(screen.getByText('How your data are used')).toBeInTheDocument();
+    expect(screen.getByText(/Article 6\(1\)\(b\)/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Full name'), 'Jane Doe');
     await userEvent.type(screen.getByLabelText('E-mail'), 'jane@example.org');
     await userEvent.type(screen.getByLabelText('Password'), 'Password123');

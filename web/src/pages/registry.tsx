@@ -49,6 +49,7 @@ function readSortFromParams(sp: URLSearchParams): { sortBy: SortColumn; sortDir:
 function readFilterFromParams(sp: URLSearchParams): FilterValues {
   const raw = {
     q: sp.get('q') ?? '',
+    target: sp.get('target') ?? '',
     modelVersionId: sp.get('model') ?? '',
     reliability: (sp.get('reliability') ?? 'any') as FilterValues['reliability'],
     parameterId: sp.get('param') ?? '',
@@ -73,6 +74,7 @@ function buildSearchParams(
 ): URLSearchParams {
   const next = new URLSearchParams();
   if (f.q) next.set('q', f.q);
+  if (f.target) next.set('target', f.target);
   if (f.modelVersionId) next.set('model', f.modelVersionId);
   if (f.reliability !== 'any') next.set('reliability', f.reliability);
   if (f.parameterId && (f.parameterId !== defaultParam || f.min || f.max)) next.set('param', f.parameterId);
@@ -250,7 +252,7 @@ export function RegistryPage() {
           noValidate
           role="search"
           aria-label="Search and filters"
-          className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_auto] xl:items-start"
+          className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-4 xl:items-start min-[110em]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_auto]"
           onSubmit={(e) => e.preventDefault()}
         >
           <Field label="Search" error={errors.q?.message}>
@@ -270,6 +272,17 @@ export function RegistryPage() {
                   aria-hidden
                 />
               </div>
+            )}
+          </Field>
+          <Field label="Target" error={errors.target?.message}>
+            {({ id, describedBy, invalid }) => (
+              <Input
+                id={id}
+                placeholder="Planet name"
+                aria-describedby={describedBy}
+                aria-invalid={invalid}
+                {...form.register('target')}
+              />
             )}
           </Field>
           <Field label="Model">
@@ -417,6 +430,9 @@ export function RegistryPage() {
                         <ReliabilityChip inDistribution={r.isInDistribution} />
                         <VisibilityChip visibility={r.visibility} />
                       </span>
+                      {r.provenance.targetName && (
+                        <span className="text-[0.8125rem] [overflow-wrap:anywhere]">{r.provenance.targetName}</span>
+                      )}
                       <span className="text-[0.8125rem] text-muted">
                         <span className="font-mono">{modelName(r.modelVersionId)}</span>
                         {v && shownParam && (

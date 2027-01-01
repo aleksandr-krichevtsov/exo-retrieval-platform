@@ -73,6 +73,11 @@ const DONE_BATCH: Batch = {
   jobsOpen: 0,
 };
 
+async function fillDetails() {
+  await userEvent.type(screen.getByLabelText('Source'), 'Simulation');
+  await userEvent.type(screen.getByLabelText('Reduction pipeline'), 'none');
+}
+
 describe('Retrieve, Batches, BatchDetail and NewBatch pages', () => {
   const fetchMock = vi.fn();
 
@@ -114,6 +119,8 @@ describe('Retrieve, Batches, BatchDetail and NewBatch pages', () => {
       parameters: [],
       provenance: {
         spectrumSha256: 'b'.repeat(64),
+        spectrumSource: 'Simulation',
+        reductionPipeline: 'none',
         modelArtifactSha256: 'a'.repeat(64),
         datasetVersionId: MODEL.trainedOnDatasetVersionId,
         softwareVersion: 'surrogate-0.1.0',
@@ -126,7 +133,8 @@ describe('Retrieve, Batches, BatchDetail and NewBatch pages', () => {
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
       if (url.includes('/model-versions?usable=true')) return jsonResponse([MODEL]);
       if (url.includes('/retrieval/grid')) return jsonResponse(GRID);
-      if (url.includes('/retrieval/spectra') && init?.method === 'POST') return jsonResponse({ id: 'spec-1' }, 201);
+      if (url.includes('/retrieval/spectra') && init?.method === 'POST')
+        return jsonResponse({ id: 'spec-1', source: 'Simulation', reductionPipeline: 'none' }, 201);
       if (url.includes('/retrieval/jobs') && init?.method === 'POST') return jsonResponse(job, 201);
       if (url.includes('/retrieval/jobs/job-1')) return jsonResponse(job);
       if (url.includes('/registry/results')) return jsonResponse({ total: 1, items: [resObj] });
@@ -152,8 +160,18 @@ describe('Retrieve, Batches, BatchDetail and NewBatch pages', () => {
 
     await userEvent.upload(input, makeCsv('good.csv', VALID_CSV));
     expect(await screen.findByText(/The file is ready/)).toBeInTheDocument();
+    // US-5.1: without the source and the pipeline nothing is sent
+    expect(screen.getByRole('button', { name: 'Run retrieval' })).toBeDisabled();
+    expect(screen.getByText('Enter the source and the reduction pipeline to continue.')).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('Source'));
+    await userEvent.tab();
+    expect(screen.getByText('Enter the source, for example JWST NIRSpec PRISM.')).toBeInTheDocument();
+    await fillDetails();
+    await userEvent.type(screen.getByLabelText('Target (optional)'), 'WASP-39 b');
     await userEvent.click(screen.getByRole('button', { name: 'Run retrieval' }));
     expect(await screen.findByText('Opened result detail')).toBeInTheDocument();
+    // the service knew the file without a target: the page says that the first details stay
+    expect(useToasts.getState().toasts.some((t) => t.title === 'The details of the first upload were kept')).toBe(true);
   });
 
   it('shows empty models and grid-load failure alerts on RetrievePage', async () => {
@@ -225,7 +243,8 @@ describe('Retrieve, Batches, BatchDetail and NewBatch pages', () => {
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
       if (url.includes('/model-versions?usable=true')) return jsonResponse([MODEL]);
       if (url.includes('/retrieval/grid')) return jsonResponse(GRID);
-      if (url.includes('/retrieval/spectra') && init?.method === 'POST') return jsonResponse({ id: 'spec-1' }, 201);
+      if (url.includes('/retrieval/spectra') && init?.method === 'POST')
+        return jsonResponse({ id: 'spec-1', source: 'Simulation', reductionPipeline: 'none' }, 201);
       if (url.includes('/retrieval/batches') && init?.method === 'POST') return jsonResponse(RUNNING_BATCH, 201);
       return jsonResponse({});
     });
@@ -246,6 +265,8 @@ describe('Retrieve, Batches, BatchDetail and NewBatch pages', () => {
 
     expect(await screen.findByText('Ready')).toBeInTheDocument();
     expect(screen.getByText('Error')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Run batch of 1' })).toBeDisabled();
+    await fillDetails();
     expect(screen.getByRole('button', { name: 'Run batch of 1' })).toBeEnabled();
 
     // Remove the invalid file and verify batch name validation
@@ -297,7 +318,8 @@ describe('Retrieve, Batches, BatchDetail and NewBatch pages', () => {
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
       if (url.includes('/model-versions?usable=true')) return jsonResponse([MODEL]);
       if (url.includes('/retrieval/grid')) return jsonResponse(GRID);
-      if (url.includes('/retrieval/spectra') && init?.method === 'POST') return jsonResponse({ id: 'spec-1' }, 201);
+      if (url.includes('/retrieval/spectra') && init?.method === 'POST')
+        return jsonResponse({ id: 'spec-1', source: 'Simulation', reductionPipeline: 'none' }, 201);
       if (url.includes('/retrieval/batches') && init?.method === 'POST') return jsonResponse(alreadyDone, 201);
       return jsonResponse({});
     });
@@ -311,8 +333,11 @@ describe('Retrieve, Batches, BatchDetail and NewBatch pages', () => {
     expect(await screen.findByText(/2 values on the test-2 grid/)).toBeInTheDocument();
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
     await userEvent.upload(input, [makeCsv('good.csv', VALID_CSV)]);
+    await fillDetails();
+    await userEvent.type(screen.getByLabelText('Target (optional)'), 'X b');
     await userEvent.click(screen.getByRole('button', { name: 'Run batch of 1' }));
     await waitFor(() => expect(screen.getByText('Opened repeat batch')).toBeInTheDocument());
     expect(useToasts.getState().toasts.some((t) => t.title === 'All spectra already processed')).toBe(true);
+    expect(useToasts.getState().toasts.some((t) => t.title === 'Some details of earlier uploads were kept')).toBe(true);
   });
 });

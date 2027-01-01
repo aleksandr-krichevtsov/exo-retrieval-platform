@@ -73,6 +73,9 @@ export const result = (
   ],
   provenance: {
     spectrumSha256: 'a'.repeat(64),
+    spectrumSource: 'Simulation, test data',
+    reductionPipeline: 'none: forward model',
+    targetName: 'Test planet a',
     modelArtifactSha256: 'c'.repeat(64),
     datasetVersionId: '00000000-0000-4000-8000-000000000111',
     softwareVersion: 'stub-0.1.0',
@@ -181,6 +184,10 @@ export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockS
         roles: user.roles,
         createdAt: '2026-11-01T00:00:00Z',
       });
+    if (m === 'POST' && path === '/identity/users/me/delete')
+      return req.postDataJSON().password === 'Test-password-1'
+        ? json(route, { message: 'Your account has been deleted.' })
+        : json(route, { statusCode: 403, error: 'FORBIDDEN', message: 'The password is not correct' }, 403);
     if (path === '/catalog/model-versions') return json(route, MODELS);
     const mv = MODELS.find((x) => path === `/catalog/model-versions/${x.id}`);
     if (mv) return json(route, mv);
@@ -212,6 +219,9 @@ export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockS
           grid: 'demo-8',
           bins: 8,
           uploadedAt: '2026-11-20T10:00:00Z',
+          source: 'Simulation, test data',
+          reductionPipeline: 'none: forward model',
+          targetName: 'Test planet a',
         },
         201,
       );
@@ -258,6 +268,9 @@ export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockS
         grid: 'demo-8',
         bins: 8,
         uploadedAt: '2026-11-20T10:00:00Z',
+        source: 'Simulation, test data',
+        reductionPipeline: 'none: forward model',
+        targetName: 'Test planet a',
         points: GRID.map((w, i) => ({ wavelengthUm: w, depth: 0.0145 + i * 1e-4, depthErr: 4e-5 })),
       });
     const batch = {
@@ -290,7 +303,10 @@ export async function mockApi(page: Page, opts: MockOptions = {}): Promise<MockS
       return json(route, { statusCode: 404, error: 'NOT_FOUND', message: 'No such result' }, 404);
     if (path === '/registry/registry/results') {
       const q = url.searchParams.get('q');
-      const items = q ? registry.filter((r) => r.id.startsWith(q)) : registry;
+      const target = url.searchParams.get('target')?.toLowerCase();
+      const items = registry.filter(
+        (r) => (!q || r.id.startsWith(q)) && (!target || r.provenance.targetName.toLowerCase().startsWith(target)),
+      );
       return json(route, { total: items.length, items });
     }
     if (m === 'POST' && path === '/registry/exports') {
@@ -553,6 +569,13 @@ export async function signIn(page: Page, email = 'tom.novak@example.org') {
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Password', { exact: true }).fill('Test-password-1');
   await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/** The fields next to the file (BA US-5.1), equal to what the mock stores. */
+export async function fillDetails(page: Page) {
+  await page.getByLabel('Source').fill('Simulation, test data');
+  await page.getByLabel('Reduction pipeline').fill('none: forward model');
+  await page.getByLabel('Target (optional)').fill('Test planet a');
 }
 
 export const csv = (name: string, rows = GRID.map((w) => `${w},0.0145,0.00004`)) => ({

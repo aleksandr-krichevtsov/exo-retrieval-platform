@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { catalogApi, registryApi } from '@/api/endpoints';
@@ -24,7 +24,8 @@ const FORMATS: { value: Format; label: string }[] = [
 /**
  * Export dialog (UC-2, UX spec S2 steps 3–4 and Figure 12). Before anything leaves the platform the dialog lists the
  * selected results with their training data and says which ones the terms do not allow; the button names the
- * number of results that will be exported. The registry checks the terms again on export.
+ * number of results that will be exported. The registry checks the terms again on export. Every exported result gets a
+ * public page (BA US-6.3), which cannot be taken back, so the dialog says it first.
  */
 export function ExportDialog({
   results,
@@ -37,6 +38,7 @@ export function ExportDialog({
   onOpenChange: (o: boolean) => void;
   onDone: () => void;
 }) {
+  const qc = useQueryClient();
   const [format, setFormat] = useState<Format>('both');
   const modelIds = [...new Set(results.map((r) => r.modelVersionId))];
   const models = useQuery({
@@ -62,6 +64,9 @@ export function ExportDialog({
       return outs;
     },
     onSuccess: (outs) => {
+      // The exported results are public now: lists and open results must show it.
+      void qc.invalidateQueries({ queryKey: ['registry'] });
+      void qc.invalidateQueries({ queryKey: ['results'] });
       const files = outs.filter((o) => o.out.content);
       files.forEach(({ f, out }) =>
         downloadText(out.content!, `exo-export-${out.id.slice(0, 8)}.${f}`, out.mediaType ?? 'text/plain'),
@@ -81,6 +86,7 @@ export function ExportDialog({
 
   const terms = (m?: ModelVersion) => (m ? `${m.trainedOn.name} · ${m.trainedOn.licence.code}` : '');
   const n = included.length;
+  const toPublish = included.filter((r) => r.visibility !== 'public').length;
 
   return (
     <Dialog
@@ -158,6 +164,12 @@ export function ExportDialog({
             ))}
           </tbody>
         </Table>
+      )}
+      {toPublish > 0 && (
+        <Alert tone="info" title={toPublish === 1 ? '1 result becomes public' : `${toPublish} results become public`}>
+          Each exported result gets a public page with its own address, so that a paper can link to it. Anyone can read
+          the page without signing in; it does not show who ran the retrieval. This cannot be undone.
+        </Alert>
       )}
       {models.data && n > 0 && (
         <>

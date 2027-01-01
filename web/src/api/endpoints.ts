@@ -7,6 +7,7 @@ import type {
   Message,
   MyResultsFilter,
   SpectrumDetail,
+  SpectrumDetails,
   Job,
   ModelVersion,
   Page,
@@ -25,6 +26,8 @@ export const identityApi = {
   register: (fullName: string, email: string, password: string) =>
     request<User>('/identity/auth/register', { method: 'POST', body: json({ fullName, email, password }) }),
   me: () => request<User>('/identity/users/me'),
+  deleteAccount: (password: string) =>
+    request<Message>('/identity/users/me/delete', { method: 'POST', body: json({ password }) }),
   requestPasswordReset: (email: string) =>
     request<Message>('/identity/auth/password-reset', { method: 'POST', body: json({ email }) }),
   confirmPasswordReset: (token: string, password: string) =>
@@ -47,8 +50,11 @@ export const retrievalApi = {
   batch: (id: string) => request<Batch>(`/retrieval/batches/${id}`),
   createBatch: (label: string, spectrumIds: string[], modelVersionId: string) =>
     request<Batch>('/retrieval/batches', { method: 'POST', body: json({ label, spectrumIds, modelVersionId }) }),
-  upload: (file: File) => {
+  upload: (file: File, details: SpectrumDetails) => {
     const form = new FormData();
+    form.append('source', details.source);
+    form.append('reductionPipeline', details.reductionPipeline);
+    if (details.targetName) form.append('targetName', details.targetName);
     form.append('file', file);
     return request<Spectrum>('/retrieval/spectra', { method: 'POST', body: form });
   },

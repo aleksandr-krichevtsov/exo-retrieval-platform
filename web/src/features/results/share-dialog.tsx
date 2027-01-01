@@ -39,7 +39,7 @@ export function ShareDialog({
         if (!o) share.reset();
       }}
       title="Share this result with the registry?"
-      description="Curators will see the result. A shared result cannot be changed or deleted."
+      description="Curators will see the result and can export it; an exported result gets a public page without your name. A shared result cannot be changed or deleted."
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>

@@ -56,7 +56,7 @@ describe('API endpoints wrappers (identity, catalog, retrieval, registry, assist
     await retrievalApi.batches();
     await retrievalApi.batch('b1');
     await retrievalApi.createBatch('Batch 1', ['s1'], 'mv-1');
-    await retrievalApi.upload(csv);
+    await retrievalApi.upload(csv, { source: 'Simulation', reductionPipeline: 'none', targetName: 'WASP-39 b' });
     await retrievalApi.createJob('s1', 'mv-1');
     await retrievalApi.job('j1');
 
@@ -64,7 +64,7 @@ describe('API endpoints wrappers (identity, catalog, retrieval, registry, assist
     await registryApi.result('r1');
     await registryApi.share('r1');
     await registryApi.publicResult('exo/test 1');
-    await registryApi.search({ q: '', inDistribution: true, limit: 10, offset: 0 });
+    await registryApi.search({ q: '', target: 'wasp', inDistribution: true, limit: 10, offset: 0 });
     await registryApi.export(['r1'], 'json');
 
     await assistantApi.sessions();
@@ -84,7 +84,7 @@ describe('API endpoints wrappers (identity, catalog, retrieval, registry, assist
     expect(calls).toContainEqual({ url: '/api/registry/results?order=newest&limit=20&offset=0', method: 'GET' });
     expect(calls).toContainEqual({ url: '/api/registry/public/results/exo%2Ftest%201', method: 'GET' });
     expect(calls).toContainEqual({
-      url: '/api/registry/registry/results?inDistribution=true&limit=10&offset=0',
+      url: '/api/registry/registry/results?target=wasp&inDistribution=true&limit=10&offset=0',
       method: 'GET',
     });
     expect(calls).toContainEqual({ url: '/api/retrieval/batches', method: 'POST' });

@@ -9,5 +9,11 @@ export const trainingDataLabel = (v: {
 }) =>
   `${v.trainedOn.name}${v.trainedOnDatasetVersionLabel ? `, version ${v.trainedOnDatasetVersionLabel}` : ''} · ${v.trainedOn.licence.code}`;
 
-/** Short name of a result in lists: its public identifier, or the first 8 characters of its ID. */
-export const resultLabel = (r: { id: string; publicIdentifier?: string }) => r.publicIdentifier ?? r.id.slice(0, 8);
+/**
+ * Short name of a result in lists: the first 8 characters of its ID, for a public result with the "exo." of its public
+ * identifier (exo.<result ID>, given on export), or another public identifier in full. The registry search finds all.
+ */
+export const resultLabel = (r: { id: string; publicIdentifier?: string }) =>
+  !r.publicIdentifier || r.publicIdentifier === `exo.${r.id}`
+    ? `${r.publicIdentifier ? 'exo.' : ''}${r.id.slice(0, 8)}`
+    : r.publicIdentifier;

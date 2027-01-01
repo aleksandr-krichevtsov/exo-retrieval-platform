@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { csv, GRID, mockApi, R1, signIn } from './mock-api';
+import { csv, fillDetails, GRID, mockApi, R1, signIn } from './mock-api';
 import { RetrievePage } from './pages/retrieve.page';
 import { SignInPage } from './pages/sign-in.page';
 
@@ -36,6 +36,8 @@ test('UC-1 / S1: an invalid file is caught at once, a valid one is retrieved and
   // A valid file: Run retrieval → running → result page with values, spectrum plot and reliability.
   await retrieve.chooseSpectrum(csv('planet.csv'));
   await expect(page.getByText('8 wavelength bins on the demo-8 grid. The file is ready.')).toBeVisible();
+  await expect(retrieve.runButton).toBeDisabled(); // US-5.1: the source and the pipeline are still missing
+  await expect(page.getByText('Enter the source and the reduction pipeline to continue.')).toBeVisible();
   await retrieve.submit();
   await expect(page).toHaveURL(new RegExp(`/results/${R1}$`));
   await expect(page.getByRole('heading', { name: 'planet.csv', level: 1 })).toBeVisible();
@@ -236,6 +238,7 @@ test('Batches: every file is checked (in a Web Worker), files with errors are le
   ]);
   await expect(page.getByText('1 file ready, 1 with errors (left out).')).toBeVisible();
   await expect(page.getByRole('row', { name: /short.csv/ })).toContainText('This file has 3 wavelength bins');
+  await fillDetails(page);
   await page.getByLabel('Batch name').fill('Survey');
   await page.getByRole('button', { name: 'Run batch of 1' }).click();
   await expect(page).toHaveURL(/\/batches\/b0b0b0b0-/);
@@ -253,6 +256,7 @@ test('S1-E1: the service does not answer; Retry keeps the file and the model and
   await signIn(page);
   await page.goto('/retrieve');
   await page.getByLabel('Spectrum file').setInputFiles(csv('planet.csv'));
+  await fillDetails(page);
   await page.getByRole('button', { name: 'Run retrieval' }).click();
   const alert = page.getByRole('alert').filter({ hasText: 'The retrieval could not start' });
   await expect(alert).toContainText('The service did not answer. Try again in a minute.');
@@ -281,6 +285,7 @@ test('S1-E1: the job fails while it runs (inference down); Retry queues it again
   await signIn(page);
   await page.goto('/retrieve');
   await page.getByLabel('Spectrum file').setInputFiles(csv('planet.csv'));
+  await fillDetails(page);
   await page.getByRole('button', { name: 'Run retrieval' }).click();
   const alert = page.getByRole('alert').filter({ hasText: 'The retrieval could not start' });
   await expect(alert).toContainText('The service did not answer. Try again in a minute.');

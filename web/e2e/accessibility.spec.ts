@@ -59,6 +59,14 @@ test('keyboard: the main task can be reached and started without a mouse', async
   const chooser = page.waitForEvent('filechooser');
   await page.keyboard.press('Enter');
   await (await chooser).setFiles(csv('planet.csv'));
+  // The source and the reduction pipeline (BA US-5.1) are typed on the way to the button.
+  for (const name of ['Source', 'Reduction pipeline']) {
+    const field = page.getByLabel(name);
+    for (let i = 0; i < 25 && !(await field.evaluate((el) => el === document.activeElement)); i++)
+      await page.keyboard.press('Tab');
+    await expect(field).toBeFocused();
+    await page.keyboard.type('Simulation');
+  }
   const run = page.getByRole('button', { name: 'Run retrieval' });
   await expect(run).toBeEnabled();
   for (let i = 0; i < 25 && !(await run.evaluate((el) => el === document.activeElement)); i++)

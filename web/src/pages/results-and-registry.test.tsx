@@ -53,6 +53,8 @@ const PRIVATE_RESULT: Result = {
   parameters: [{ parameterId: 1, median: 1240, ci68Low: 1180, ci68High: 1300, ci95Low: 1120, ci95High: 1360 }],
   provenance: {
     spectrumSha256: 'b'.repeat(64),
+    spectrumSource: 'Simulation',
+    reductionPipeline: 'none',
     modelArtifactSha256: 'a'.repeat(64),
     datasetVersionId: MODEL.trainedOnDatasetVersionId,
     softwareVersion: 'surrogate-0.1.0',
@@ -78,6 +80,8 @@ const SPECTRUM: SpectrumDetail = {
   grid: 'test-2',
   bins: 2,
   uploadedAt: '2026-12-15T09:59:00Z',
+  source: 'Simulation',
+  reductionPipeline: 'none',
   points: [
     { wavelengthUm: 1.1, depth: 0.015, depthErr: 0.0002 },
     { wavelengthUm: 2.2, depth: 0.016, depthErr: 0.0002 },
