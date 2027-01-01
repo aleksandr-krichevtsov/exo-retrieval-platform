@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1180" width="170.0mm" height="118.0mm" font-family="Liberation Sans, Arial, Helvetica, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#3A4A63"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#A23030"/></marker></defs><rect width="1700" height="1180" fill="#FFFFFF"/><rect x="20" y="20" width="800" height="560" rx="14" fill="#F6F8FC" stroke="#9AA7BC" stroke-width="3"/>
+<text x="45" y="67.6" font-size="36" text-anchor="start" fill="#5A6880" font-weight="bold">Platform (online)</text>
+<rect x="45" y="90" width="750" height="100" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="420.0" y="131.0" font-size="36" text-anchor="middle" fill="#1E2633">identity: passwords as Argon2id hashes,</text>
+<text x="420.0" y="174.2" font-size="36" text-anchor="middle" fill="#1E2633">signed session tokens</text>
+<rect x="45" y="210" width="750" height="145" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="420.0" y="251.9" font-size="36" text-anchor="middle" fill="#1E2633">inference: starts only if the hash of the model</text>
+<text x="420.0" y="295.1" font-size="36" text-anchor="middle" fill="#1E2633">file equals the released one</text>
+<text x="420.0" y="338.3" font-size="36" text-anchor="middle" fill="#1E2633">(switched on in the cloud)</text>
+<rect x="45" y="375" width="750" height="180" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="420.0" y="434.4" font-size="36" text-anchor="middle" fill="#1E2633">registry: hashes of the spectrum and of</text>
+<text x="420.0" y="477.6" font-size="36" text-anchor="middle" fill="#1E2633">the model in the provenance record;</text>
+<text x="420.0" y="520.8" font-size="36" text-anchor="middle" fill="#1E2633">the database freezes shared values</text>
+<rect x="880" y="20" width="800" height="560" rx="14" fill="#F6F8FC" stroke="#9AA7BC" stroke-width="3"/>
+<text x="905" y="67.6" font-size="36" text-anchor="start" fill="#5A6880" font-weight="bold">Computer of the publisher (separate)</text>
+<rect x="905" y="90" width="750" height="140" rx="14" fill="#FFF6DC" stroke="#3A4A63" stroke-width="3"/>
+<text x="1280.0" y="151.0" font-size="36" text-anchor="middle" fill="#1E2633">private key Ed25519,</text>
+<text x="1280.0" y="194.2" font-size="36" text-anchor="middle" fill="#1E2633">in a file encrypted with a passphrase</text>
+<rect x="905" y="375" width="750" height="180" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1280.0" y="434.4" font-size="36" text-anchor="middle" fill="#1E2633">command-line tool: reads the public result,</text>
+<text x="1280.0" y="477.6" font-size="36" text-anchor="middle" fill="#1E2633">compares the model with the release</text>
+<text x="1280.0" y="520.8" font-size="36" text-anchor="middle" fill="#1E2633">manifest, signs the result</text>
+<polyline points="1280,230 1280,375" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="795,465 905,465" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="20" y="660" width="1660" height="260" rx="14" fill="#F6F8FC" stroke="#9AA7BC" stroke-width="3"/>
+<text x="45" y="707.6" font-size="36" text-anchor="start" fill="#5A6880" font-weight="bold">Public repository</text>
+<rect x="45" y="725" width="380" height="170" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="235.0" y="779.4" font-size="36" text-anchor="middle" fill="#1E2633">release manifest:</text>
+<text x="235.0" y="822.6" font-size="36" text-anchor="middle" fill="#1E2633">hashes of 15 files,</text>
+<text x="235.0" y="865.8" font-size="36" text-anchor="middle" fill="#1E2633">signed</text>
+<rect x="455" y="725" width="380" height="170" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="645.0" y="779.4" font-size="36" text-anchor="middle" fill="#1E2633">experiment log:</text>
+<text x="645.0" y="822.6" font-size="36" text-anchor="middle" fill="#1E2633">each entry holds the</text>
+<text x="645.0" y="865.8" font-size="36" text-anchor="middle" fill="#1E2633">previous hash</text>
+<rect x="865" y="725" width="380" height="170" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="1055.0" y="779.4" font-size="36" text-anchor="middle" fill="#1E2633">signed checkpoint</text>
+<text x="1055.0" y="822.6" font-size="36" text-anchor="middle" fill="#1E2633">of the log; signed</text>
+<text x="1055.0" y="865.8" font-size="36" text-anchor="middle" fill="#1E2633">results</text>
+<rect x="1275" y="725" width="380" height="170" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="1465.0" y="779.4" font-size="36" text-anchor="middle" fill="#1E2633">public keys with</text>
+<text x="1465.0" y="822.6" font-size="36" text-anchor="middle" fill="#1E2633">status (active,</text>
+<text x="1465.0" y="865.8" font-size="36" text-anchor="middle" fill="#1E2633">retired, revoked)</text>
+<polyline points="1280,580 1280,660" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="20" y="1000" width="790" height="150" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="415.0" y="1066.0" font-size="36" text-anchor="middle" fill="#1E2633">every build: signatures, hashes, and</text>
+<text x="415.0" y="1109.2" font-size="36" text-anchor="middle" fill="#1E2633">the log may only grow</text>
+<rect x="890" y="1000" width="790" height="150" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="1285.0" y="1066.0" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">any reader, without the platform:</text>
+<text x="1285.0" y="1109.2" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">verifier in Python or Node.js</text>
+<polyline points="415,920 415,1000" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="1285,920 1285,1000" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/></svg>

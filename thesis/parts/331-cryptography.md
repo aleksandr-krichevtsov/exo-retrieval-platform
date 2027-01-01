@@ -6,4 +6,4 @@
 
 **Alternatives.** Signing on the server with Azure Key Vault would be automatic, but an intruder could sign false results; Key Vault also lists no Ed25519 keys [@microsoft2026keyvault].
 
-**Requirements.** Threat model, key management, 205 tests. In simulated attacks, all 1,002 changes of a bit in the model file were detected, and none of 4,288 altered signed messages was accepted. *Limitation:* the log alone does not reveal its complete rewrite, but its signed checkpoint does; so far one example result has been signed.
+**Requirements** (@@app:adr-crypto)**.** Threat model, key management, {{crypto_tests}} tests. In simulated attacks, all 1,002 changes of a bit in the model file were detected, and none of 4,288 altered signed messages was accepted. *Limitation:* the log alone does not reveal its complete rewrite, but its signed checkpoint does; so far one example result has been signed.

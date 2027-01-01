@@ -361,6 +361,130 @@ def azure():
     f.save("azure-deployment")
 
 
+def pipeline():
+    f = Fig(1700, 1530)
+    f.box(20, 20, 500, 110, "Push to the main branch\nor pull request", fill=SOFT, bold=True)
+    f.box(20, 180, 1660, 520, "", fill="#F6F8FC", stroke="#9AA7BC")
+    f.text(45, 215, "Continuous integration (workflow ci): every check must pass", anchor="start", bold=True, color=GREY)
+    f.line([(230, 130), (230, 180)])
+    checks = [("node", "style, build, tests,\naudit of packages"), ("web", "style, build, tests,\nbrowser tests"), ("python", "inference: tests,\naudit of packages"),
+              ("assistant", "tests, search quality,\naudit of packages"), ("ml", "tests, model and\nevidence agree"), ("integration", "real database, broker,\ncache; contracts"),
+              ("containers", "image rules, pinned\nversions, nginx"), ("db-cloud", "set-up of a managed\ndatabase"), ("infra", "templates, scripts with\na simulated cloud")]
+    for i, (n, d) in enumerate(checks):
+        x, y = 45 + (i % 3) * 543, 245 + (i // 3) * 148
+        f.box(x, y, 523, 132, "")
+        f.text(x + 262, y + 27, n, bold=True)
+        f.text(x + 262, y + 85, d)
+    f.box(20, 755, 760, 150, "images: build eleven images once, scan them\nfor known vulnerabilities, publish them\nunder the commit number", fill="#E3EDF9")
+    f.line([(400, 700), (400, 755)])
+    f.box(20, 960, 1660, 550, "", fill="#F6F8FC", stroke="#9AA7BC")
+    f.text(45, 995, "Continuous delivery (workflow cd)", anchor="start", bold=True, color=GREY)
+    f.line([(400, 905), (400, 960)])
+    f.text(425, 933, "main branch only", anchor="start", italic=True, color=GREY)
+    row = [(45, 370, "plan: list what\nwould change"), (465, 370, "manual approval\nby the author"), (885, 350, "infrastructure,\nthen migration"), (1285, 370, "new versions of\nthe applications")]
+    for i, (x, w, t) in enumerate(row):
+        f.box(x, 1030, w, 120, t, fill="#FFF6DC" if i == 1 else FILL)
+        if i:
+            f.line([(row[i - 1][0] + row[i - 1][1], 1090), (x, 1090)])
+    f.box(1125, 1215, 530, 120, "check: health of every app,\none complete retrieval")
+    f.line([(1470, 1150), (1470, 1215)])
+    f.box(465, 1215, 500, 120, "released", fill="#E3F1E3")
+    f.line([(1125, 1275), (965, 1275)])
+    f.text(1045, 1245, "pass")
+    f.box(465, 1375, 500, 110, "previous version returns", fill=REDFILL, stroke=RED, color=RED)
+    f.line([(1390, 1335), (1390, 1430), (965, 1430)], color=RED)
+    f.text(1175, 1400, "fail", color=RED)
+    f.box(45, 1215, 340, 120, "uptime: public\naddress checked")
+    f.line([(465, 1275), (385, 1275)], dash=True)
+    f.text(45, 1410, "A failed migration ends\nthe release; the running\nversion stays.", anchor="start", italic=True, color=GREY)
+    f.save("cicd-pipeline")
+
+
+def analytics():
+    f = Fig(1700, 1050)
+    for x, n in ((20, "retrieval"), (300, "inference"), (580, "registry")):
+        f.box(x, 20, 250, 80, n, bold=True)
+        f.line([(x + 125, 100), (x + 125, 165)])
+    f.text(850, 60, "each change of a job\nis an event", anchor="start", italic=True, color=GREY)
+    f.box(20, 165, 810, 90, "RabbitMQ: exchange of events, own queue")
+    f.box(20, 310, 1120, 720, "", fill="#F6F8FC", stroke="#9AA7BC")
+    f.text(45, 345, "Service analytics", anchor="start", bold=True, color=GREY)
+    f.line([(425, 255), (425, 375)])
+    f.box(45, 375, 1070, 140, "")
+    f.text(580, 405, "1. Ingestion", bold=True)
+    f.text(580, 467, "check against the message schema; keep only listed fields;\nuser identifier becomes a keyed hash")
+    f.line([(580, 515), (580, 555)])
+    f.box(45, 555, 1070, 140, "")
+    f.text(580, 585, "2. Processing", bold=True)
+    f.text(580, 647, "drop repeated events; count jobs; windows of 1, 5 and 15 min:\nmedian and 95th percentile of times, share of flags and failures")
+    f.line([(580, 695), (580, 735)])
+    f.box(45, 735, 1070, 140, "")
+    f.text(580, 765, "3. Storage and delivery", bold=True)
+    f.text(580, 827, "current state by request; stream of updates to every client;\nslow clients are disconnected")
+    f.box(45, 925, 1070, 85, "Redis: last 15 minutes, exchange between copies of the service", fill=SOFT)
+    f.line([(540, 875), (540, 925)])
+    f.line([(620, 925), (620, 875)])
+    f.box(1290, 735, 390, 140, "API gateway,\nweb server:\ntoken check")
+    f.line([(1115, 805), (1290, 805)])
+    f.text(1203, 775, "SSE")
+    f.box(1290, 375, 390, 190, "Browser: page\nwith live charts;\nreconnects by itself", fill=SOFT, bold=True)
+    f.line([(1485, 735), (1485, 565)])
+    f.save("analytics-path")
+
+
+def crypto():
+    f = Fig(1700, 1180)
+    f.box(20, 20, 800, 560, "", fill="#F6F8FC", stroke="#9AA7BC")
+    f.text(45, 55, "Platform (online)", anchor="start", bold=True, color=GREY)
+    f.box(45, 90, 750, 100, "identity: passwords as Argon2id hashes,\nsigned session tokens")
+    f.box(45, 210, 750, 145, "inference: starts only if the hash of the model\nfile equals the released one\n(switched on in the cloud)")
+    f.box(45, 375, 750, 180, "registry: hashes of the spectrum and of\nthe model in the provenance record;\nthe database freezes shared values")
+    f.box(880, 20, 800, 560, "", fill="#F6F8FC", stroke="#9AA7BC")
+    f.text(905, 55, "Computer of the publisher (separate)", anchor="start", bold=True, color=GREY)
+    f.box(905, 90, 750, 140, "private key Ed25519,\nin a file encrypted with a passphrase", fill="#FFF6DC")
+    f.box(905, 375, 750, 180, "command-line tool: reads the public result,\ncompares the model with the release\nmanifest, signs the result")
+    f.line([(1280, 230), (1280, 375)])
+    f.line([(795, 465), (905, 465)])
+    f.box(20, 660, 1660, 260, "", fill="#F6F8FC", stroke="#9AA7BC")
+    f.text(45, 695, "Public repository", anchor="start", bold=True, color=GREY)
+    for x, t in ((45, "release manifest:\nhashes of 15 files,\nsigned"), (455, "experiment log:\neach entry holds the\nprevious hash"), (865, "signed checkpoint\nof the log; signed\nresults"), (1275, "public keys with\nstatus (active,\nretired, revoked)")):
+        f.box(x, 725, 380, 170, t, fill=SOFT)
+    f.line([(1280, 580), (1280, 660)])
+    f.box(20, 1000, 790, 150, "every build: signatures, hashes, and\nthe log may only grow")
+    f.box(890, 1000, 790, 150, "any reader, without the platform:\nverifier in Python or Node.js", bold=True, fill=SOFT)
+    f.line([(415, 920), (415, 1000)])
+    f.line([(1285, 920), (1285, 1000)])
+    f.save("crypto-overview")
+
+
+def frontend():
+    f = Fig(1700, 1010)
+    f.box(20, 20, 1160, 970, "", fill="#F6F8FC", stroke="#9AA7BC")
+    f.text(45, 55, "Browser: single-page application", anchor="start", bold=True, color=GREY)
+    f.box(45, 90, 1110, 100, "Router: 17 pages, each loaded when opened;\npages of a role are guarded")
+    f.box(45, 240, 1110, 140, "")
+    f.text(600, 270, "Pages", bold=True)
+    f.text(600, 332, "sign-in, new retrieval, batches, results, registry, reports,\nlive analytics, assistant, administration, design system")
+    f.box(45, 430, 1110, 140, "")
+    f.text(600, 460, "Domain functions", bold=True)
+    f.text(600, 522, "sign-in, retrieval, results, registry, analytics, assistant,\ndisplay settings; file check, in a background thread for batches")
+    f.box(45, 620, 530, 140, "")
+    f.text(310, 650, "General components", bold=True)
+    f.text(310, 712, "forms, tables, dialogs,\nplots; colours of two themes")
+    f.box(625, 620, 530, 140, "")
+    f.text(890, 650, "State", bold=True)
+    f.text(890, 712, "server data: query cache;\nsession, display: small stores")
+    f.box(625, 820, 530, 140, "")
+    f.text(890, 850, "Request function", bold=True)
+    f.text(890, 912, "typed calls, token,\none form of errors")
+    for a, b in (((600, 190), (600, 240)), ((600, 380), (600, 430)), ((310, 570), (310, 620)), ((890, 570), (890, 620)), ((890, 760), (890, 820))):
+        f.line([a, b])
+    f.box(1330, 820, 350, 140, "Web server,\nAPI gateway", fill=SOFT, bold=True)
+    f.line([(1155, 890), (1330, 890)])
+    f.text(1243, 860, "/api")
+    f.save("frontend-layers")
+
+
 if __name__ == "__main__":
     as_is()
     context()
@@ -369,3 +493,7 @@ if __name__ == "__main__":
     er_diagram()
     messages()
     azure()
+    pipeline()
+    analytics()
+    crypto()
+    frontend()

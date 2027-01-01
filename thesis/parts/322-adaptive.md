@@ -6,4 +6,4 @@
 
 **Alternatives.** A separate mobile version would need a second code base. Limits in pixels would ignore enlarged text.
 
-**Requirements.** Three device types, design system. Axe-core found no violation of the WCAG 2.1 AA rules it can check (17 pages, two themes, desktop and phone). *Limitation:* foldable screens and the on-screen keyboard were not tested on real devices.
+**Requirements** (@@app:adr-adaptive)**.** Three device types, design system. Axe-core found no violation of the WCAG 2.1 AA rules it can check (17 pages, two themes, desktop and phone). *Limitation:* foldable screens and the on-screen keyboard were not tested on real devices.

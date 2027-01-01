@@ -6,4 +6,4 @@
 
 **Alternatives.** WebSocket works in both directions, but here data flow only to the browser. A time-series database would be a second engine for 15 minutes of data.
 
-**Requirements.** Windowed metrics, anonymisation, recovery. With 50 clients at once, 95% of the updates arrived within 55 ms and all within 62 ms. *Limitation:* measured inside one computer, without RabbitMQ, Redis and a network.
+**Requirements** (@@app:adr-analytics)**.** Windowed metrics, pseudonymised users, recovery. With 50 clients at once, 95% of the updates arrived within 55 ms and all within 62 ms. *Limitation:* measured inside one computer, without RabbitMQ, Redis and a network.

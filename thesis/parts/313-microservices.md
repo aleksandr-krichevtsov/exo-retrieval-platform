@@ -10,4 +10,4 @@ Processing of one retrieval job
 
 **Alternatives.** A single application is simpler, but a large batch would slow it down. Kafka suits event streams; here retries of single jobs matter more.
 
-**Requirements.** Own data per service, contracts, central logs, traces (local set-up only), tests of every service. In a local test, the worker, the registry, retrieval and the broker were stopped in turn; every job finished after the restart. *Limitation:* more parts must be operated.
+**Requirements** (@@app:adr-micro)**.** Own data per service, contracts, central logs, traces (local set-up only), tests of every service. In a local test, the worker, the registry, retrieval and the broker were stopped in turn; every job finished after the restart. *Limitation:* more parts must be operated.

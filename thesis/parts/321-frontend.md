@@ -6,4 +6,4 @@
 
 **Alternatives.** The chosen accessible components exist for React, not for Vue. Redux would require own code for refreshing server data.
 
-**Requirements.** Routing, state, forms, performance (Lighthouse 95–100 on five main pages, 27 November); 108 tests. *Limitation:* the data types are written by hand, not generated from the API reference.
+**Requirements** (@@app:adr-frontend)**.** Routing, state, forms, performance (Lighthouse 95–100 on five main pages, 27 November); {{web_tests}} tests. *Limitation:* the data types are written by hand, not generated from the API reference.

@@ -14,6 +14,7 @@ import copy
 import fnmatch
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -33,6 +34,7 @@ APPENDIX_PREFIX = "П."      # rule 7.9 gives the pattern "П.1.2" for images an
 MAX_CHARS, MIN_CHARS, MAX_SHEETS = 54000, 36000, 30
 PORTRAIT, LANDSCAPE = 175, 262    # text width in mm
 errors, warnings = [], []
+VALUES, used_values = {}, set()   # texts that replace {{name}}
 
 
 # ---------------------------------------------------------------- 1. numbering and references
@@ -115,7 +117,22 @@ class Numbering:
 
 def read(path):
     with open(os.path.join(ROOT, path), encoding="utf-8") as f:
-        return f.read()
+        text = f.read()
+    if not path.endswith(".md"):
+        return text
+
+    def value(m):                                       # {{name}}: a test number of numbers.json or a constant of manifest.json
+        used_values.add(m.group(1))
+        if m.group(1) not in VALUES:
+            message = f"{path}: unknown value {m.group(0)} (numbers.json, manifest.json)"
+            if message not in errors:
+                errors.append(message)
+            return "[?? " + m.group(1) + "]"
+        return VALUES[m.group(1)]
+    text = re.sub(r"\{\{(\w+)\}\}", value, text)
+    if "{{" in text and f"{path}: broken {{{{name}}}}" not in errors:
+        errors.append(f"{path}: broken {{{{name}}}}")
+    return text
 
 
 def style(name, text):
@@ -429,7 +446,7 @@ def finish_docx(src, dst, manifest, headings, pages, land_titles):
 # ---------------------------------------------------------------- 4. PDF
 def to_pdf(path):
     prof = os.path.join(OUT, ".lo-profile")
-    subprocess.run(["soffice", f"-env:UserInstallation=file://{prof}", "--headless", "--convert-to",
+    subprocess.run(["soffice", f"-env:UserInstallation={pathlib.Path(prof).as_uri()}", "--headless", "--convert-to",
                     'pdf:writer_pdf_Export:{"ExportBookmarks":{"type":"boolean","value":"true"}}', "--outdir", OUT, path],
                    check=True, capture_output=True, timeout=240)
     return path[:-5] + ".pdf"
@@ -505,6 +522,9 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     manifest = json.loads(read("manifest.json"))
+    numbers = json.loads(read("numbers.json"))
+    VALUES.update({k: v[0] for k, v in numbers["values"].items()}, numbers_commit=numbers["commit"], numbers_date=numbers["date"])
+    VALUES.update({k: re.sub(r"\{\{(\w+)\}\}", lambda m: VALUES[m.group(1)], v) for k, v in manifest["texts"].items()})
     build = manifest["builds"][sys.argv[1]]
     os.makedirs(OUT, exist_ok=True)
     num = Numbering(manifest)
@@ -569,6 +589,12 @@ def main():
             errors.append(f"page {n}: the page number is missing or wrong (rule 7.3)")
     res, order, notes = count(dst)
     checks(num, *checks_src, notes)
+    if not numbers["final"]:
+        warnings.append(f"numbers.json: test numbers of {numbers['commit']} ({numbers['date']}), not final; session F1 replaces them")
+    if sys.argv[1] == "full":
+        unused = sorted(set(numbers["values"]) - used_values)
+        if unused:
+            warnings.append("numbers.json: not used in the text: " + ", ".join(unused))
     os.remove(raw)
     shutil.rmtree(os.path.join(OUT, ".lo-profile"), ignore_errors=True)
     lines = [f"{build['file']}: {total} pages in the PDF", "", f"{'Section':28}{'text':>8}{'notes':>8}{'both':>8}{'budget':>8}{'sheets':>8}"]

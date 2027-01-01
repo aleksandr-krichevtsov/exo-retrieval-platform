@@ -6,10 +6,11 @@ department (PDF, 19 pages, not in the repository). The numbers below (rule 7.2 a
 | Path | What |
 |---|---|
 | `manifest.json` | Order of the files, character budgets, what each build contains |
+| `numbers.json` | Test numbers and coverage with their sources, used in section 3 and in the appendices through `{{name}}`; session F1 replaces the values |
 | `front/` | Title page (later: declaration, abstract, résumé) |
 | `parts/` | Main text, about one file per subsection: `0*` introduction, `1*` analytical part, `2*` system requirements, `3*` technical implementation (three digits, with gaps for later files) |
 | `appendices/` | One file per appendix; numbered by the first reference in the main text (7.9) |
-| `figures/` | Images; the diagrams are drawn by `tools/draw_figures.py`, the plot of the TauREx trial by `tools/plot_taurex_trial.py` from `figures/data/` |
+| `figures/` | Images; the diagrams are drawn by `tools/draw_figures.py`, the database schema (`schema-*`) by `tools/draw_schema.py` from `db/docs/logical-schema.dot`, the plot of the TauREx trial by `tools/plot_taurex_trial.py` from `figures/data/` |
 | `references.bib` | Sources (biblatex); the comment above an entry says when it was checked |
 | `csl/` | Citation style, see below |
 | `reference.docx` | Styles of the document, written by `tools/make_reference.py`; do not edit by hand |
@@ -22,7 +23,7 @@ bash thesis/build.sh part1      # part1, part2 or full
 ```
 
 Needs pandoc 3, LibreOffice, Python 3 with `python-docx` and `pypdf` (built with pandoc 3.1.3, python-docx 1.2.0, pypdf 6.17.0);
-`draw_figures.py` also needs `rsvg-convert`. Output in `build/`: DOCX, PDF, the list of footnotes and a report with characters
+`draw_figures.py` also needs `rsvg-convert`, `draw_schema.py` also Graphviz. Output in `build/`: DOCX, PDF, the list of footnotes and a report with characters
 and sheets per section. The build fails when a reference is unknown, a table or an image is not mentioned in the text, a
 page number is missing, a heading breaks rule 7.4 or the volume exceeds rule 6.1.
 
@@ -55,6 +56,16 @@ Caption without a full stop
 
 The dashes of the header line set the relative widths of the columns. An appendix starts with
 `# Title {.appendix #app:id}`, a wide one with `{.appendix .landscape #app:id}`. New files are added to `manifest.json`.
+
+### Test numbers
+
+A number of tests or a coverage is never typed into the text: write `{{node_tests}}` and define it in `numbers.json` as `[value, source]`. While
+`"final"` is `false`, every build warns that the numbers are not those of the freeze commit. The commit named above each checklist
+is `commit` of the same file. An unknown name fails the build, a value that no text uses is reported. `"texts"` in `manifest.json` holds sentences
+that several appendices share.
+
+The records `adr-*.md` have the same parts (status, context, decision, alternatives, consequences, limitations) and end with the checklist of the
+criterion; `Status` is Met, Partly, Not needed or Not claimed.
 
 ## Third-party file
 

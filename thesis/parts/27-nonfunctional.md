@@ -8,7 +8,7 @@ NFR-5 requires the public deployment to be available at least 99% of the time fr
 
 The scientific data contain no personal data. Personal data arise from user accounts: e-mail address, name and the log of actions. The legal basis is Article 6(1)(b) of the General Data Protection Regulation (GDPR), processing that is necessary to provide the service [@eu2016gdpr]. Account data must be deleted within 30 days of a request, and action logs are kept for 12 months. The assistant stores conversations until the user deletes them or 90 days pass without use. Questions, with the job data they need, are sent to an external language model service; the interface must say so. Volunteers of the usability test must give written consent; their results are kept only under codes.
 
-The ABC database is published under the licence CC BY 4.0, which permits use and export with attribution [@changeat2022zenodo]. The Ariel Data Challenge data may be used only for non-commercial purposes and must not be redistributed [@kaggle2025adc]. The platform is therefore non-commercial, records the terms of every dataset and refuses restricted exports. Only public data are used, so no consent of an organisation is needed.
+The ABC database is published under the licence CC BY 4.0, which permits use and export with attribution [@changeat2022zenodo] (all licences: @@app:licences). The Ariel Data Challenge data may be used only for non-commercial purposes and must not be redistributed [@kaggle2025adc]. The platform is therefore non-commercial, records the terms of every dataset and refuses restricted exports. Only public data are used, so no consent of an organisation is needed.
 
 ## Risks {#sec:risks}
 
