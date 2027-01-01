@@ -1,4 +1,4 @@
-"""Unit tests for scripts/unittest_junit.py (verifies JUnit XML output, subTest failures, and cwd package discovery)."""
+"""Unit tests for scripts/unittest_junit.py (JUnit XML output, subTest failures, cwd package discovery, empty runs)."""
 from __future__ import annotations
 
 import io
@@ -113,6 +113,9 @@ class UnittestJUnitTest(unittest.TestCase):
                     "    def test_val(self): self.assertEqual(demo_pkg_r5.VALUE, 42)\n"
                 )
             prev = os.getcwd()
+            # The loader state that an outer `discover -t scripts` leaves behind on Python 3.12.3 (CI job infra, run #36).
+            outer_top = unittest.defaultTestLoader._top_level_dir
+            unittest.defaultTestLoader._top_level_dir = os.path.dirname(os.path.abspath(__file__))
             try:
                 os.chdir(tmp)
                 xml_path = os.path.join(tmp, "junit.xml")
@@ -126,8 +129,30 @@ class UnittestJUnitTest(unittest.TestCase):
                 )
                 self.assertEqual(rc, 0)
             finally:
+                unittest.defaultTestLoader._top_level_dir = outer_top
                 os.chdir(prev)
                 sys.modules.pop("demo_pkg_r5", None)
+
+    def test_a_run_without_tests_is_not_green(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="exo-junit-empty-") as tmp:
+            xml_path = os.path.join(tmp, "junit.xml")
+            rc, records = unittest_junit.run_suite(
+                junit_xml=xml_path, suite_name="empty", start_dir=tmp, top_level=tmp, verbosity=0, stream=io.StringIO()
+            )
+            self.assertEqual((rc, records), (unittest_junit.EXIT_NO_TESTS, []))
+
+    def test_control_characters_in_a_failure_keep_the_report_readable(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="exo-junit-ctl-") as tmp:
+            xml_path = os.path.join(tmp, "junit.xml")
+            record = {
+                "classname": "m.C", "name": "test_x", "time": 0.0, "status": "failure",
+                "type": "AssertionError", "message": "\x1b[31mred\x1b[0m", "detail": "nul \x00 end",
+            }
+            unittest_junit.write_junit_xml(xml_path, "ctl", [record], 0.0)
+            failure = ET.parse(xml_path).getroot().find("testsuite/testcase/failure")
+            assert failure is not None
+            self.assertIn("red", failure.attrib["message"])
+            self.assertTrue((failure.text or "").endswith("end"))
 
 
 if __name__ == "__main__":

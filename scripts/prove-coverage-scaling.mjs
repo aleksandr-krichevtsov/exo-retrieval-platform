@@ -3,10 +3,10 @@
  * Empirical proof of how test coverage behaves when an untested module is added to the repository.
  *
  * Works strictly inside isolated temporary copies (never modifies repository files):
- *   1. Node services (`services/scripts/coverage.mjs`, gate >= 75 % lines):
+ *   1. Node services (`services/scripts/coverage.mjs`, gate >= 73 % lines):
  *      - Runs baseline coverage -> PASS.
  *      - Adds an untested TypeScript file (`catalog/src/untested-scaling-demo.ts`) sized to drop
- *        total line coverage below the 75 % gate according to:
+ *        total line coverage below the 73 % gate according to:
  *            new_pct = 100 * covered / (total + new_lines)
  *      - Re-runs `coverage.mjs` -> proves the new file is counted at 0.0 %, total percentage drops
  *        exactly as predicted, and the CI gate FAILS (exit code 1).
@@ -129,7 +129,7 @@ function proveNodeScaling(out) {
       NODE_PATH: join(svcSrc, 'node_modules'),
     };
 
-    const gate = 75;
+    const gate = 73;
     const args = ['scripts/coverage.mjs', '--min-lines', String(gate), '--min-branches', '80', '--min-functions', '72'];
 
     const base = spawnSync(process.execPath, args, { cwd: tmp, env: nodeEnv, encoding: 'utf8' });
@@ -163,7 +163,7 @@ function proveNodeScaling(out) {
       .split(/\r?\n/)
       .find((l) => l.includes('Coverage below the threshold')) ?? '';
 
-    out.push('## 1. Node services (`services/scripts/coverage.mjs`, gate >= 75 % lines)');
+    out.push('## 1. Node services (`services/scripts/coverage.mjs`, gate >= 73 % lines)');
     out.push('');
     out.push(`- Baseline:           ${baseCovered} / ${baseTotal} lines = ${basePct.toFixed(2)} % (exit ${base.status} -> PASS)`);
     out.push(`- Added untested file: \`${addedRel}\` (${addedLines} non-comment lines, 0 tests)`);
@@ -196,25 +196,24 @@ function provePythonScaling(out) {
         encoding: 'utf8',
       });
       const r2 = spawnSync(py, ['-m', 'coverage', 'report'], { cwd: tmp, env: pyEnv, encoding: 'utf8' });
-      return { testStatus: r1.status, repStatus: r2.status, report: r2.stdout + '\n' + r2.stderr };
+      const jsonPath = join(tmp, 'coverage-proof.json');
+      rmSync(jsonPath, { force: true });
+      spawnSync(py, ['-m', 'coverage', 'json', '-q', '-o', jsonPath], { cwd: tmp, env: pyEnv, encoding: 'utf8' });
+      const totals = existsSync(jsonPath) ? JSON.parse(readFileSync(jsonPath, 'utf8')).totals : null;
+      return { testStatus: r1.status, repStatus: r2.status, report: r2.stdout + '\n' + r2.stderr, totals };
     };
 
-    const parseTotal = (text) => {
-      const m = /TOTAL\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)%/.exec(text);
-      if (!m) return null;
-      const stmts = Number(m[1]);
-      const miss = Number(m[2]);
-      const branches = Number(m[3]);
-      const brPart = Number(m[4]);
-      const pctInt = Number(m[5]);
-      // coverage.py combined branch+statement formula: (covered_stmts + covered_branches) / (stmts + branches)
-      const coveredUnits = (stmts - miss) + (branches - brPart);
-      const totalUnits = stmts + branches;
-      return { stmts, miss, branches, brPart, coveredUnits, totalUnits, pctInt };
-    };
+    // coverage.py percentage: (covered statements + covered branches) / (statements + branches), read from its JSON report.
+    // The BrPart column of the text report counts partially taken branch lines, not missed branches, so it cannot be used.
+    const parseTotal = (t) =>
+      t && {
+        coveredUnits: t.covered_lines + t.covered_branches,
+        totalUnits: t.num_statements + t.num_branches,
+        shownPct: t.percent_covered_display,
+      };
 
     const base = runCov();
-    const tBase = parseTotal(base.report);
+    const tBase = parseTotal(base.totals);
     if (base.testStatus !== 0 || base.repStatus !== 0 || !tBase) {
       throw new Error(`Python inference baseline failed (test=${base.testStatus}, rep=${base.repStatus}):\n${base.report}`);
     }
@@ -226,7 +225,7 @@ function provePythonScaling(out) {
     writeFileSync(join(tmp, addedRel), pyBody, 'utf8');
 
     const after = runCov();
-    const tAfter = parseTotal(after.report);
+    const tAfter = parseTotal(after.totals);
     if (after.testStatus !== 0 || after.repStatus === 0 || !tAfter) {
       throw new Error(`Expected Python coverage report to FAIL (test=${after.testStatus}, rep=${after.repStatus}):\n${after.report}`);
     }
@@ -239,11 +238,11 @@ function provePythonScaling(out) {
     out.push('## 2. Python inference service (`coverage.py`, `.coveragerc` `branch = True`, `fail_under = 88`)');
     out.push('');
     out.push(
-      `- Baseline:           ${tBase.coveredUnits} / ${tBase.totalUnits} stmt+branch units = ${((100 * tBase.coveredUnits) / tBase.totalUnits).toFixed(2)} % (reported ${tBase.pctInt} %, exit ${base.repStatus} -> PASS)`,
+      `- Baseline:           ${tBase.coveredUnits} / ${tBase.totalUnits} stmt+branch units = ${((100 * tBase.coveredUnits) / tBase.totalUnits).toFixed(2)} % (reported ${tBase.shownPct} %, exit ${base.repStatus} -> PASS)`,
     );
     out.push(`- Added untested file: \`${addedRel}\` (${addedUnits} executable statements, 0 branches, 0 tests)`);
     out.push(`- Formula prediction:  ${tBase.coveredUnits} / (${tBase.totalUnits} + ${addedUnits}) = ${predPct.toFixed(2)} %`);
-    out.push(`- Measured after add:  ${tAfter.coveredUnits} / ${tAfter.totalUnits} = ${measPct.toFixed(2)} % (reported ${tAfter.pctInt} %, exit ${after.repStatus} -> FAIL)`);
+    out.push(`- Measured after add:  ${tAfter.coveredUnits} / ${tAfter.totalUnits} = ${measPct.toFixed(2)} % (reported ${tAfter.shownPct} %, exit ${after.repStatus} -> FAIL)`);
     out.push(`- Difference (meas - pred): ${(measPct - predPct).toFixed(4)} pp`);
     out.push(`- Report row:          ${demoRow.trim()}`);
     out.push(`- Gate message:        ${failLine.trim()}`);

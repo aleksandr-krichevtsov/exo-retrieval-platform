@@ -59,8 +59,7 @@ def make_fig1() -> None:
         "services/inference (Python)",
         "services/assistant (Python)",
         "ml / exo_ml (Python)",
-        "integrity / exo_integrity (Win)",
-        "integrity / exo_integrity (Linux CI)",
+        "integrity / exo_integrity (Python)",
     ]
     values = [
         suite_by_id["services-node-unit"]["coverage"]["linesPct"],
@@ -70,7 +69,6 @@ def make_fig1() -> None:
         suite_by_id["services-assistant"]["coverage"]["totalPct"],
         suite_by_id["ml-pipeline"]["coverage"]["totalPct"],
         suite_by_id["integrity-python"]["coverage"]["totalPct"],
-        cycles_data["cycles"][-1]["coverage"]["integrityPython"],
     ]
     gates = [
         suite_by_id["services-node-unit"]["coverage"]["gatePct"],
@@ -80,9 +78,8 @@ def make_fig1() -> None:
         suite_by_id["services-assistant"]["coverage"]["gatePct"],
         suite_by_id["ml-pipeline"]["coverage"]["gatePct"],
         suite_by_id["integrity-python"]["coverage"]["gatePct"],
-        suite_by_id["integrity-python"]["coverage"]["gatePct"],
     ]
-    colors = ["#4F46E5", "#4338CA", "#2563EB", "#0284C7", "#0D9488", "#059669", "#7C3AED", "#6D28D9"]
+    colors = ["#4F46E5", "#4338CA", "#2563EB", "#0284C7", "#0D9488", "#059669", "#7C3AED"]
 
     fig, ax = plt.subplots(figsize=(10.4, 5.6), dpi=200)
     y = np.arange(len(labels))
@@ -141,7 +138,7 @@ def make_fig2() -> None:
     ax1.set_yticklabels(l_names)
     ax1.invert_yaxis()
     ax1.set_xlim(0, max(l_vals) * 1.18)
-    ax1.set_xlabel("Automated Passing Checks")
+    ax1.set_xlabel("Passing checks (local run + recorded stack runs)")
     ax1.set_title("Automated Checks by Test Layer")
 
     loc = metrics["locBySubsystem"]
@@ -164,27 +161,27 @@ def make_fig2() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Figure 3: Multi-cycle evolution (Cycles 1-5) + Mutation score before/after
+# Figure 3: Multi-cycle evolution (all cycles) + Mutation score before/after
 # ---------------------------------------------------------------------------
 def make_fig3() -> None:
     cycles = cycles_data["cycles"]
     x = np.arange(len(cycles))
     labels = [c["id"] + "\n" + c["date"][5:] for c in cycles]
     totals = [c["automatedChecksTotal"] for c in cycles]
-    # Sync C5 with freshly collected combined checks total
-    totals[-1] = metrics["totals"]["combinedAllAutomatedChecks"]
+    # Sync the last cycle with freshly collected combined checks total
+    totals[-1] = metrics["totals"]["recordedChecks"]
     ci_jobs = [c["ciJobs"] for c in cycles]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.7), dpi=200)
 
     bars = ax1.bar(x, totals, width=0.52, color="#3B82F6", alpha=0.88, edgecolor="#1E293B", linewidth=0.6, label="Automated checks", zorder=3)
     for idx, (b, v) in enumerate(zip(bars, totals)):
-        pad = 65 if idx == 2 else 22
+        pad = 120 if idx == 2 else 22
         ax1.text(b.get_x() + b.get_width() / 2, v + pad, f"{v}", ha="center", va="bottom", fontweight="bold", fontsize=8.8)
     ax1.set_xticks(x)
     ax1.set_xticklabels(labels, fontsize=8.8)
     ax1.set_ylim(0, max(totals) * 1.32)
-    ax1.set_ylabel("Passing Automated Checks", color="#1D4ED8")
+    ax1.set_ylabel("Recorded passing checks", color="#1D4ED8")
     ax1.set_title(f"Test Suite & CI Pipeline Growth (Cycles 1–{len(cycles)})")
 
     ax1b = ax1.twinx()
@@ -199,12 +196,12 @@ def make_fig3() -> None:
     h2, l2 = ax1b.get_legend_handles_labels()
     ax1.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=8.5, frameon=True, facecolor="#FFFFFF")
 
-    # Right panel: Mutation score before vs after S7 assertion tightening (read from mutation-results.json)
+    # Right panel: Mutation score before vs the two added assertions (read from mutation-results.json)
     eq_count = mut_data.get("equivalentMutants", 1)
     non_eq_total = mut_data["totalMutants"] - eq_count
     non_eq_pct = round(100.0 * mut_data["killed"] / max(1, non_eq_total), 1)
     m_labels = [
-        "Initial suite\n(before S7 fix)",
+        "Initial suite",
         "After fixing\nM15 & M23",
         f"Non-equivalent\nmutants ({non_eq_total})",
     ]
@@ -364,7 +361,7 @@ def make_fig6() -> None:
         bottom += vals
 
     ax.set_xticks(x)
-    ax.set_xticklabels(groups)
+    ax.set_xticklabels(["AI" if g == "S6" else g for g in groups])
     ax.set_ylabel("Number of Requirements")
     ax.set_ylim(0, max(bottom) + 2)
     ax.set_title("Requirements Traceability Verification Status (21 User Stories + 8 NFRs + AI Assistant)")

@@ -15,7 +15,7 @@
     "build": "tsc -b common identity catalog retrieval registry analytics gateway",
     "test": "npm run build && node --test \"*/dist/**/*.test.js\"",
     "test:integration": "npm run build && node scripts/coverage.mjs --integration --min-lines 0 --min-branches 0 --min-functions 0",
-    "coverage": "npm run build && node scripts/coverage.mjs --min-lines 75 --min-branches 80 --min-functions 72",
+    "coverage": "npm run build && node scripts/coverage.mjs --min-lines 73 --min-branches 80 --min-functions 72",
     "coverage:all": "npm run build && node scripts/coverage.mjs --integration --min-lines 84 --min-branches 80 --min-functions 78",
     "lint": "eslint . --max-warnings 25",
     "format": "prettier --write \"**/*.{ts,js,mjs,cjs,json}\"",

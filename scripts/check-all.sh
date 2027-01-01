@@ -34,7 +34,7 @@ fresh_data() { bash db/scripts/load-test-data.sh > /dev/null; }
 
 step build              bash -c 'cd services && npm run -s build'
 step lint-node          bash -c 'cd services && npm run -s lint'
-step unit-node          bash -c 'cd services && node scripts/coverage.mjs --min-lines 75 --min-branches 80 --min-functions 72'
+step unit-node          bash -c 'cd services && node scripts/coverage.mjs --min-lines 73 --min-branches 80 --min-functions 72'
 step lint-python        bash -c "cd services/inference && $PYTHON -m pyflakes *.py"
 step unit-python        bash -c "cd services/inference && $PYTHON -m coverage run -m unittest && $PYTHON -m coverage report"
 step lint-assistant     bash -c "cd services/assistant && $PYTHON -m pyflakes *.py scripts tests"

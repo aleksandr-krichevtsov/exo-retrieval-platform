@@ -11,6 +11,8 @@
  * services/package.json so a newly added service can never be silently omitted from coverage. Not counted: tests,
  * test support (common/src/testing), the process entry points main.ts (five lines that start the app) and
  * common/src/tracing.ts (OpenTelemetry start-up, runs before the app).
+ * The gates are set for the Node.js version of the CI (22): Node 24 maps the same V8 data to about 4 points more lines
+ * (31 December 2026: 75.1 % on Node 22, 79.1 % on Node 24, same commit), so compare numbers of one version only.
  * Exit code 1 when workspaces drift, tests fail, or a threshold is missed.
  * Full reports: coverage/lcov.info, coverage/summary.txt, and coverage/junit.xml.
  */
@@ -156,7 +158,7 @@ if (isMain) {
         `${f.padEnd(42)} ${pct(c.lines).toFixed(1).padStart(6)} ${pct(c.branches).toFixed(1).padStart(8)} ${pct(c.functions).toFixed(1).padStart(9)}${notLoaded.includes(f) ? '  (not loaded by any test)' : ''}`,
     );
   const summary = [
-    `Node services coverage (${process.env.INTEGRATION === '1' ? 'unit + integration' : 'unit'} tests: ${tests.length} files)`,
+    `Node services coverage (${process.env.INTEGRATION === '1' ? 'unit + integration' : 'unit'} tests: ${tests.length} files), Node ${process.version}`,
     `${'file'.padEnd(42)} ${'lines'.padStart(6)} ${'branches'.padStart(8)} ${'functions'.padStart(9)}`,
     ...rows,
     `${'ALL'.padEnd(42)} ${pct(total.lines).toFixed(1).padStart(6)} ${pct(total.branches).toFixed(1).padStart(8)} ${pct(total.functions).toFixed(1).padStart(9)}`,
@@ -171,6 +173,10 @@ if (isMain) {
     `\nCoverage: lines ${pct(total.lines).toFixed(1)} % (${total.lines[1]}/${total.lines[0]}), branches ${pct(total.branches).toFixed(1)} %, functions ${pct(total.functions).toFixed(1)} %` +
       ` (thresholds ${MIN.lines}/${MIN.branches}/${MIN.functions}); files not loaded by any test: ${notLoaded.length}. Reports: coverage/summary.txt, coverage/lcov.info, coverage/junit.xml`,
   );
+  if (process.versions.node.split('.')[0] !== '22')
+    console.log(
+      `Note: measured on Node ${process.version}; the CI and the documents use Node 22; the percentages differ.`,
+    );
   if (!testsPassed) console.log('Tests FAILED (see the output above)');
   if (missed.length) console.log(`Coverage below the threshold: ${missed.join('; ')}`);
   process.exit(testsPassed && !missed.length ? 0 : 1);

@@ -11,11 +11,23 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 import time
 import unittest
 import xml.etree.ElementTree as ET
 from typing import Dict, List, Optional, Tuple
+
+
+# Exit code of `python -m unittest` (3.12+) when no test was found; an empty run must not look like a green one.
+EXIT_NO_TESTS = 5
+
+# Characters that XML 1.0 forbids; test output can contain them (ANSI colours, NUL), and one makes the report unreadable.
+_XML_FORBIDDEN = re.compile("[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+
+
+def _xml_text(value: object) -> str:
+    return _XML_FORBIDDEN.sub("\ufffd", str(value))
 
 
 class _JUnitResult(unittest.TextTestResult):
@@ -129,8 +141,8 @@ def write_junit_xml(path: str, suite_name: str, records: List[Dict[str, object]]
             suite,
             "testcase",
             {
-                "classname": str(rec["classname"]),
-                "name": str(rec["name"]),
+                "classname": _xml_text(rec["classname"]),
+                "name": _xml_text(rec["name"]),
                 "time": f"{float(rec['time']):.6f}",
             },
         )
@@ -139,11 +151,11 @@ def write_junit_xml(path: str, suite_name: str, records: List[Dict[str, object]]
             node = ET.SubElement(
                 tc,
                 str(status),
-                {"type": str(rec["type"] or status), "message": str(rec["message"])},
+                {"type": str(rec["type"] or status), "message": _xml_text(rec["message"])},
             )
-            node.text = str(rec["detail"])
+            node.text = _xml_text(rec["detail"])
         elif status == "skipped":
-            ET.SubElement(tc, "skipped", {"message": str(rec["message"])})
+            ET.SubElement(tc, "skipped", {"message": _xml_text(rec["message"])})
 
     out_dir = os.path.dirname(os.path.abspath(path))
     if out_dir:
@@ -168,7 +180,9 @@ def run_suite(
     top_abs = os.path.abspath(top_level or start_dir)
     if top_abs not in sys.path:
         sys.path.insert(0, top_abs)
-    loader = unittest.defaultTestLoader
+    # A new loader for every run: before Python 3.12.4 / 3.13 TestLoader.discover() keeps the top-level directory of the
+    # previous call, so the shared unittest.defaultTestLoader refuses a second start directory ("not importable").
+    loader = unittest.TestLoader()
     suite = loader.discover(start_dir=start_dir, pattern=pattern, top_level_dir=top_level)
     runner = unittest.TextTestRunner(stream=stream, verbosity=verbosity, resultclass=_JUnitResult)
     started = time.perf_counter()
@@ -176,6 +190,8 @@ def run_suite(
     duration = time.perf_counter() - started
     assert isinstance(result, _JUnitResult)
     write_junit_xml(junit_xml, suite_name, result.records, duration)
+    if result.wasSuccessful() and not result.records:
+        return EXIT_NO_TESTS, result.records
     return (0 if result.wasSuccessful() else 1), result.records
 
 

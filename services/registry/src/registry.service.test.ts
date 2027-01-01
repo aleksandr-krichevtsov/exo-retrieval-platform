@@ -118,6 +118,7 @@ test('the owner sees every own result; a curator only shared ones; other users n
   assert.equal((await controller.get(ANNA, 'r-shared')).id, 'r-shared');
   await assert.rejects(controller.get(ANNA, 'r-private'), NotFoundException);
   await assert.rejects(controller.get(OTHER, 'r-shared'), NotFoundException);
+  await assert.rejects(controller.get(OTHER, 'r-private'), NotFoundException);
   await assert.rejects(controller.get(TOM, 'r-unknown'), NotFoundException);
   const mine = await controller.mine(TOM, { order: 'newest', limit: 20, offset: 0 } as never);
   assert.equal(mine.total, 4);
