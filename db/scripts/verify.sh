@@ -87,6 +87,8 @@ check registry_app  "$G" ok   "sharing sets shared_at automatically" \
   "UPDATE registry.results SET visibility_id = 2 WHERE job_id = '00000000-0000-4000-8000-000000000501'; DO \$\$ BEGIN IF (SELECT shared_at FROM registry.results WHERE job_id = '00000000-0000-4000-8000-000000000501') IS NULL THEN RAISE EXCEPTION 'shared_at not set'; END IF; END \$\$"
 check registry_app  "$G" deny "a shared result cannot be changed" \
   "UPDATE registry.results SET ood_score = 0 WHERE job_id = '00000000-0000-4000-8000-000000000502'"
+check registry_app  "$G" deny "the threshold of a shared result cannot be changed" \
+  "UPDATE registry.results SET ood_threshold = COALESCE(ood_threshold, 0) + 1 WHERE job_id = '00000000-0000-4000-8000-000000000502'"
 check registry_app  "$G" deny "a shared result cannot be made private again" \
   "UPDATE registry.results SET visibility_id = 1, shared_at = NULL WHERE job_id = '00000000-0000-4000-8000-000000000502'"
 check registry_app  "$G" deny "a shared result cannot be deleted" \

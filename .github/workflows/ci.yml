@@ -15,7 +15,7 @@
 #   sonarcloud  static analysis and the SonarCloud quality gate (runs only when the SONAR_TOKEN secret exists)
 #   containers  hadolint, Compose files (base, dev, debug, test, prod) and scripts/check-containers.mjs; no build
 #   db-cloud    the cloud database setup (db/cloud/setup.mjs) on a throw-away PostgreSQL whose administrator is not a
-#               superuser, like a managed server: roles, ownership, migrations, the 39 database checks, seed, promote
+#               superuser, like a managed server: roles, ownership, migrations, the 40 database checks, seed, promote
 #   infra       Azure templates compiled and linted (Bicep), shell scripts checked (shellcheck) and tested with a fake
 #               Azure CLI (infra/scripts/test-scripts.sh); the KPI, uptime and usability-test scripts and the Python JUnit
 #               runner tested (scripts/*.test.mjs, scripts/test_unittest_junit.py); links of docs/testing and the

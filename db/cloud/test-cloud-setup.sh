@@ -2,7 +2,7 @@
 # End-to-end test of db/cloud/setup.mjs on a THROW-AWAY PostgreSQL server that imitates a managed one: the
 # administrator (exo_pgadmin) is not a superuser, it only has CREATEROLE and CREATEDB, and it owns the database that
 # the cloud template created. The test then runs what the Container Apps jobs run in the cloud:
-#   init -> init again -> migrations -> test data -> the 39 database rules of verify.sh (the roles must be the same as
+#   init -> init again -> migrations -> test data -> the 40 database rules of verify.sh (the roles must be the same as
 #   the roles of the Docker image) -> seed refuses to delete data -> seed --force -> promote.
 #
 #   I_AM_A_THROWAWAY_SERVER=yes PGHOST=127.0.0.1 PGPORT=5432 PG_SUPERUSER=postgres PG_SUPERUSER_PASSWORD=... \
@@ -53,12 +53,12 @@ expect "PUBLIC cannot connect to the database" "f" "$(su_psql -c "SELECT has_dat
 
 echo "== 2. migrations as exo_admin (the migration job)"
 DATABASE_URL="postgres://exo_admin@${PGHOST}:${PGPORT}/exo" PGPASSWORD="$EXO_ADMIN_PASSWORD" npm run -s migrate >/dev/null
-expect "all migrations applied (version of the last one)" "0010_messaging" "$(as_admin -c "SELECT name FROM public.schema_migrations ORDER BY id DESC LIMIT 1")"
+expect "all migrations applied (version of the last one)" "0011_protect_ood_threshold" "$(as_admin -c "SELECT name FROM public.schema_migrations ORDER BY id DESC LIMIT 1")"
 
-echo "== 3. the roles behave as the roles of the Docker image (verify.sh, 39 checks, on the test data)"
+echo "== 3. the roles behave as the roles of the Docker image (verify.sh, 40 checks, on the test data)"
 DATABASE_URL="postgres://exo_admin:${EXO_ADMIN_PASSWORD}@${PGHOST}:${PGPORT}/exo" bash scripts/load-test-data.sh >/dev/null
 PGDATABASE=exo bash scripts/verify.sh | tail -1 | tee /tmp/cloud-verify.out
-expect "verify.sh: all checks pass" "Passed: 39  Failed: 0" "$(sed 's/ \+/ /g; s/Passed: 39 Failed: 0/Passed: 39  Failed: 0/' /tmp/cloud-verify.out | head -1)"
+expect "verify.sh: all checks pass" "Passed: 40  Failed: 0" "$(sed 's/ \+/ /g; s/Passed: 40 Failed: 0/Passed: 40  Failed: 0/' /tmp/cloud-verify.out | head -1)"
 rm -f /tmp/cloud-verify.out
 
 echo "== 4. seed refuses to delete data without --force, then loads the model, grid and parameters"

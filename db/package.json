@@ -11,5 +11,10 @@
   "dependencies": {
     "node-pg-migrate": "^9.0.1",
     "pg": "^8.13.1"
+  },
+  "overrides": {
+    "node-pg-migrate": {
+      "glob": "^15.0.14"
+    }
   }
 }

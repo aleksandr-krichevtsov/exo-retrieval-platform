@@ -14,7 +14,7 @@ the [logical schema](docs/logical-schema.png).
 | `migrations/*.sql` | Versioned structure changes, plain SQL, applied in order by `node-pg-migrate` |
 | `test-data/01_test_data.sql` | Invented test data with edge cases; repeatable |
 | `scripts/load-test-data.sh` | Loads the test data |
-| `scripts/verify.sh` | 39 checks of access rights, constraints and triggers |
+| `scripts/verify.sh` | 40 checks of access rights, constraints and triggers |
 | `scripts/generate_docs.py` | Builds the data dictionary and the schema diagram from the live database |
 | `docs/` | Generated data dictionary and logical schema |
 
@@ -25,7 +25,7 @@ cp .env.example .env                 # set your own passwords
 docker compose up -d db              # first start runs bootstrap/00-roles.sh
 docker compose run --rm migrate      # apply all migrations
 docker compose run --rm dbtools bash db/scripts/load-test-data.sh
-docker compose run --rm dbtools bash db/scripts/verify.sh      # expected: Passed: 39   Failed: 0
+docker compose run --rm dbtools bash db/scripts/verify.sh      # expected: Passed: 40   Failed: 0
 ```
 
 To start from an empty database again: `docker compose down -v` (deletes the data volume).
@@ -167,7 +167,8 @@ with three or four distinct values would not be used.
 - Changes after the first release, as new files: `0008` password-reset tokens (and two action types),
   `0009` the out-of-distribution threshold stored with each result, `0010` the outbox and inbox tables of the
   retrieval and registry services for the messages sent through RabbitMQ (transactional outbox, idempotent consumers;
-  docs/architecture/README.md, section Communication).
+  docs/architecture/README.md, section Communication), `0011` the threshold of `0009` added to what the trigger freezes
+  on a shared result (`0007` was written before the column existed).
 - The `Down` part of `0005` removes the reference data and therefore works only while the data tables are empty.
 
 ## Test data

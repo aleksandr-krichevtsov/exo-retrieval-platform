@@ -113,7 +113,7 @@ Or run the explicit start sequence step by step (for example to verify database 
 docker compose up -d --wait db
 docker compose run --rm migrate
 docker compose run --rm dbtools bash db/scripts/load-test-data.sh
-docker compose run --rm dbtools bash db/scripts/verify.sh       # expected: Passed: 39   Failed: 0
+docker compose run --rm dbtools bash db/scripts/verify.sh       # expected: Passed: 40   Failed: 0
 docker compose up -d --build --wait
 bash scripts/e2e.sh http://localhost:8080                       # expected: Passed: 28   Failed: 0
 ```
