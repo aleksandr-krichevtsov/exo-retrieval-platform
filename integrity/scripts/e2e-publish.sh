@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # End to end on a running local stack (MODEL_BACKEND=surrogate): produce a real result of the trained model, make it
-# public (the curator step: the platform has no HTTP endpoint for it, it is a database update by an administrator),
+# public under the identifier given here (a database update by an administrator; the export by a curator also makes a
+# result public, but with the identifier exo.<result ID>),
 # fetch it from the public API, sign it, verify it with both verifiers, then tamper with it and show the refusal.
 #
 #   API=http://localhost:8080 DATABASE_URL=<exo_admin URL> KEY=<private key file> [EXO_KEY_PASSPHRASE=...] \
@@ -24,7 +25,7 @@ EMAIL="integrity-e2e-$(date +%s)@example.org"
 TOKEN=$("${G[@]}" -X POST "$API/api/identity/auth/login" -H 'content-type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"Long-password-42\"}" | js d.accessToken)
 A="authorization: Bearer $TOKEN"
 MV=$("${G[@]}" "$API/api/catalog/model-versions?usable=true" -H "$A" | js 'd[0].id')
-SPEC=$("${G[@]}" -X POST "$API/api/retrieval/spectra" -H "$A" -F file=@docs/ml/examples/abc_heldout_planet_4.csv | js d.id)
+SPEC=$("${G[@]}" -X POST "$API/api/retrieval/spectra" -H "$A" -F "source=Simulation: ABC database, Zenodo 6770103 (CC BY 4.0)" -F "reductionPipeline=None: TauREx 3 forward model with Gaussian noise of one sigma added" -F "targetName=ABC Planet_4" -F file=@docs/ml/examples/abc_heldout_planet_4.csv | js d.id)
 JOB=$("${G[@]}" -X POST "$API/api/retrieval/jobs" -H "$A" -H 'content-type: application/json' -d "{\"spectrumId\":\"$SPEC\",\"modelVersionId\":\"$MV\"}" | js d.id)
 for _ in $(seq 1 60); do
   ST=$("${G[@]}" "$API/api/retrieval/jobs/$JOB" -H "$A" | js d.status)

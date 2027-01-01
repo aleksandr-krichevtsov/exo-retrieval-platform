@@ -116,11 +116,15 @@ export function loadSpectra(folder, n) {
     if (!present.has(e.file)) throw new Error(`${e.file} is listed in manifest.json but missing`);
     const data = readFileSync(join(dir, e.file));
     if (createHash('sha256').update(data).digest('hex') !== e.sha256) throw new Error(`${e.file}: SHA-256 differs from manifest.json`);
-    return { name: e.file, data };
+    return { name: e.file, data, abcId: e.abcId };
   });
   if (files.length < n) throw new Error(`manifest.json lists ${files.length} spectra, ${n} requested`);
   return { manifest, files };
 }
+
+/** What the platform stores about the held-out ABC spectra (US-5.1), the same words as in db/migrations/0013. The manifest says: noisy realisations. */
+export const SPECTRUM_SOURCE = 'Simulation: ABC database, Zenodo 6770103 (CC BY 4.0)';
+export const SPECTRUM_PIPELINE = 'None: TauREx 3 forward model with Gaussian noise of one sigma added';
 
 /**
  * Runs the measurement. `save(report)` is called as soon as K1 is known and again at the end, so a later failure (K4 phase,
@@ -157,7 +161,7 @@ export async function run(o, env = process.env, log = console.log, save = () => 
   log(`uploading ${files.length} spectra ...`);
   const t0u = Date.now();
   const spectrumIds = await pool(files, o.concurrency, async (f) => (await api.call('POST', '/api/retrieval/spectra', {
-    form: () => { const fd = new FormData(); fd.append('file', new Blob([f.data], { type: 'text/csv' }), f.name); return fd; }, expect: [201],
+    form: () => { const fd = new FormData(); fd.append('source', SPECTRUM_SOURCE); fd.append('reductionPipeline', SPECTRUM_PIPELINE); if (f.abcId !== undefined) fd.append('targetName', `ABC Planet_${f.abcId}`); fd.append('file', new Blob([f.data], { type: 'text/csv' }), f.name); return fd; }, expect: [201],
   })).id);
   report.uploadSeconds = Math.round((Date.now() - t0u) / 1000);
 

@@ -32,7 +32,7 @@ expect "the active grid is the 52-bin ABC grid" "$(code $G/api/retrieval/grid -H
 json "d.bins.length===52" && ok "grid has 52 bins" || no "grid" "$(head -c 200 "$BODY")"
 expect "list usable model versions" "$(code "$G/api/catalog/model-versions?usable=true" -H "$A")" 200
 MV=$(json "d[0].id")
-expect "upload the held-out ABC example spectrum" "$(code -X POST $G/api/retrieval/spectra -H "$A" -F file=@docs/ml/examples/abc_heldout_planet_4.csv)" 201
+expect "upload the held-out ABC example spectrum" "$(code -X POST $G/api/retrieval/spectra -H "$A" -F "source=Simulation: ABC database, Zenodo 6770103 (CC BY 4.0)" -F "reductionPipeline=None: TauREx 3 forward model with Gaussian noise of one sigma added" -F "targetName=ABC Planet_4" -F file=@docs/ml/examples/abc_heldout_planet_4.csv)" 201
 S=$(json "d.id")
 expect "start a retrieval job" "$(code -X POST $G/api/retrieval/jobs -H "$A" -H 'content-type: application/json' -d "{\"spectrumId\":\"$S\",\"modelVersionId\":\"$MV\"}")" 201
 J=$(json "d.id"); st=""

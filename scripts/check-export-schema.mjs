@@ -24,12 +24,13 @@ function sampleRecords(modulePath) {
       { parameterId: 2, median: 1200, ci68Low: 1100, ci68High: 1300, ci95Low: 950, ci95High: 1450 },
     ],
     provenance: {
-      spectrumSha256: 'a'.repeat(64), modelArtifactSha256: 'b'.repeat(64), datasetVersionId: '5b4c3d2e-7f6a-4b8c-9d0e-1f2a3b4c5d6e',
+      spectrumSha256: 'a'.repeat(64), spectrumSource: 'Simulation', reductionPipeline: 'none', modelArtifactSha256: 'b'.repeat(64), datasetVersionId: '5b4c3d2e-7f6a-4b8c-9d0e-1f2a3b4c5d6e',
       softwareVersion: 'inference 1.0.0', activityStartedAt: new Date('2026-12-12T10:00:00Z'), activityEndedAt: new Date('2026-12-12T10:00:00.060Z'),
       agentUserId: '6c5d4e3f-8a7b-4c9d-0e1f-2a3b4c5d6e7f', agentService: 'inference',
     },
   };
-  const flagged = { ...base, id: '7d6e5f4a-9b8c-4d0e-1f2a-3b4c5d6e7f8a', isInDistribution: false, oodScore: 7.3, oodReason: 'far from the training data', publicIdentifier: 'res-7d6e5f4a' };
+  const flagged = { ...base, id: '7d6e5f4a-9b8c-4d0e-1f2a-3b4c5d6e7f8a', isInDistribution: false, oodScore: 7.3, oodReason: 'far from the training data', publicIdentifier: 'exo.7d6e5f4a-9b8c-4d0e-1f2a-3b4c5d6e7f8a',
+    provenance: { ...base.provenance, targetName: 'WASP-39 b' } };
   const meta = new Map([['mv', { model: 'abc-flow', version: '1.0.0', calibrationPassed: true, dataset: 'ABC (Zenodo 6770103)', licence: 'CC BY 4.0', parameterCodes: new Map([[1, 'log_h2o'], [2, 'temperature']]) }]]);
   return JSON.parse(toJson([base, flagged], meta));
 }

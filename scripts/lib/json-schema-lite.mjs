@@ -1,13 +1,13 @@
 // A small JSON Schema validator for the one schema this repository publishes for the export records
 // (docs/api/export/export-record.schema.json). It is deliberately limited to the keywords that schema uses:
 //   type (string, number, integer, boolean, object, array), required, properties, additionalProperties: false,
-//   items, minItems, maxItems, minLength, minimum, pattern, enum, format (uuid, date-time).
+//   items, minItems, maxItems, minLength, maxLength, minimum, pattern, enum, format (uuid, date-time).
 // A keyword that is not in this list makes `validate` throw, so the schema can never silently get ahead of the checker.
 // Zero dependencies: the benchmark runs on the author's computer without `npm install`.
 
 const KNOWN = new Set([
   '$schema', '$id', 'title', 'description', 'type', 'required', 'properties', 'additionalProperties', 'items', 'minItems',
-  'maxItems', 'minLength', 'minimum', 'pattern', 'enum', 'format',
+  'maxItems', 'minLength', 'maxLength', 'minimum', 'pattern', 'enum', 'format',
 ]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
@@ -34,6 +34,7 @@ export function validate(schema, value, path = '$') {
   if (schema.enum && !schema.enum.includes(value)) add(`must be one of ${JSON.stringify(schema.enum)}`);
   if (typeof value === 'string') {
     if (schema.minLength !== undefined && value.length < schema.minLength) add(`shorter than ${schema.minLength}`);
+    if (schema.maxLength !== undefined && value.length > schema.maxLength) add(`longer than ${schema.maxLength}`);
     if (schema.pattern && !new RegExp(schema.pattern).test(value)) add(`does not match ${schema.pattern}`);
     if (schema.format === 'uuid' && !UUID.test(value)) add('not a UUID');
     if (schema.format === 'date-time' && (!DATE_TIME.test(value) || Number.isNaN(Date.parse(value)))) add('not an ISO 8601 date-time');

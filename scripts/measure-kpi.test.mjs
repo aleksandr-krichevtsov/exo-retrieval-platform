@@ -31,7 +31,7 @@ function record(id, opts = {}) {
     reliability: { inDistribution: opts.outOfDomain !== true, oodScore: 0.4 },
     parameters: [{ parameter: 'log_h2o', median: -4, ci68: [-4.2, -3.8], ci95: [-4.5, -3.5] }],
     provenance: {
-      entity: { spectrumSha256: H, model: 'flow 1.0.0', modelSha256: H, calibrationReport: 'passed', trainingDataset: 'ABC', licence: 'CC BY 4.0', datasetVersionId: randomUUID() },
+      entity: { spectrumSha256: H, source: 'Simulation', reductionPipeline: 'none', model: 'flow 1.0.0', modelSha256: H, calibrationReport: 'passed', trainingDataset: 'ABC', licence: 'CC BY 4.0', datasetVersionId: randomUUID() },
       activity: { startedAt: '2026-12-12T10:00:00.000Z', endedAt: '2026-12-12T10:00:00.050Z', software: 'inference 1.0.0' },
       agent: { user: randomUUID(), service: 'inference' },
     },
@@ -57,6 +57,7 @@ function fakeApi({ failJobs = 0, badRecords = 0, throttleFirstUploads = 0, polls
     if (p === '/api/retrieval/spectra' && req.method === 'POST') {
       if (st.dropped < dropUploads) { st.dropped++; return req.socket.destroy(); }
       if (st.throttled < throttleFirstUploads) { st.throttled++; return send(429, { message: 'slow down' }, { 'retry-after': '0' }); }
+      if (!/name="source"[\s\S]*name="reductionPipeline"/.test(body)) return send(400, { message: 'Enter the source of the spectrum' });
       st.uploads++;
       const id = randomUUID(); st.spectra.push(id); return send(201, { id });
     }

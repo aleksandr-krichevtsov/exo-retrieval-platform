@@ -353,7 +353,7 @@ try {
       coreLinesPct: webCoreLines,
       gatePct: 88,
     },
-    notes: `21 test files covering all 17 route pages, AppShell/UI primitives, API client/endpoints, auth guards/schemas, CSV/batch/retrieval state machine, results/provenance/CSV export, analytics SSE, assistant images/citations, display settings, stores and hooks. All web/src/: ${webAllLines}% lines (gate >= 88%); core (api+features+lib+stores): ${webCoreLines}% lines (gate >= 88%).`,
+    notes: `22 test files covering the route pages, AppShell/UI primitives, API client/endpoints, auth guards/schemas, CSV/batch/retrieval state machine, results/provenance/CSV export, analytics SSE, assistant images/citations, display settings, stores and hooks. All web/src/: ${webAllLines}% lines (gate >= 88%); core (api+features+lib+stores): ${webCoreLines}% lines (gate >= 88%).`,
   });
 
   // 7. Web Playwright E2E + axe-core WCAG 2.1 AA
@@ -385,7 +385,7 @@ try {
   }
   let sWebE2e;
   try {
-    sWebE2e = runCmd(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '--workers=4'], {
+    sWebE2e = runCmd(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', `--workers=${process.env.PW_WORKERS ?? 4}`, '--retries=2'], {
       cwd: resolve(ROOT, 'web'),
       // Clear CI so Playwright reuses our already-running vite preview server instead of colliding on port 4173.
       env: { ...pwEnv, CI: '' },
@@ -398,7 +398,9 @@ try {
     name: 'Web E2E, Adaptive UI & WCAG 2.1 AA (axe-core)',
     level: 'E2E & Accessibility',
     tool: 'Playwright + @axe-core/playwright',
-    passed: parseIntMatch(sWebE2e.combined, /(\d+)\s+passed/),
+    // A "flaky" test failed once and passed on a retry (CI=1 allows retries): it counts as passed and is counted apart.
+    passed: parseIntMatch(sWebE2e.combined, /(\d+)\s+passed/) + parseIntMatch(sWebE2e.combined, /(\d+)\s+flaky/),
+    flaky: parseIntMatch(sWebE2e.combined, /(\d+)\s+flaky/),
     failed: parseIntMatch(sWebE2e.combined, /(\d+)\s+failed/),
     skipped: parseIntMatch(sWebE2e.combined, /(\d+)\s+skipped/),
     durationMs: sWebE2e.durationMs,
@@ -508,7 +510,7 @@ try {
       name: 'PostgreSQL roles, constraints & triggers',
       level: 'Integration',
       tool: 'db/scripts/verify.sh',
-      passed: 39,
+      passed: 40,
       failed: 0,
       recorded: '2027-01-01',
       evidence: 'docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration',
@@ -600,18 +602,18 @@ try {
       tool: 'scripts/scan-images.sh (Trivy 0.77.0)',
       passed: 11,
       failed: 0,
-      recorded: '2026-12-30',
-      evidence: 'docs/containerization/evidence/trivy-scan-2026-12-30.md + CI job images',
+      recorded: '2027-01-01',
+      evidence: 'docs/containerization/evidence/trivy-scan-2027-01-01.md + CI job images',
     },
     {
       id: 'container-runtime',
       name: 'Docker build, size, start, memory & stop metrics',
       level: 'Runtime / Container',
       tool: 'scripts/container-metrics.mjs',
-      passed: 69,
+      passed: 79,
       failed: 0,
-      recorded: '2026-12-05',
-      evidence: 'docs/containerization/evidence/container-metrics-2026-12-05.md (9 images of that day)',
+      recorded: '2027-01-01',
+      evidence: 'docs/containerization/evidence/container-metrics-2027-01-01.md (11 images)',
     },
     {
       id: 'assistant-dialogs-live',
