@@ -13,7 +13,7 @@ This document answers what is tested (and what is left out), how Business Analys
 **Exit criteria:**
 - **Automated & functional (met):** 100 % of offline suites exit `0`; every coverage-gated module clears its CI threshold on the Node.js and Python versions of the CI; `0` open Critical and `0` open High defects; all `Must` requirements traced in [test-cases.md](test-cases.md).
 - **Security & accessibility (met with disclosed `web/` npm audit note):** `0` moderate+ CVEs in audited backend/DB/Python manifests; `148/148` container rules + `11/11` Trivy image scans pass; `0` `axe-core` WCAG 2.1 AA violations.
-- **Cloud & usability (partial):** Azure deploy (19 Dec), K1 `4.3 min` / K4 `95.5 %` (24 Dec), and NFR-1 (`233 ms` median at 1.0 vCPU) **met**; NFR-5 availability window runs from 9 Jan to final defense; NFR-6 (`≥ 3` external volunteers) pending.
+- **Cloud & usability (partial):** Azure deploy (19 Dec), K1 `4.3 min` / K4 `95.5 %` (24 Dec), and NFR-1 (`233 ms` median at 1.0 vCPU) **met**; NFR-5 availability window runs from 9 Jan to final defense; NFR-6 met with a reservation (light test of 26 Dec: 3 of 3 within 3 min as the BA words it (`0:28`, `1:49`, `2:31` with a site failure), 2 of 3 by the stricter counting rule of the test, [findings](../ux/research/findings.md)).
 
 ## 2. Risk-Based Prioritization (BA Risks R1–R9) → Levels → Cadence
 
@@ -42,7 +42,7 @@ Each card says how the alternative was compared: **(tried)** = it was run in thi
    *Problem:* in-memory fakes cannot verify SQL constraints, immutability triggers, `unnest` queries, AMQP redelivery, or Redis fail-open.
    *Choice:* use in-memory fakes in unit suites, and run `*.int.test.ts`, `verify.sh`, `e2e.sh`, and `contract-test.mjs` against real PostgreSQL 16, RabbitMQ 3.13.7, and Redis 8.2.12 containers in CI `integration`.
    *Compared with (tried):* unit tests with in-memory fakes only, which was the state before the integration suite.
-   *Why:* caught real DB/AMQP defects (`DEF-007`, `DEF-012`–`DEF-014`) and raises Node line coverage from 75.1 % to 86.1 %.
+   *Why:* caught real DB/AMQP defects (`DEF-007`, `DEF-012`–`DEF-014`) and raises Node line coverage from 78.5 % to 87.5 %.
    *Cost:* slower CI job (~3–4 min) and Docker dependency for local full-stack runs.
 
 3. **Mocked `/api/*` in Playwright vs full-stack `scripts/e2e.sh`.**
@@ -75,7 +75,7 @@ Each card says how the alternative was compared: **(tried)** = it was run in thi
 
 7. **Per-component coverage gates vs one global repo average.**
    *Problem:* a high-coverage module (`integrity` 97 %) can mathematically hide a drop in a core service if averaged together.
-   *Choice:* enforce 7 separate coverage gates tuned to each subsystem (`73 %`–`94 %`; details in [coverage.md](coverage.md)).
+   *Choice:* enforce 7 separate coverage gates tuned to each subsystem (`75 %`–`94 %`; details in [coverage.md](coverage.md)).
    *Compared with (tried):* the looser gates used until 30 December (70–90 %), which let large untested files pass.
    *Why:* every PR must keep the exact component it touches above its tight gate, and `coverage.test.mjs` prevents silent workspace omission.
    *Cost:* 7 thresholds to keep in sync across configs and CI (checked automatically in CI).

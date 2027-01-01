@@ -1,5 +1,5 @@
 {
-  "generatedAtUtc": "2026-12-31T16:49:41.524Z",
+  "generatedAtUtc": "2027-01-01T11:51:53.462Z",
   "environment": {
     "os": "linux 6.18.44-fc-v5796",
     "cpuModel": "Cortex-A78",
@@ -10,18 +10,18 @@
   "totals": {
     "localExecuted": {
       "suites": 12,
-      "passed": 1064,
+      "passed": 1101,
       "failed": 0,
       "skipped": 3,
       "passRatePct": 100,
-      "durationSec": 292.3
+      "durationSec": 338
     },
     "ciAndStackReference": {
       "suites": 13,
       "passed": 446,
       "failed": 0
     },
-    "recordedChecks": 1510
+    "recordedChecks": 1547
   },
   "suites": [
     {
@@ -29,18 +29,18 @@
       "name": "Node services (unit + fast-check property)",
       "level": "Unit & Property",
       "tool": "node:test + fast-check + V8 LCOV",
-      "passed": 130,
+      "passed": 155,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 29153,
+      "durationMs": 40206,
       "exitCode": 0,
       "coverage": {
-        "linesPct": 75.1,
-        "branchesPct": 88,
-        "functionsPct": 80.1,
-        "gatePct": 73
+        "linesPct": 78.5,
+        "branchesPct": 90.4,
+        "functionsPct": 83.9,
+        "gatePct": 75
       },
-      "notes": "Line coverage depends on the Node.js major version (75.1 % on 22, 79.1 % on 24 for one commit); the CI and the gate use 22. One test needs python3 and is skipped where it is missing (Windows)."
+      "notes": "Line coverage depends on the Node.js major version (78.5 % on 22, 82.3 % on 24 for one commit); the CI and the gate use 22. One test needs python3 and is skipped where it is missing (Windows)."
     },
     {
       "id": "services-inference",
@@ -50,7 +50,7 @@
       "passed": 94,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 25742,
+      "durationMs": 26401,
       "exitCode": 0,
       "coverage": {
         "totalPct": 93,
@@ -66,7 +66,7 @@
       "passed": 161,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 58913,
+      "durationMs": 59139,
       "exitCode": 0,
       "coverage": {
         "totalPct": 91,
@@ -82,7 +82,7 @@
       "passed": 20,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 18564,
+      "durationMs": 19574,
       "exitCode": 0,
       "coverage": {
         "totalPct": 92,
@@ -98,7 +98,7 @@
       "passed": 205,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 9930,
+      "durationMs": 10070,
       "exitCode": 0,
       "coverage": {
         "totalPct": 97,
@@ -114,7 +114,7 @@
       "passed": 5,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 252,
+      "durationMs": 243,
       "exitCode": 0,
       "coverage": null,
       "notes": "Cross-language parity with Python RFC 8032 / DSSE PAE / canonical JSON vectors."
@@ -124,29 +124,29 @@
       "name": "Web frontend (unit & component + V8 coverage)",
       "level": "Component",
       "tool": "Vitest + Testing Library + @vitest/coverage-v8",
-      "passed": 121,
+      "passed": 127,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 28520,
+      "durationMs": 29515,
       "exitCode": 0,
       "coverage": {
-        "linesPct": 95.6,
-        "branchesPct": 85.8,
+        "linesPct": 95.8,
+        "branchesPct": 86.3,
         "functionsPct": 85.2,
-        "coreLinesPct": 94.1,
+        "coreLinesPct": 94.2,
         "gatePct": 88
       },
-      "notes": "21 test files covering all 17 route pages, AppShell/UI primitives, API client/endpoints, auth guards/schemas, CSV/batch/retrieval state machine, results/provenance/CSV export, analytics SSE, assistant images/citations, display settings, stores and hooks. All web/src/: 95.6% lines (gate >= 88%); core (api+features+lib+stores): 94.1% lines (gate >= 88%)."
+      "notes": "21 test files covering all 17 route pages, AppShell/UI primitives, API client/endpoints, auth guards/schemas, CSV/batch/retrieval state machine, results/provenance/CSV export, analytics SSE, assistant images/citations, display settings, stores and hooks. All web/src/: 95.8% lines (gate >= 88%); core (api+features+lib+stores): 94.2% lines (gate >= 88%)."
     },
     {
       "id": "web-playwright",
       "name": "Web E2E, Adaptive UI & WCAG 2.1 AA (axe-core)",
       "level": "E2E & Accessibility",
       "tool": "Playwright + @axe-core/playwright",
-      "passed": 117,
+      "passed": 119,
       "failed": 0,
       "skipped": 3,
-      "durationMs": 111816,
+      "durationMs": 143380,
       "exitCode": 0,
       "coverage": null,
       "notes": "Desktop Chrome + Pixel 7 mobile: Page Object flows (UC-1, UC-2, Assistant, Adaptive UI) + 68 axe-core WCAG 2.1 A/AA checks (17 pages x 2 themes x 2 viewports); 2 touch-only checks skipped on desktop + 1 desktop-fit check skipped on mobile."
@@ -159,7 +159,7 @@
       "passed": 5,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 134,
+      "durationMs": 127,
       "exitCode": 0,
       "coverage": null,
       "notes": "CI job db-cloud additionally runs 17 live checks against a non-superuser PostgreSQL 16 container."
@@ -169,13 +169,13 @@
       "name": "Measurement and CI helper scripts (unit)",
       "level": "Unit",
       "tool": "node:test + unittest",
-      "passed": 55,
+      "passed": 59,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 6982,
+      "durationMs": 7042,
       "exitCode": 0,
       "coverage": null,
-      "notes": "KPI measurement, availability report, usability-test summary and task times, the PACKAGES/workspaces guard (coverage.test.mjs) and the Python JUnit XML runner (test_unittest_junit.py)."
+      "notes": "KPI measurement, availability report, usability-test summary and task times, the CI/CD diagram check, the PACKAGES/workspaces guard (coverage.test.mjs) and the Python JUnit XML runner (test_unittest_junit.py)."
     },
     {
       "id": "container-static",
@@ -185,7 +185,7 @@
       "passed": 149,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 2212,
+      "durationMs": 2228,
       "exitCode": 0,
       "coverage": null,
       "notes": "148 Dockerfile/.dockerignore/Compose/observability/Trivy security rules + 24/24 @sha256 digest pin verification."
@@ -198,7 +198,7 @@
       "passed": 2,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 42,
+      "durationMs": 40,
       "exitCode": 0,
       "coverage": null,
       "notes": "Validates compiled registry toJson() output against docs/api/export/export-record.schema.json."
@@ -212,10 +212,10 @@
       "tool": "node:test + V8 LCOV",
       "passed": 17,
       "failed": 0,
-      "coverageLinesPct": 86.1,
+      "coverageLinesPct": 87.5,
       "gatePct": 84,
-      "recorded": "2026-12-31",
-      "evidence": "docs/testing/evidence/stack-run-2026-12-31.txt + CI job integration"
+      "recorded": "2027-01-01",
+      "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration"
     },
     {
       "id": "db-verify",
@@ -224,8 +224,8 @@
       "tool": "db/scripts/verify.sh",
       "passed": 39,
       "failed": 0,
-      "recorded": "2026-12-31",
-      "evidence": "docs/testing/evidence/stack-run-2026-12-31.txt + CI job integration"
+      "recorded": "2027-01-01",
+      "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration"
     },
     {
       "id": "stack-e2e",
@@ -234,8 +234,8 @@
       "tool": "scripts/e2e.sh",
       "passed": 28,
       "failed": 0,
-      "recorded": "2026-12-31",
-      "evidence": "docs/testing/evidence/stack-run-2026-12-31.txt + CI job integration"
+      "recorded": "2027-01-01",
+      "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration"
     },
     {
       "id": "openapi-contract",
@@ -244,8 +244,8 @@
       "tool": "docs/api/tools/contract-test.mjs (Ajv)",
       "passed": 103,
       "failed": 0,
-      "recorded": "2026-12-31",
-      "evidence": "docs/testing/evidence/stack-run-2026-12-31.txt + CI job integration"
+      "recorded": "2027-01-01",
+      "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration"
     },
     {
       "id": "asyncapi-contract",
@@ -254,8 +254,8 @@
       "tool": "docs/api/tools/asyncapi-validate.mjs",
       "passed": 1,
       "failed": 0,
-      "recorded": "2026-12-31",
-      "evidence": "docs/testing/evidence/stack-run-2026-12-31.txt + CI job integration"
+      "recorded": "2027-01-01",
+      "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration"
     },
     {
       "id": "resilience",
@@ -264,8 +264,8 @@
       "tool": "scripts/resilience.mjs",
       "passed": 11,
       "failed": 0,
-      "recorded": "2026-12-31",
-      "evidence": "docs/testing/evidence/stack-run-2026-12-31.txt"
+      "recorded": "2027-01-01",
+      "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt"
     },
     {
       "id": "infra-scripts",
@@ -274,8 +274,8 @@
       "tool": "infra/scripts/test-scripts.sh",
       "passed": 99,
       "failed": 0,
-      "recorded": "2026-12-31",
-      "evidence": "docs/testing/evidence/stack-run-2026-12-31.txt + CI job infra"
+      "recorded": "2027-01-01",
+      "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job infra"
     },
     {
       "id": "db-cloud-live",
@@ -284,8 +284,8 @@
       "tool": "db/cloud/test-cloud-setup.sh",
       "passed": 17,
       "failed": 0,
-      "recorded": "2026-12-31",
-      "evidence": "docs/testing/evidence/stack-run-2026-12-31.txt + CI job db-cloud"
+      "recorded": "2027-01-01",
+      "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job db-cloud"
     },
     {
       "id": "nginx-template",
@@ -294,8 +294,8 @@
       "tool": "web/scripts/test-nginx-template.sh",
       "passed": 17,
       "failed": 0,
-      "recorded": "2026-12-31",
-      "evidence": "docs/testing/evidence/stack-run-2026-12-31.txt + CI job containers"
+      "recorded": "2027-01-01",
+      "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job containers"
     },
     {
       "id": "assistant-dialogs-fake",
@@ -304,8 +304,8 @@
       "tool": "services/assistant/scripts/dialogs.py (fake)",
       "passed": 17,
       "failed": 0,
-      "recorded": "2026-12-31",
-      "evidence": "docs/testing/evidence/stack-run-2026-12-31.txt + CI job assistant"
+      "recorded": "2027-01-01",
+      "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job assistant"
     },
     {
       "id": "trivy-cve-scan",
@@ -346,10 +346,10 @@
       "testLoc": 215
     },
     "tooling-and-load": {
-      "prodFiles": 30,
-      "prodLoc": 4865,
-      "testFiles": 11,
-      "testLoc": 1876
+      "prodFiles": 31,
+      "prodLoc": 4979,
+      "testFiles": 12,
+      "testLoc": 1913
     },
     "infra": {
       "prodFiles": 17,
@@ -372,8 +372,8 @@
     "services-node": {
       "prodFiles": 70,
       "prodLoc": 6874,
-      "testFiles": 31,
-      "testLoc": 4505
+      "testFiles": 36,
+      "testLoc": 5129
     },
     "assistant": {
       "prodFiles": 22,
@@ -388,10 +388,10 @@
       "testLoc": 1080
     },
     "web": {
-      "prodFiles": 106,
-      "prodLoc": 9909,
-      "testFiles": 34,
-      "testLoc": 4498
+      "prodFiles": 107,
+      "prodLoc": 10012,
+      "testFiles": 35,
+      "testLoc": 4638
     }
   }
 }

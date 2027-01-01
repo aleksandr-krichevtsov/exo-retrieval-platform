@@ -1,0 +1,101 @@
+Faults put by hand into the tested code, one at a time, 1 January 2027, Node v22.24.0
+
+Each fault: change one line, build, run the six test files of 1 January (coverage.md, section 4), restore the line. 'found' = at least one test failed.
+Three faults were not found by the first version of the tests, which were then made stricter: no. 8, 22 and 23.
+
+ 1. found     common/src/http-client.ts
+      - retries = method === 'GET' ? 2 : 0
+      + retries = 2
+      test: a POST is never repeated: it may have changed something before it failed
+ 2. found     common/src/http-client.ts
+      - if (err instanceof HttpException) throw err;
+      + (removed)
+      test: a 4xx is the answer of the dependency: passed on unchanged, not repeated, and it never opens the circuit
+ 3. found     common/src/http-client.ts
+      - this.breaker.failure();
+      + (removed)
+      test: after five failed calls the circuit is open: the next call fails at once and sends no request
+ 4. found     common/src/http-client.ts
+      - AbortSignal.timeout(timeoutMs)
+      + AbortSignal.timeout(3000)
+      test: a dependency that does not answer in time ends in 503
+ 5. found     common/src/http-client.ts
+      - && !allHeaders.authorization
+      + (removed)
+      test: a call passes on the correlation ID and the token of the caller, unless the call sets its own token
+ 6. found     common/src/http-client.ts
+      - private readonly queueLimit = 50,
+      + private readonly queueLimit = 500,
+      test: with one call in progress and 50 waiting, the next one is refused with 503; the others are all answered
+ 7. found     common/src/logger.ts
+      - .replace(/\/$/, '')
+      + (removed)
+      test: lines are pushed in one batch, grouped by level, with the time in nanoseconds; debug is below the level
+ 8. found     common/src/logger.ts
+      - if (this.buffer.length >= this.maxBatch) void this.flush();
+      + (removed)
+      test: 500 lines are pushed at once, without waiting for the next flush of the second
+ 9. found     common/src/bootstrap.ts
+      - forbidNonWhitelisted: true,
+      + (removed)
+      test: startService listens on PORT, refuses unknown fields and bad values, and describes public endpoints without a token
+10. found     common/src/bootstrap.ts
+      - op.security = [];
+      + (removed)
+      test: startService listens on PORT, refuses unknown fields and bad values, and describes public endpoints without a token
+11. found     identity/src/identity.service.ts
+      - if (await tx.emailExists(dto.email)) throw
+      + if (false) throw
+      test: the same e-mail in another case is a conflict and creates nothing
+12. found     identity/src/identity.service.ts
+      - await tx.useUpResetTokens(userId);
+      + (removed)
+      test: a reset link sets the new password once, uses up every open link of the account and is logged
+13. found     identity/src/identity.service.ts
+      - dto.fullName.trim()
+      + dto.fullName
+      test: registration stores an Argon2id hash, trims the name and grants only the researcher role
+14. found     identity/src/identity.repository.ts
+      - where: { id, isActive: true }
+      + where: { id } as never
+      test: "who am I" with a valid token of a deactivated or deleted account is 401
+      test: registration stores an Argon2id hash, trims the name and grants only the researcher role
+15. found     registry/src/messaging.ts
+      - || !UUID_RE.test(jobId)
+      + (removed)
+      test: the subscription answers with ResultRejected when a result is given up or breaks its contract, and only when it names a job
+16. found     registry/src/messaging.ts
+      - e, ),
+      + ),
+      test: the subscription answers with ResultRejected when a result is given up or breaks its contract, and only when it names a job
+17. found     analytics/src/processor.ts
+      - prev.state === 'completed' ||
+      + (removed)
+      test: InferenceStarted that arrives after the job has ended does not put the job back in progress, but its wait is measured
+18. found     analytics/src/processor.ts
+      - run.bestValNll = Math.min(run.bestValNll, t.bestValNll);
+      + run.bestValNll = t.bestValNll;
+      test: the curve of a training run keeps the newest 120 epochs and the best loss of the whole run
+19. found     analytics/src/processor.ts
+      - anonymousTerminal += 1; anonymousFailed += 1;
+      + (removed)
+      test: events without a job ID count in the failure rate, each one as its own job
+20. found     analytics/src/processor.ts
+      - if (oldest) this.seenIds.delete(oldest);
+      + (removed)
+      test: a burst keeps the newest 20,000 events and forgets the oldest event IDs
+21. found     analytics/src/analytics.service.ts
+      - const processed = this.processor.ingest(event); if (!processed) return;
+      + const processed = this.processor.ingest(event) ?? event;
+      test: an event of another replica reaches the local clients once and is not published again
+22. found     common/src/logger.ts
+      - if (!res.ok) this.dropped += batch.length;
+      + if (!res.ok) this.buffer.push(...batch);
+      test: when Loki refuses or cannot be reached, the line is still printed and nothing is thrown or sent again
+23. found     identity/src/identity.repository.ts
+      - 'SELECT 1 FROM identity.users WHERE lower(email) = lower($1)'
+      + 'SELECT 1 FROM identity.users WHERE email = $1'
+      test: registration stores an Argon2id hash, trims the name and grants only the researcher role
+      test: the same e-mail in another case is a conflict and creates nothing
+
+Found: 23 of 23

@@ -59,7 +59,7 @@ Line numbers verified against `services/retrieval/src/retrieval.service.ts` and 
 | Tool / Library | Used For | Source Location |
 |---|---|---|
 | **Mermaid** (`stateDiagram-v2`, `flowchart`) | UML job state machine and CI-vs-local test architecture (rendered natively by GitHub) | `docs/testing/diagrams/*.mmd` |
-| **Graphviz DOT** (`dot -Tsvg`) | CI/CD pipeline topology | `docs/cicd/diagrams/pipeline.dot` |
+| **Graphviz DOT** (`dot -Tsvg`) | CI/CD pipeline topology; compared with the workflow files by `scripts/check-pipeline-diagram.mjs` in the CI | `docs/cicd/diagrams/pipeline.dot` |
 | **matplotlib** (`Agg` backend, Python 3.12) | Quantitative dashboard charts (`fig1`–`fig6`) generated strictly from JSON evidence | `scripts/make-testing-charts.py` |
 
 **Why Mermaid:** the source is a short text file next to the documentation, a change of the state machine shows up in the diff, and GitHub draws it without a picture that can become outdated. Hand-drawn images and a separate drawing tool were considered and not used for this reason.

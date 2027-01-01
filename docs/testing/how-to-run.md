@@ -19,7 +19,7 @@ ml/.venv/bin/python scripts/make-testing-charts.py
 ## 2. Per-Subsystem Commands (Matching CI Gates)
 
 ```bash
-# Node.js microservices: lint, format, build, workspace-sync guard, unit + fast-check property + coverage (>= 73% L / 80% B / 72% F on Node 22)
+# Node.js microservices: lint, format, build, workspace-sync guard, unit + fast-check property + coverage (>= 75% L / 84% B / 78% F on Node 22)
 (cd services && npm run lint && npm run format:check && npm run build && node --test scripts/coverage.test.mjs && npm run coverage && npm audit --audit-level=moderate)
 
 # Web frontend: lint, format, build, Vitest + V8 coverage (>= 88% L / 80% B / 80% F on all web/src/ & core), Playwright E2E + axe-core
@@ -41,8 +41,9 @@ ml/.venv/bin/python scripts/make-testing-charts.py
 node scripts/check-containers.mjs
 node scripts/pin-digests.mjs --check
 node scripts/check-export-schema.mjs --from-code services/registry/dist/export-format.js
-node --test db/cloud/setup.test.mjs scripts/measure-kpi.test.mjs scripts/uptime-report.test.mjs scripts/ux-summary.test.mjs scripts/ux-times.test.mjs services/scripts/coverage.test.mjs
+node --test db/cloud/setup.test.mjs scripts/measure-kpi.test.mjs scripts/uptime-report.test.mjs scripts/ux-summary.test.mjs scripts/ux-times.test.mjs scripts/check-pipeline-diagram.test.mjs services/scripts/coverage.test.mjs
 python3 scripts/unittest_junit.py --junit-xml junit-unittest-helper.xml -s scripts -t scripts -p test_unittest_junit.py
+node scripts/check-pipeline-diagram.mjs
 node scripts/check-testing-links.mjs
 ```
 

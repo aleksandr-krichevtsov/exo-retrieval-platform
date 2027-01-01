@@ -13,25 +13,25 @@ Earlier drafts (Cycle 5, 16 Dec 2026) listed cloud deployment and five `ET-06` e
 
 ## 2. Current Scope Exclusions and Open Limitations
 
-1. **External volunteer usability test (BA NFR-6 — pending):** timed unassisted UC-1 (`≤ 3 min`) with `≥ 3` external volunteers is scheduled before pre-defense (protocol & consent kit prepared in `docs/ux/research/`); no volunteer timings are invented.
+1. **Usability test (BA NFR-6 — met with a reservation):** three first-time users took the light test on 26 December: 3 of 3 within 3 min as the BA words it (`0:28`, `1:49`, `2:31` with a site failure), 2 of 3 by the stricter counting rule of the test, which excludes interrupted attempts; the problems UP-01 to UP-06 are kept in the table of that test and are not counted among the defects of the register ([findings](../ux/research/findings.md)).
 2. **NFR-5 monthly availability window (in progress):** the public Azure deployment is kept up continuously from 19 Dec through the final defense, with `uptime.yml` active (`#16`–`#18` green) and `scripts/uptime-report.mjs` unit-tested (`7/7`); the formal `≥ 99 %` measurement window runs from 9 January to the final defense, so no final availability percentage is claimed yet.
 3. **10,000-row cloud registry search benchmark (NFR-2 / US-5.2):** registry filtering, sorting, and indexes are verified, but a 10,000-row cloud DB latency benchmark (`≤ 2 s`) has not been executed.
 4. **Stage-1 ADC 2025/2024 extraction & `Could` features (`US-1.2`, `US-2.4`, `US-3.1`–`US-3.3`):** deferred under the BA MoSCoW cut order; repository compliance (zero Kaggle files stored) is verified (`TC-003`). Raw 2,000-sample CSV export and PNG plot download (`US-2.3`) and forward-model fit overlay (`US-6.2`) are not implemented in the SPA.
 5. **Scientific calibration caveat (H1 / K2a):** 5/5 molecular abundances pass `|Δmedian|/σ_NS ≤ 1.0`, while `temperature` scores `2.890` clean / `4.272` noisy on the pre-registered held-out split (`M3+Aux` ablation reaches `0.303`/`0.230`); disclosed in [docs/ml/README.md](../ml/README.md).
-6. **`web/` dependency audit & Web Worker in jsdom:** `web/` reports 34 pre-existing `npm audit` findings (4 high in prod deps; [docs/cicd/README.md](../cicd/README.md) Limitation #9) and is not gated on `npm audit`. In Vitest jsdom coverage, the 40-line `web/src/features/retrieval/check.worker.ts` stays at `0 %` (its validation core `spectrum-csv.ts` is `100 %` lines and the real worker runs in Chromium via Playwright).
+6. **`web/` dependency audit & Web Worker in jsdom:** `web/` reports 36 `npm audit` findings on 1 January 2027 (4 high in the delivered packages, [result](../cicd/evidence/npm-audit-web-2027-01-01.txt); [docs/cicd/README.md](../cicd/README.md) Limitation #9) and is not gated on `npm audit`. In Vitest jsdom coverage, the 40-line `web/src/features/retrieval/check.worker.ts` stays at `0 %` (its validation core `spectrum-csv.ts` is `100 %` lines and the real worker runs in Chromium via Playwright).
 7. **Browser & hardware coverage:** Playwright runs Chromium (Desktop Chrome + Pixel 7); Firefox, WebKit/Safari, physical foldable hardware, and native mobile keyboards are untested.
 8. **AI assistant free-tier concurrent latency (`DEF-031`, Medium, open):** 12-user concurrent burst measured `p95 = 13.03 s > 10 s` under free-tier RPM limits (`loadtest-gemini.md`); Gemini-embedding RAG evaluation stopped on free-tier quota.
 9. **Mutation testing tool choice:** `@stryker-mutator/core@10.3.0` was trialed (`139/199 = 69.85 %`) but not added to `services/package.json` because it brings 4 moderate `npm audit` findings that fail the CI; the assertion gaps it showed in `export-format`, `rate-limiter` and `spectrum-csv` are still open ([advanced-checks.md](advanced-checks.md)).
 10. **SonarCloud gate:** `sonarcloud` job runs as a gate only after `SONAR_TOKEN` is configured by the repository owner.
-11. **Results of different days:** the 1,064 checks of [metrics.md](metrics.md) are one run. The 446 stack results are not: ten suites are from 31 December, the image scan from 30 December, the live Gemini dialogs from 25 and 30 December, and the container metrics from 5 December, before the images were changed. No pass rate is given for the sum.
+11. **Results of different days:** the 1,101 checks of [metrics.md](metrics.md) are one run. The 446 stack results are not: ten suites are from 1 January, the image scan from 30 December, the live Gemini dialogs from 25 and 30 December, and the container metrics from 5 December, before the images were changed. No pass rate is given for the sum.
 12. **One unexplained failure:** in 1 of 20 runs of the integration suite on 31 December one of 147 tests failed after a restart of the broker. It did not come back and its output was not kept ([evidence](evidence/stack-run-2026-12-31.txt)).
 13. **Cloud-only faults:** five defects of the first deployment (`DEF-041`–`DEF-044`, `DEF-060`) and one found by the KPI run of 24 December (`DEF-048`) passed every local check; for `DEF-042`, `DEF-043` and `DEF-060` only a deployment can show a return.
 
 ## 3. Prioritized Next Steps
 
-1. Run the NFR-6 external volunteer usability test (`≥ 3` volunteers, informed consent) and record real timings.
+1. Remove the reservation of NFR-6 with one more first-time user (same light test; all attempts are then reported).
 2. Collect the NFR-5 availability report from `uptime.yml` at the end of the 9 January – final defense window.
-3. Upgrade transitive `web/` dependencies to clear the 34 `npm audit` findings and enable `npm audit` in CI `web`.
+3. Upgrade transitive `web/` dependencies to clear the 36 `npm audit` findings and enable `npm audit` in CI `web`.
 4. Add nightly Firefox/WebKit Playwright runs and close the `export-format` / `rate-limiter` assertion gaps identified by our StrykerJS trial.
 
 ## 4. References and AI Tools

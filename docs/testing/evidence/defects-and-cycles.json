@@ -111,25 +111,25 @@
     },
     {
       "id": "C6",
-      "label": "Cycle 6 (16-31 Dec)",
+      "label": "Cycle 6 (16 Dec - 1 Jan)",
       "milestone": "Analytics, Azure deployment, preparation for the pre-defence",
-      "commit": "e1e6788 + review of 31 Dec 2026",
-      "date": "2026-12-31",
+      "commit": "961b47f + usability-test fixes + unit tests of 1 Jan 2027",
+      "date": "2027-01-01",
       "ciJobs": 14,
-      "automatedChecksTotal": 1510,
+      "automatedChecksTotal": 1547,
       "defectsFound": 21,
       "defectsFixed": 26,
       "coverage": {
-        "servicesNodeUnit": 75.1,
-        "servicesNodeAll": 86.1,
-        "webAllSrc": 95.6,
-        "webCore": 94.1,
+        "servicesNodeUnit": 78.5,
+        "servicesNodeAll": 87.5,
+        "webAllSrc": 95.8,
+        "webCore": 94.2,
         "inferencePython": 93.0,
         "mlPython": 92.0,
         "integrityPython": 97.0,
         "assistantPython": 91.0
       },
-      "notes": "1,510 recorded passing checks: 1,064 of one run of 12 suites on 31 December (0 failed, 3 skipped) and 446 results of 13 suites that need a running system, recorded on 5-31 December; no common pass rate is given. Coverage on Node 22 and Python 3.12, gates 73/84/88/88/86/88/94 %. 21 defects found in this cycle and 26 fixed (5 of them from ET-06 in cycle 5); DEF-031 stays open. Azure deployment on 19 December, K1 4.3 min and K4 95.5 % on 24 December."
+      "notes": "1,547 recorded passing checks: 1,101 of one run of 12 suites on 1 January (0 failed, 3 skipped) and 446 results of 13 suites that need a running system, recorded from 5 December to 1 January; no common pass rate is given. Coverage on Node 22 and Python 3.12, gates 75/84/88/88/86/88/94 %. 21 defects found in this cycle and 26 fixed (5 of them from ET-06 in cycle 5); DEF-031 stays open. Azure deployment on 19 December, K1 4.3 min and K4 95.5 % on 24 December."
     }
   ],
   "defects": [
