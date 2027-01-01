@@ -155,7 +155,7 @@ try {
   });
   const sNode = runCmd(
     process.execPath,
-    ['scripts/coverage.mjs', '--min-lines', '73', '--min-branches', '80', '--min-functions', '72'],
+    ['scripts/coverage.mjs', '--min-lines', '75', '--min-branches', '84', '--min-functions', '78'],
     { cwd: resolve(ROOT, 'services') },
   );
   suites.push({
@@ -172,9 +172,9 @@ try {
       linesPct: parseFloatMatch(sNode.combined, /Coverage:\s+lines\s+([\d.]+)\s*%/),
       branchesPct: parseFloatMatch(sNode.combined, /branches\s+([\d.]+)\s*%/),
       functionsPct: parseFloatMatch(sNode.combined, /functions\s+([\d.]+)\s*%/),
-      gatePct: 73,
+      gatePct: 75,
     },
-    notes: 'Line coverage depends on the Node.js major version (75.1 % on 22, 79.1 % on 24 for one commit); the CI and the gate use 22. One test needs python3 and is skipped where it is missing (Windows).',
+    notes: 'Line coverage depends on the Node.js major version (78.5 % on 22, 82.3 % on 24 for one commit); the CI and the gate use 22. One test needs python3 and is skipped where it is missing (Windows).',
   });
 
   // 2. Python inference service (unit + property + coverage)
@@ -418,6 +418,7 @@ try {
       'scripts/uptime-report.test.mjs',
       'scripts/ux-summary.test.mjs',
       'scripts/ux-times.test.mjs',
+      'scripts/check-pipeline-diagram.test.mjs',
       'services/scripts/coverage.test.mjs',
     ],
     { cwd: ROOT },
@@ -458,7 +459,7 @@ try {
     durationMs: sKpi.durationMs + sJunitPy.durationMs,
     exitCode: sKpi.status || sJunitPy.status,
     coverage: null,
-    notes: 'KPI measurement, availability report, usability-test summary and task times, the PACKAGES/workspaces guard (coverage.test.mjs) and the Python JUnit XML runner (test_unittest_junit.py).',
+    notes: 'KPI measurement, availability report, usability-test summary and task times, the CI/CD diagram check, the PACKAGES/workspaces guard (coverage.test.mjs) and the Python JUnit XML runner (test_unittest_junit.py).',
   });
   suites.push({
     id: 'container-static',
@@ -497,10 +498,10 @@ try {
       tool: 'node:test + V8 LCOV',
       passed: 17,
       failed: 0,
-      coverageLinesPct: 86.1,
+      coverageLinesPct: 87.5,
       gatePct: 84,
-      recorded: '2026-12-31',
-      evidence: 'docs/testing/evidence/stack-run-2026-12-31.txt + CI job integration',
+      recorded: '2027-01-01',
+      evidence: 'docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration',
     },
     {
       id: 'db-verify',
@@ -509,8 +510,8 @@ try {
       tool: 'db/scripts/verify.sh',
       passed: 39,
       failed: 0,
-      recorded: '2026-12-31',
-      evidence: 'docs/testing/evidence/stack-run-2026-12-31.txt + CI job integration',
+      recorded: '2027-01-01',
+      evidence: 'docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration',
     },
     {
       id: 'stack-e2e',
@@ -519,8 +520,8 @@ try {
       tool: 'scripts/e2e.sh',
       passed: 28,
       failed: 0,
-      recorded: '2026-12-31',
-      evidence: 'docs/testing/evidence/stack-run-2026-12-31.txt + CI job integration',
+      recorded: '2027-01-01',
+      evidence: 'docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration',
     },
     {
       id: 'openapi-contract',
@@ -529,8 +530,8 @@ try {
       tool: 'docs/api/tools/contract-test.mjs (Ajv)',
       passed: 103,
       failed: 0,
-      recorded: '2026-12-31',
-      evidence: 'docs/testing/evidence/stack-run-2026-12-31.txt + CI job integration',
+      recorded: '2027-01-01',
+      evidence: 'docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration',
     },
     {
       id: 'asyncapi-contract',
@@ -539,8 +540,8 @@ try {
       tool: 'docs/api/tools/asyncapi-validate.mjs',
       passed: 1,
       failed: 0,
-      recorded: '2026-12-31',
-      evidence: 'docs/testing/evidence/stack-run-2026-12-31.txt + CI job integration',
+      recorded: '2027-01-01',
+      evidence: 'docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration',
     },
     {
       id: 'resilience',
@@ -549,8 +550,8 @@ try {
       tool: 'scripts/resilience.mjs',
       passed: 11,
       failed: 0,
-      recorded: '2026-12-31',
-      evidence: 'docs/testing/evidence/stack-run-2026-12-31.txt',
+      recorded: '2027-01-01',
+      evidence: 'docs/testing/evidence/stack-run-2027-01-01.txt',
     },
     {
       id: 'infra-scripts',
@@ -559,8 +560,8 @@ try {
       tool: 'infra/scripts/test-scripts.sh',
       passed: 99,
       failed: 0,
-      recorded: '2026-12-31',
-      evidence: 'docs/testing/evidence/stack-run-2026-12-31.txt + CI job infra',
+      recorded: '2027-01-01',
+      evidence: 'docs/testing/evidence/stack-run-2027-01-01.txt + CI job infra',
     },
     {
       id: 'db-cloud-live',
@@ -569,8 +570,8 @@ try {
       tool: 'db/cloud/test-cloud-setup.sh',
       passed: 17,
       failed: 0,
-      recorded: '2026-12-31',
-      evidence: 'docs/testing/evidence/stack-run-2026-12-31.txt + CI job db-cloud',
+      recorded: '2027-01-01',
+      evidence: 'docs/testing/evidence/stack-run-2027-01-01.txt + CI job db-cloud',
     },
     {
       id: 'nginx-template',
@@ -579,8 +580,8 @@ try {
       tool: 'web/scripts/test-nginx-template.sh',
       passed: 17,
       failed: 0,
-      recorded: '2026-12-31',
-      evidence: 'docs/testing/evidence/stack-run-2026-12-31.txt + CI job containers',
+      recorded: '2027-01-01',
+      evidence: 'docs/testing/evidence/stack-run-2027-01-01.txt + CI job containers',
     },
     {
       id: 'assistant-dialogs-fake',
@@ -589,8 +590,8 @@ try {
       tool: 'services/assistant/scripts/dialogs.py (fake)',
       passed: 17,
       failed: 0,
-      recorded: '2026-12-31',
-      evidence: 'docs/testing/evidence/stack-run-2026-12-31.txt + CI job assistant',
+      recorded: '2027-01-01',
+      evidence: 'docs/testing/evidence/stack-run-2027-01-01.txt + CI job assistant',
     },
     {
       id: 'trivy-cve-scan',

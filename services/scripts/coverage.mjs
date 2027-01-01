@@ -3,7 +3,7 @@
  * Test coverage of the Node services with the coverage of Node.js itself (no extra package): runs the unit tests
  * (and the integration tests when INTEGRATION=1) once, reads the LCOV report and prints a table per file.
  *
- *   node scripts/coverage.mjs [--integration] [--min-lines 84] [--min-branches 80] [--min-functions 72]   (after npm run build)
+ *   node scripts/coverage.mjs [--integration] [--min-lines 84] [--min-branches 85] [--min-functions 84]   (after npm run build)
  *   --integration: also the *.int.test.js files (needs PostgreSQL with test data, RabbitMQ, the services stopped)
  *
  * Honest denominator: Node only reports files that a test loaded, so every source file that no test loaded is added
@@ -12,7 +12,7 @@
  * test support (common/src/testing), the process entry points main.ts (five lines that start the app) and
  * common/src/tracing.ts (OpenTelemetry start-up, runs before the app).
  * The gates are set for the Node.js version of the CI (22): Node 24 maps the same V8 data to about 4 points more lines
- * (31 December 2026: 75.1 % on Node 22, 79.1 % on Node 24, same commit), so compare numbers of one version only.
+ * (1 January 2027: 78.5 % on Node 22, 82.3 % on Node 24, same commit), so compare numbers of one version only.
  * Exit code 1 when workspaces drift, tests fail, or a threshold is missed.
  * Full reports: coverage/lcov.info, coverage/summary.txt, and coverage/junit.xml.
  */
@@ -65,8 +65,8 @@ if (isMain) {
   };
   const MIN = {
     lines: arg('--min-lines', 84),
-    branches: arg('--min-branches', 80),
-    functions: arg('--min-functions', 72),
+    branches: arg('--min-branches', 85),
+    functions: arg('--min-functions', 84),
   };
   const excluded = (file) =>
     /\.test\.ts$/.test(file) ||

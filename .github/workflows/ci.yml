@@ -1,7 +1,7 @@
 # Continuous integration of the back end (criterion Back-end, quality gates). Runs on every push and pull request.
 #
 #   node        lint (ESLint), format check (Prettier), build, the JSON export checked against its published schema, unit
-#               tests with workspace-sync and coverage gate (lines >= 73 %, branches >= 80 %, functions >= 72 %), JUnit XML, npm audit of services and db
+#               tests with workspace-sync and coverage gate (lines >= 75 %, branches >= 84 %, functions >= 78 %), JUnit XML, npm audit of services and db
 #   python      lint (pyflakes), unit tests with JUnit XML and coverage gate (>= 88 %), pip-audit of the inference service
 #   assistant   the same for the AI assistant service (>= 86 %), plus snapshot / prompt-documentation checks, retrieval quality gates, example dialogs
 #   web         web interface: ESLint, Prettier, type check + production build, Vitest unit/component tests with V8 coverage
@@ -10,7 +10,7 @@
 #   ml          lint (pyflakes), unit & integration tests of exo_ml (>= 88 % coverage + JUnit XML), tests of the K1/K4 benchmark exporter,
 #               model-bundle/service sync check
 #   integration PostgreSQL + RabbitMQ + Redis as service containers: migrations, database checks (verify.sh),
-#               unit + integration tests with the coverage gate (lines >= 84 %, branches >= 80 %, functions >= 78 %) and JUnit XML,
+#               unit + integration tests with the coverage gate (lines >= 84 %, branches >= 85 %, functions >= 84 %) and JUnit XML,
 #               then the services started natively: end-to-end test (scripts/e2e.sh), HTTP contract test, AsyncAPI validation
 #   sonarcloud  static analysis and the SonarCloud quality gate (runs only when the SONAR_TOKEN secret exists)
 #   containers  hadolint, Compose files (base, dev, debug, test, prod) and scripts/check-containers.mjs; no build
@@ -18,7 +18,8 @@
 #               superuser, like a managed server: roles, ownership, migrations, the 39 database checks, seed, promote
 #   infra       Azure templates compiled and linted (Bicep), shell scripts checked (shellcheck) and tested with a fake
 #               Azure CLI (infra/scripts/test-scripts.sh); the KPI, uptime and usability-test scripts and the Python JUnit
-#               runner tested (scripts/*.test.mjs, scripts/test_unittest_junit.py); links of docs/testing checked; no Azure
+#               runner tested (scripts/*.test.mjs, scripts/test_unittest_junit.py); links of docs/testing and the
+#               CI/CD diagram checked; no Azure
 #               account is used here
 #   images      Docker images of every service, the migration job and the web interface; scanned for fixable
 #               HIGH/CRITICAL CVEs with Trivy (pinned by version and @sha256 digest, .trivyignore.yaml) and pushed to
@@ -65,8 +66,8 @@ jobs:
         run: node ../scripts/check-export-schema.mjs --from-code registry/dist/export-format.js
       - name: Coverage workspace-sync self-test
         run: node --test scripts/coverage.test.mjs
-      - name: Unit tests and coverage gate (lines >= 73 %, branches >= 80 %, functions >= 72 %)
-        run: node scripts/coverage.mjs --min-lines 73 --min-branches 80 --min-functions 72
+      - name: Unit tests and coverage gate (lines >= 75 %, branches >= 84 %, functions >= 78 %)
+        run: node scripts/coverage.mjs --min-lines 75 --min-branches 84 --min-functions 78
       - name: Dependency audit (services, migrations)
         run: |
           npm audit --audit-level=moderate
@@ -276,10 +277,10 @@ jobs:
           bash db/scripts/load-test-data.sh
       - name: Database rules (roles, constraints, triggers)
         run: bash db/scripts/verify.sh
-      - name: Unit + integration tests, JUnit XML and coverage gate (lines >= 84 %, branches >= 80 %, functions >= 78 %)
+      - name: Unit + integration tests, JUnit XML and coverage gate (lines >= 84 %, branches >= 85 %, functions >= 84 %)
         run: |
           DATABASE_URL=postgres://exo_admin:$EXO_ADMIN_PASSWORD@127.0.0.1:5432/exo bash db/scripts/load-test-data.sh
-          cd services && node scripts/coverage.mjs --integration --min-lines 84 --min-branches 80 --min-functions 78
+          cd services && node scripts/coverage.mjs --integration --min-lines 84 --min-branches 85 --min-functions 84
       - name: Start the services (without Docker)
         run: |
           DATABASE_URL=postgres://exo_admin:$EXO_ADMIN_PASSWORD@127.0.0.1:5432/exo bash db/scripts/load-test-data.sh
@@ -394,8 +395,10 @@ jobs:
         run: bash infra/scripts/test-scripts.sh
       - name: KPI, uptime, usability-test and Python JUnit runner scripts (with JUnit XML)
         run: |
-          node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit-infra.xml scripts/measure-kpi.test.mjs scripts/uptime-report.test.mjs scripts/ux-summary.test.mjs scripts/ux-times.test.mjs
+          node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit-infra.xml scripts/measure-kpi.test.mjs scripts/uptime-report.test.mjs scripts/ux-summary.test.mjs scripts/ux-times.test.mjs scripts/check-pipeline-diagram.test.mjs
           python3 scripts/unittest_junit.py --junit-xml junit-unittest-helper.xml --suite unittest-junit -s scripts -t scripts -p test_unittest_junit.py -v
+      - name: The CI/CD diagram matches the workflow files
+        run: node scripts/check-pipeline-diagram.mjs
       - name: Links and anchors of the testing documentation
         run: node scripts/check-testing-links.mjs
       - uses: actions/upload-artifact@v7

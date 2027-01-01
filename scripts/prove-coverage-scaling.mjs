@@ -3,10 +3,10 @@
  * Empirical proof of how test coverage behaves when an untested module is added to the repository.
  *
  * Works strictly inside isolated temporary copies (never modifies repository files):
- *   1. Node services (`services/scripts/coverage.mjs`, gate >= 73 % lines):
+ *   1. Node services (`services/scripts/coverage.mjs`, gate >= 75 % lines):
  *      - Runs baseline coverage -> PASS.
  *      - Adds an untested TypeScript file (`catalog/src/untested-scaling-demo.ts`) sized to drop
- *        total line coverage below the 73 % gate according to:
+ *        total line coverage below the 75 % gate according to:
  *            new_pct = 100 * covered / (total + new_lines)
  *      - Re-runs `coverage.mjs` -> proves the new file is counted at 0.0 %, total percentage drops
  *        exactly as predicted, and the CI gate FAILS (exit code 1).
@@ -129,8 +129,8 @@ function proveNodeScaling(out) {
       NODE_PATH: join(svcSrc, 'node_modules'),
     };
 
-    const gate = 73;
-    const args = ['scripts/coverage.mjs', '--min-lines', String(gate), '--min-branches', '80', '--min-functions', '72'];
+    const gate = 75;
+    const args = ['scripts/coverage.mjs', '--min-lines', String(gate), '--min-branches', '84', '--min-functions', '78'];
 
     const base = spawnSync(process.execPath, args, { cwd: tmp, env: nodeEnv, encoding: 'utf8' });
     const baseSummary = readFileSync(join(tmp, 'coverage', 'summary.txt'), 'utf8');
@@ -163,7 +163,7 @@ function proveNodeScaling(out) {
       .split(/\r?\n/)
       .find((l) => l.includes('Coverage below the threshold')) ?? '';
 
-    out.push('## 1. Node services (`services/scripts/coverage.mjs`, gate >= 73 % lines)');
+    out.push('## 1. Node services (`services/scripts/coverage.mjs`, gate >= 75 % lines)');
     out.push('');
     out.push(`- Baseline:           ${baseCovered} / ${baseTotal} lines = ${basePct.toFixed(2)} % (exit ${base.status} -> PASS)`);
     out.push(`- Added untested file: \`${addedRel}\` (${addedLines} non-comment lines, 0 tests)`);

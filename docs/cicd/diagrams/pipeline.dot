@@ -1,40 +1,60 @@
+// CI/CD pipeline. Jobs, their order (needs), the coverage gates and the number of images are compared with the workflow
+// files by scripts/check-pipeline-diagram.mjs (CI job `infra`). After a change here, draw the pictures again:
+//   dot -Tsvg docs/cicd/diagrams/pipeline.dot -o docs/cicd/diagrams/pipeline.svg
+//   dot -Tpng -Gdpi=150 docs/cicd/diagrams/pipeline.dot -o docs/cicd/diagrams/pipeline.png
 digraph pipeline {
-  rankdir=LR; fontname="Helvetica"; fontsize=11; nodesep=0.25; ranksep=0.5;
-  node [shape=box, style="rounded,filled", fillcolor="#f4f6f8", color="#51606e", fontname="Helvetica", fontsize=10];
-  edge [color="#51606e", fontname="Helvetica", fontsize=9];
+  rankdir=TB; compound=true; newrank=true; fontname="Helvetica"; nodesep=0.22; ranksep=0.42;
+  node [shape=box, style="rounded,filled", fillcolor="#f4f6f8", color="#51606e", fontname="Helvetica", fontsize=13, margin="0.14,0.08"];
+  edge [color="#51606e", fontname="Helvetica", fontsize=12];
 
-  push [label="git push / pull request\nor manual run", shape=ellipse, fillcolor="#ffffff"];
+  push [label="push to main / pull request / manual run", shape=ellipse, fillcolor="#ffffff"];
 
   subgraph cluster_ci {
-    label="ci.yml (every push and pull request): checks in parallel"; style="rounded"; color="#8795a1";
-    nodejob [label="node\nESLint, build, unit tests\ncoverage >= 70 %, npm audit"];
-    py [label="python\npyflakes, tests\ncoverage >= 80 %, pip-audit"];
-    ml [label="ml\npyflakes, tests >= 80 %"];
-    integ [label="integration\nPostgreSQL + RabbitMQ + Redis\nverify.sh, e2e, contract, AsyncAPI"];
-    sonar [label="sonarcloud\nquality gate"];
-    cont [label="containers\nhadolint, Compose rules,\ndigest pins, nginx template"];
-    dbc [label="db-cloud\nmanaged-like PostgreSQL"];
-    infra [label="infra\nBicep build + lint,\nshellcheck, fake-az tests"];
+    label="ci.yml: checks; every job starts at once, except the two that wait for node and python"; labeljust=l; fontsize=14; style="rounded"; color="#8795a1";
+    web [label="web\nESLint, Prettier, types, build\ntests, coverage >= 88 %\nPlaywright, axe-core"];
+    "node" [label="node\nESLint, Prettier, build\nunit tests, coverage >= 75 %\nnpm audit"];
+    python [label="python\ninference: pyflakes, tests\ncoverage >= 88 %\npip-audit"];
+    assistant [label="assistant\npyflakes, tests, coverage >= 86 %\nsearch quality, dialogs\npip-audit"];
+    ml [label="ml\npyflakes, tests\ncoverage >= 88 %\nmodel in sync"];
+    infra [label="infra\nBicep, shellcheck\nscripts with a fake az\ndocument checks"];
+    integration [label="integration\nPostgreSQL, RabbitMQ, Redis: verify.sh\nunit + integration, coverage >= 84 %\ne2e, OpenAPI and AsyncAPI contracts"];
+    sonarcloud [label="sonarcloud\nquality gate\n(skipped without SONAR_TOKEN)", style="rounded,filled,dashed"];
+    containers [label="containers\nhadolint, container rules\npinned digests, nginx"];
+    "db-cloud" [label="db-cloud\ncloud set-up tested on a\nmanaged-like PostgreSQL"];
   }
-  images [label="images (all above green)\nbuild 9 images; main only:\npush ghcr.io/<owner>/exo-*:sha-<12>\n+ mirror RabbitMQ, Redis", fillcolor="#d8e8f8"];
+  subgraph cluster_integrity {
+    label="integrity.yml (separate workflow)"; fontsize=14; style="rounded"; color="#8795a1";
+    integrity [label="integrity\nsigned artefacts, log\ntests, coverage >= 94 %"];
+  }
+
+  images [label="images: build 11 images, scan them with Trivy (fixable HIGH/CRITICAL: stop)\nmain only: push ghcr.io/<owner>/exo-*:sha-<12>, mirror RabbitMQ and Redis", fillcolor="#d8e8f8"];
 
   subgraph cluster_cd {
-    label="cd.yml (CI succeeded on main, or manual run with an image tag)"; style="rounded"; color="#8795a1";
-    plan [label="plan\nOIDC login, bicep what-if"];
-    appr [label="manual approval\nenvironment: production", shape=diamond, fillcolor="#fff4d6"];
-    s1 [label="infrastructure + jobs\n(deployApps=false)"];
-    mig [label="job exo-migrate\n(failure: stop, apps untouched)"];
-    apps [label="apps with the new tag\n(single revision mode)"];
-    ver [label="verify: revisions healthy,\nsmoke test through public URL", shape=diamond];
-    rb [label="automatic rollback\nto the previous tag", fillcolor="#f8dcdc"];
-    ok [label="deployed, URL in\nenvironment 'production'", fillcolor="#e3f1e3"];
+    label="cd.yml: after a green ci on main, or a manual run with an image tag"; labeljust=l; fontsize=14; style="rounded"; color="#8795a1";
+    plan [label="plan\nOIDC login\nBicep what-if"];
+    appr [label="manual approval\nenvironment\nproduction", fillcolor="#fff4d6"];
+    s1 [label="infrastructure\nand jobs"];
+    mig [label="migration job\nfailure: stop,\napps untouched"];
+    apps [label="apps with\nthe new tag"];
+    ver [label="verify\nevery app healthy,\nsmoke test"];
+    ok [label="released", fillcolor="#e3f1e3"];
+    rb [label="automatic rollback to the\nprevious version, if any;\nrun marked failed", fillcolor="#f8dcdc"];
   }
-  up [label="uptime.yml\nscheduled every 30 min: public URL", shape=box, fillcolor="#ffffff"];
+  up [label="uptime.yml (on a schedule)\nthe public address answers", fillcolor="#ffffff"];
 
-  push -> nodejob; push -> py; push -> ml; push -> integ; push -> sonar; push -> cont; push -> dbc; push -> infra;
-  nodejob -> images; py -> images; ml -> images; integ -> images; sonar -> images; cont -> images; dbc -> images; infra -> images;
-  images -> plan [label="main only"];
+  { rank=same; web; "node"; python; assistant; ml; infra; }
+  { rank=same; containers; integration; sonarcloud; "db-cloud"; integrity; }
+  { rank=same; plan; appr; s1; mig; apps; ver; }
+  { rank=same; ok; rb; up; }
+  rb -> up [style=invis];
+
+  push -> "node" [lhead=cluster_ci];
+  push -> integrity [lhead=cluster_integrity];
+  "node" -> integration; python -> integration;
+  "node" -> sonarcloud; python -> sonarcloud;
+  web -> containers [style=invis]; ml -> "db-cloud" [style=invis]; infra -> integrity [style=invis];
+  integration -> images [ltail=cluster_ci, label="  all ten jobs passed"];
+  images -> s1 [lhead=cluster_cd, label="  main only"];
   plan -> appr -> s1 -> mig -> apps -> ver;
-  ver -> ok [label="pass"]; ver -> rb [label="fail"];
-  ok -> up [style=dotted];
+  ver -> ok [label=" pass"]; ver -> rb [label=" fail"]; apps -> rb [label="  fail"];
 }
