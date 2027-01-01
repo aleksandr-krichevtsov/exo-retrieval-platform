@@ -200,17 +200,23 @@ export function RetrievePage() {
               </thead>
               <tbody>
                 <tr>
-                  <Td className="font-mono">wavelength_um</Td>
+                  <Td className="font-mono" translate="no">
+                    wavelength_um
+                  </Td>
                   <Td>Bin centre</Td>
                   <Td>{bins ? `${bins} values on the ${grid.data?.code} grid` : <Skeleton className="w-32" />}</Td>
                 </tr>
                 <tr>
-                  <Td className="font-mono">depth</Td>
+                  <Td className="font-mono" translate="no">
+                    depth
+                  </Td>
                   <Td>Transit depth</Td>
                   <Td>Between 0 and 1</Td>
                 </tr>
                 <tr>
-                  <Td className="font-mono">depth_err</Td>
+                  <Td className="font-mono" translate="no">
+                    depth_err
+                  </Td>
                   <Td>
                     <Tooltip content="1σ uncertainty of the transit depth">
                       <button
@@ -230,7 +236,10 @@ export function RetrievePage() {
                 <figcaption className="text-[0.8125rem] font-medium">
                   Example: the first rows of a correct file
                 </figcaption>
-                <pre className="overflow-x-auto rounded-control border border-border bg-bg p-3 font-mono text-[0.8125rem]">
+                <pre
+                  translate="no"
+                  className="overflow-x-auto rounded-control border border-border bg-bg p-3 font-mono text-[0.8125rem]"
+                >
                   {sampleCsv(grid.data.bins).split('\n').slice(0, 4).join('\n')}
                 </pre>
               </figure>

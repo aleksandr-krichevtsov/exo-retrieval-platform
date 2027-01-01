@@ -32,7 +32,7 @@ Dependencies installed by npm keep their own licences (each package's `package.j
 `package-lock.json`); the Python dependencies of the inference service are pinned in
 `services/inference/requirements.txt`, those of the AI assistant in `services/assistant/requirements.txt` and those of the ML
 pipeline bounded in `ml/requirements.txt`, each under its own licence. Those bundled into the built web
-interface include React, Radix UI, TanStack Query, Zustand, React Router, react-hook-form, zod and Tailwind CSS (MIT),
+interface include React, Radix UI, TanStack Query, Zustand, React Router, react-hook-form, zod, translation-resilience and Tailwind CSS (MIT),
 class-variance-authority (Apache License 2.0), Lucide icons (ISC) and the fonts Space Grotesk, IBM Plex Sans and IBM
 Plex Mono (SIL Open Font License 1.1, through the @fontsource packages).
 
