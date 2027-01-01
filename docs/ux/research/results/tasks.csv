@@ -1,1 +1,9 @@
 participant,task,outcome,time_s,errors,ease,notes
+P1,T1b,success,,,6,"685 K, 596 to 793 K. No T1a row: the attempt was interrupted (light-version.md); raw time 151 s, see findings.md"
+P1,T2,fail,,,7,"planet_b.csv: says that it does not load, no reason; planet_c.csv: would not use it, the input differs from the training data, nested sampling first"
+P2,T1a,success,28,,,Result 33806673
+P2,T1b,fail,,,7,Gave the 95% interval 596 to 793 K but not the temperature
+P2,T2,success,,,6,"planet_b.csv: quotes the message about depth_err; planet_c.csv: quotes the warning, would use the value only after nested sampling"
+P3,T1a,success,109,,,Result ed9645b1
+P3,T1b,success,,,5,"685 K, 596 to 793 K"
+P3,T2,fail,,,3,"planet_b.csv: says that it did not load, no reason; planet_c.csv: a warning appeared, would double-check"

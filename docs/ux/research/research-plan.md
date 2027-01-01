@@ -109,6 +109,10 @@ exoplanet or spectral data (yes / no). Not collected in the notes: name, age, em
   criteria, takes the time from the log of the platform, and drops T3, T4, the SUS, the interview, the signed form and the profiles. RQ1 to RQ3 are then answered only by two written questions, RQ4 and RQ5
   only for S1, RQ6 and RQ7 not at all. The last day for sessions moved to the morning of 27 December.
 - **29 December 2026:** the participants confirmed that their anonymised answers may also be analysed with Antigravity (Google) in addition to Claude (Anthropic); the same deletion deadline applies (chats containing raw answers deleted by 28 February 2027).
+- **29 December 2026, after the sessions:** `scripts/ux-times.mjs` attaches a result that opens after a second sign-in to the first sign-in and marks it; the light version describes this and the codes L1 to L4 of the written questions.
+- **31 December 2026, after the sessions:** three people took part in the light version on 26 December ([findings.md](findings.md)). The column "Actual profile" of Section 4 stays empty, because the profiles were dropped; what the
+  participants said about their work is in the findings. The Russian task sheet asked what happened with `planet_b.csv` but not why, unlike Card 2; the criterion of T2 was not changed.
+- **31 December 2026, after the result was known:** by the counting rule of the light version NFR-6 is not verified (2 valid attempts of 3). The author added a second reading by the sentence of the BA alone (all three within 3:00); reasons and weak points are in the findings, Section 2. The tables follow the rule.
 
 ## References
 

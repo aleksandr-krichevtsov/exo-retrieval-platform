@@ -1,1 +1,17 @@
 participant,question,statement,quote,theme
+P1,L1,Had to look for the place where files are uploaded,Пришлось поискать куда загружать файлы.,Finding the upload
+P1,L2,Was interrupted: the site crashed after the file upload and had to be entered again. Help by others: not answered; on 1 January 2027 the author reported that nobody helped,"перезайти на сайт, вылетал после загрузки файла",Failure after the upload
+P1,L3,Works in sales and logistics; never works with data,,Profile
+P1,L4,Would check a number again or compare it with other results,Перепроверю или сравню с другими результатами.,Trust: checking and comparing
+P2,L1,Everything was clear,все было понятно,No difficulty named
+P2,L2,Nobody helped; no break,,Conditions of the test
+P2,L3,Works in software testing in the financial sector; how often with data: not answered,,Profile
+P2,L4,A number computed by somebody else can be trusted; no condition named,"да, можно",Trust: without a condition
+P3,L1,Finds that everything looks simple for the target audience,для целевой аудитории всё просто выглядит,No difficulty named
+P3,L1,"Did not understand what to do with the table on the right (What the file must contain) and proposes an example, as on sites that validate input",единственное вот эта таблица справа находится. хз куда и как бы эти данные перенести,Format panel
+P3,L2,"No, only to get to know the context and the domain. Read as: no help and no break; the answer can be understood differently","нет, только ознакомиться с самим контекстом и доменом",Conditions of the test
+P3,L1,"Estimates 7 to 8 minutes for everything: signing in, getting to know the interface and the tasks","ну 7-8 минут с учетом логина, знакомства с интерфейсом и заданием",Own estimate of the time
+P3,L1,Went to My results and found the result there; which file is not said,,Finding a result again
+P3,L3,Described the task instead of the own work; occupation and work with data were not answered,,Profile
+P3,L4,Decides by the statistics and the warnings,на основе статистики и варнингов.,Trust: warnings and statistics
+P3,L4,Trusts more if the processing pipeline is clear,"если пайплайн обработки данных понятен, то больше доверия что ничего не сломалось по пути",Trust: a clear pipeline

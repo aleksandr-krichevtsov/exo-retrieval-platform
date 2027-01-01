@@ -142,7 +142,10 @@ export function summarise({ tasks, sus, problems }) {
     return judge(t.tried, t.success * 3 >= t.tried * 2);
   };
   return {
-    participants, perTask, nfr6, scores, susMean,
+    participants, perTask, nfr6,
+    // Who did another part of Task 1 but has no T1a row: the attempt was interrupted (light-version.md).
+    notCounted: participants.filter((p) => tasks.some((r) => r.participant === p && r.task === 'T1b') && !nfr6.some((r) => r.participant === p)),
+    scores, susMean,
     hypotheses: {
       'H-U1': judge(nfr6.length, nfr6.every((r) => r.met)), 'H-U2': twoOfThree('T2'), 'H-U3': twoOfThree('T3'), 'H-U4': twoOfThree('T4'),
       'H-U5': judge(scores.length, susMean >= SUS_AVERAGE),
@@ -158,10 +161,11 @@ export function toMarkdown(s) {
   const cell = (t) => t.replace(/\|/g, '\\|').replace(/\s+/g, ' ');
   const lines = [
     `Participants: ${s.participants.join(', ') || 'none'}`, '',
-    '| Task | Tried | Without help | With help | Failed | Errors seen (attempts watched) | Ease 1 to 7, mean | Time of the successes: median (min to max) |', '|---|---|---|---|---|---|---|---|',
+    '| Task | Counted | Without help | With help | Failed | Errors seen (attempts watched) | Ease 1 to 7, mean | Time of the successes: median (min to max) |', '|---|---|---|---|---|---|---|---|',
     ...s.perTask.map((t) => `| ${t.task} | ${t.tried} | ${t.success}${t.tried ? ` of ${t.tried} (${Math.round((100 * t.success) / t.tried)} %)` : ''} | ${t.help} | ${t.fail} | ${t.errors === null ? 'not observed' : `${t.errors} (${t.watched})`} | ${t.ease === null ? '-' : t.ease.toFixed(1)} | ${t.time ? `${clock(t.time.median)} (${clock(t.time.min)} to ${clock(t.time.max)})` : '-'} |`), '',
     '| NFR-6: UC-1 in at most 3:00 without help | Outcome of T1a | Result page | Met |', '|---|---|---|---|',
     ...s.nfr6.map((r) => `| ${r.participant} | ${r.outcome} | ${clock(r.time)} | ${r.met ? 'yes' : 'no'} |`), '',
+    ...(s.notCounted.length ? [`Attempts at T1a that do not count (no row, reason in findings.md): ${s.notCounted.join(', ')}`, ''] : []),
     `SUS: ${s.scores.map((x) => `${x.participant} ${x.score}`).join(', ') || 'no answers'}${s.susMean === null ? '' : `; mean ${s.susMean.toFixed(1)} (average of 500 products: ${SUS_AVERAGE})`}`, '',
     '| Hypothesis | Result |', '|---|---|', ...Object.entries(s.hypotheses).map(([k, v]) => `| ${k} | ${v} |`), '',
   ];

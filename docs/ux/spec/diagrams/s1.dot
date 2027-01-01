@@ -1,0 +1,25 @@
+// Source of the UX specification v0.2, drawn with Graphviz by build.mjs.
+digraph g {
+  graph [bgcolor="transparent", nodesep=0.35, ranksep=0.32, rankdir=TB]
+  node [fontname="IBM Plex Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EDF0F7", color="#4A5470", margin="0.14,0.07"]
+  edge [fontname="IBM Plex Sans", fontsize=11, color="#4A5470", arrowsize=0.7]
+  start [label="Start: signed in,\nNew retrieval", shape=ellipse, fillcolor="#E4DDFB"]
+  a1 [label="1. Choose or drop a CSV file"]
+  v [label="2. File valid?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
+  e1 [label="A1. Error in the dropzone:\nwhat is wrong, what is expected.\nNothing stored", fillcolor="#FAE4E2"]
+  m [label="3. Model version preselected;\nuser may change it"]
+  r [label="4. Run retrieval"]
+  s [label="Service answers?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
+  e2 [label="E1. Message with Retry;\nfile and choices are kept", fillcolor="#FAE4E2"]
+  e2b [label="E2. Session expired: sign-in dialog\nover the page, then the same step", fillcolor="#FAE4E2"]
+  p [label="Result page loaded?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
+  e3 [label="E3. Tried 3 times, then an error inside\nthe page; menu and session stay", fillcolor="#FAE4E2"]
+  o [label="Input like the\ntraining data?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
+  ok [label="5. Result page:\nparameters, intervals, plot,\nprovenance; chip In distribution", fillcolor="#DFF3E8"]
+  un [label="A2. Result page with the flag\nUnusual input, the reason and\nadvice to run nested sampling", fillcolor="#FCEFD0"]
+  end [label="End: result stored, private,\nlisted in My results", shape=ellipse, fillcolor="#E4DDFB"]
+  start -> a1 -> v; v -> m [label=" yes"]; v -> e1 [label=" no"]; e1 -> a1 [label=" choose another file"]
+  m -> r -> s; s -> p [label=" yes"]; s -> e2 [label=" no"]; e2 -> r [label=" retry"]; r -> e2b [label=" session expired"]; e2b -> r [label=" signed in"]
+  p -> o [label=" yes"]; p -> e3 [label=" no"]; e3 -> p [label=" reload"]
+  o -> ok [label=" yes"]; o -> un [label=" no"]; ok -> end; un -> end
+}

@@ -1,0 +1,23 @@
+// Source of the UX specification v0.2, drawn with Graphviz by build.mjs.
+digraph g {
+  graph [bgcolor="transparent", nodesep=0.35, ranksep=0.32, rankdir=TB]
+  node [fontname="IBM Plex Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EDF0F7", color="#4A5470", margin="0.14,0.07"]
+  edge [fontname="IBM Plex Sans", fontsize=11, color="#4A5470", arrowsize=0.7]
+  start [label="Start: curator signed in,\nRegistry", shape=ellipse, fillcolor="#E4DDFB"]
+  f [label="1. Set filters or search"]
+  q [label="Any matches?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
+  a1 [label="A1. Empty state: why it is empty,\nbutton Clear filters", fillcolor="#FCEFD0"]
+  t [label="2. Tick results; counter shows\nhow many are selected"]
+  x [label="3. Export selected"]
+  l [label="Terms allow export\nof every result?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
+  a3 [label="A3. None can be exported:\nexplanation, only Cancel", fillcolor="#FAE4E2"]
+  d [label="4. Dialog: list, file format"]
+  a2 [label="A2. Dialog names the results that\ncannot be exported and the terms;\noffers to export the rest", fillcolor="#FCEFD0"]
+  c [label="5. Confirm: file downloads"]
+  k [label="Download ok?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
+  e1 [label="E1. Message with Retry;\nselection is kept", fillcolor="#FAE4E2"]
+  end [label="End: CSV values and JSON provenance\nsaved; export recorded", shape=ellipse, fillcolor="#E4DDFB"]
+  start -> f -> q; q -> t [label=" yes"]; q -> a1 [label=" no"]; a1 -> f [label=" clear filters"]
+  t -> x -> l; l -> a3 [label=" none"]; l -> d [label=" all"]; l -> a2 [label=" some"]; a3 -> t [label=" cancel"]
+  d -> c; a2 -> c [label=" export the rest"]; c -> k; k -> end [label=" yes"]; k -> e1 [label=" no"]; e1 -> c [label=" retry"]
+}

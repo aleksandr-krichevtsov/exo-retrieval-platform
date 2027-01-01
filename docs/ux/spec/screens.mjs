@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+// Screenshots of the running application for the UX specification (ux-specification.html). They show real answers of the trained model
+// for the files of docs/ux/research/materials, not mockups.
+//
+//   node docs/ux/spec/screens.mjs http://localhost:8081
+// Needs: the stack with MODEL_BACKEND=surrogate, the seed db/scripts/load-abc-model.sh on a fresh database, npm ci in web/, and Chromium
+// of Playwright (or PLAYWRIGHT_CHROMIUM_PATH). It signs in as the invented users of the seed and shares two results.
+import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+const { chromium } = createRequire(`${root}web/package.json`)('@playwright/test');
+const BASE = process.argv[2] ?? 'http://localhost:8081';
+const OUT = fileURLToPath(new URL('./screens/', import.meta.url));
+const PASSWORD = 'Test-password-1'; // documented password of the invented test users, not a secret
+const FILES = `${root}docs/ux/research/materials/`;
+mkdirSync(OUT, { recursive: true });
+
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH, args: ['--no-proxy-server'] });
+const open = async (theme, height = 800) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height }, deviceScaleFactor: 1.5 });
+  await context.addInitScript((t) => localStorage.setItem('exo-theme', t), theme);
+  return context.newPage();
+};
+const shot = async (page, name, options = {}) => {
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${OUT}${name}.jpg`, type: 'jpeg', quality: 84, animations: 'disabled', ...options });
+  console.log(name);
+};
+const signIn = async (page, email) => {
+  await page.goto(`${BASE}/sign-in`);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'));
+  await page.waitForLoadState('networkidle');
+};
+const run = async (page, file) => {
+  await page.goto(`${BASE}/retrieve`);
+  await page.getByLabel('Spectrum file').setInputFiles(file);
+  await page.getByRole('button', { name: 'Run retrieval' }).click();
+  await page.waitForURL(/results\/[0-9a-f-]{36}$/);
+  await page.getByRole('heading', { name: 'Parameters' }).waitFor();
+  await page.getByRole('button', { name: /Close|Dismiss/ }).click({ timeout: 1500 }).catch(() => undefined);
+  return page.url();
+};
+
+// Researcher, theme Science: start page, format panel, refused file.
+const day = await open('light');
+await day.goto(`${BASE}/sign-in`);
+await day.getByLabel('E-mail').fill('tom.novak@example.org');
+await day.getByLabel('Password', { exact: true }).fill('not-the-password');
+await day.getByRole('button', { name: 'Sign in' }).click();
+await day.getByText('E-mail or password is not correct').waitFor();
+await shot(day, 'sign-in-failed');
+await signIn(day, 'tom.novak@example.org');
+await day.getByText('No results yet').waitFor();
+await shot(day, 'start-page');
+await day.goto(`${BASE}/retrieve`);
+await day.getByText('Example: the first rows').waitFor();
+await shot(day, 'new-retrieval');
+await day.getByLabel('Spectrum file').setInputFiles(`${FILES}planet_b.csv`);
+await day.getByText('The column depth_err is missing').waitFor();
+await shot(day, 'invalid-file');
+const a = await run(day, `${FILES}planet_a.csv`);
+await shot(day, 'result-science');
+await run(day, `${FILES}planet_c.csv`);
+await shot(day, 'result-unusual');
+
+// A page file that cannot be loaded: the error stays inside the page (UP-02).
+await day.goto(`${BASE}/results`);
+await day.route('**/assets/reports-*.js', (r) => r.abort());
+await day.getByRole('link', { name: 'Reports' }).first().click();
+await day.getByText('This page could not be opened').waitFor();
+await shot(day, 'page-error');
+
+// The same result in theme Space, the share dialog, and two shared results for the registry.
+const night = await open('dark');
+await signIn(night, 'tom.novak@example.org');
+await night.goto(a);
+await night.getByRole('heading', { name: 'Parameters' }).waitFor();
+await shot(night, 'result-space');
+await night.getByRole('button', { name: 'Share with registry' }).click();
+await shot(night, 'share-dialog');
+await night.getByRole('button', { name: 'Cancel' }).click();
+await night.goto(`${BASE}/results`);
+await night.locator('table a[href^="/results/"]').first().waitFor();
+const links = await night.locator('table a[href^="/results/"]').evaluateAll((l) => l.map((x) => x.href));
+for (const url of links) {
+  await night.goto(url);
+  const share = night.getByRole('button', { name: 'Share with registry' });
+  await night.getByRole('heading', { name: 'Parameters' }).waitFor();
+  if (!(await share.isVisible())) continue;
+  await share.click();
+  await night.getByRole('dialog').getByRole('button', { name: 'Share with registry' }).click();
+  await night.getByText('Result shared with the registry').waitFor();
+}
+
+// Curator: registry, export dialog, nothing found.
+const curator = await open('dark');
+await signIn(curator, 'anna.weber@example.org');
+const boxes = curator.locator('tbody').getByRole('checkbox');
+await boxes.nth(0).check();
+await boxes.nth(1).check();
+await shot(curator, 'registry');
+await curator.getByRole('button', { name: 'Export selected' }).click();
+await curator.getByRole('button', { name: /Export 2 results/ }).waitFor();
+await shot(curator, 'export-dialog');
+const light = await open('light');
+await signIn(light, 'anna.weber@example.org');
+await light.getByLabel(/ from$/).fill('5000');
+await light.getByText('No shared results match these filters').waitFor();
+await shot(light, 'registry-empty');
+
+// Component library: buttons, controls, messages and navigation on the page /design-system of the application.
+for (const [theme, name] of [['dark', 'components-space'], ['light', 'components-science']]) {
+  const page = await open(theme, 900);
+  await page.goto(`${BASE}/design-system`);
+  await page.waitForLoadState('networkidle');
+  const part = (title) => page.locator('section', { has: page.getByRole('heading', { name: title, exact: true }) }).boundingBox();
+  const [top, bottom] = [await part('Buttons: variants and states'), await part('Navigation and progress')];
+  await shot(page, name, { fullPage: true, clip: { x: top.x - 16, y: top.y - 16, width: top.width + 32, height: bottom.y + bottom.height - top.y + 32 } });
+}
+await browser.close();

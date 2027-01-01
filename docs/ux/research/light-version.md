@@ -10,7 +10,7 @@ to open the platform and go through a short scenario. No session had been held a
 |---|---|---|
 | Duration, form | 45–60 min, call with shared screen | 5–10 min, alone, messages in a chat; or the participant sits at the author's computer |
 | Consent | signed form | the participant answers "I agree" to the text below. No name is stored with the answers. Item 10.4 of the thesis rules and Section 2.8 of the BA ask for written consent; the author reads a written message as such, the university has not confirmed this |
-| Tasks | T0 to T4 | sign-in (not judged), **T1a, T1b, T2** with the same files and the same wording |
+| Tasks | T0 to T4 | sign-in (not judged), **T1a, T1b, T2** with the same files and the same wording (*note of 1 January 2027: the Russian sheet that was sent did not ask why `planet_b.csv` fails, see [findings.md](findings.md), Section 3*) |
 | Time | stopwatch | **request log of the platform**: from the sign-in to the first result page |
 | Interview | 10–15 min | two written questions (3 and 4 below) |
 | SUS | yes | no; instead the Single Ease Question after each task, 1 very difficult to 7 very easy [1] |
@@ -64,7 +64,7 @@ stops and writes where; that is a useful result too. The introduction about the 
 - **T1a** is `success` when the result page of `planet_a.csv` opened within 6:00 without help (question 2), `help` if somebody helped, `fail` otherwise. NFR-6 is met within 3:00.
 - **T1b** is `success` when the answer is 685 K and 596 to 793 K. **T2** is `success` under the criteria of the test plan, judged from the written answers. Neither gets a time.
 - Written answers to Questions 1–4 go to `results/statements.csv` under codes `L1`–`L4` (keeping them distinct from the full interview guide numbers); any usability issue goes to `results/problems.csv`.
-- Who took a break in Task 1 gets no T1a row. The attempt is still reported, with its raw time and the reason, and does not count towards the three participants of NFR-6.
+- Who took a break in Task 1 gets no T1a row. The attempt is still reported, with its raw time and the reason, and does not count towards the three participants of NFR-6. *(Note of 1 January 2027: the rule is unchanged; how it was applied to P1 is in [findings.md](findings.md), Section 2.)*
 - `planet_b.csv` is refused by the page itself before the upload, so the log does not show it.
 - `errors` stays empty, because nobody watched. If the participant sat next to the author, the author counts errors as in the test plan and keeps silent.
 

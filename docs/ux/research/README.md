@@ -1,9 +1,9 @@
 # User research and usability test (criterion Refined UX)
 
-**Status on 26 December 2026: prepared, no session held yet. The invited people declined the full session, so a [light version](light-version.md) was added.** This folder holds the kit: plan, scripts, forms and empty data
-files. It contains no result of a participant. Results are added to `results/` after the sessions, under the codes P1–P3 only.
+**Status on 31 December 2026: the [light version](light-version.md) was held with three participants on 26 December; results in [findings.md](findings.md).
+BA NFR-6: not verified by the rule fixed before the test (2 valid attempts of the 3 needed: 0:28, 1:49); counted by the BA sentence alone, all three are within 3 min (2:31 with a failure of the site reported by P1); this second reading was added after the result was known.** This folder holds the kit (plan, scripts, forms), the data tables under the codes P1–P3 and the findings. The full session was not held, because the invited people declined it.
 
-Why: the UX specification v0.1 ([ux-specification.pdf](../ux-specification.pdf), Sections 2 and 11) calls its personas
+Why: the UX specification v0.1 ([PDF](../ux-specification-v0.1.pdf), Sections 2 and 11) calls its personas
 hypothetical and plans a usability test; the expert review of the criterion named the same two gaps (no primary user research,
 no test). BA requirement NFR-6 sets the measurable target: at least three volunteers who have not used the platform each complete
 use case UC-1 in at most 3 minutes without help.
@@ -21,7 +21,8 @@ use case UC-1 in at most 3 minutes without help.
 | [sus-questionnaire.md](sus-questionnaire.md) | participant | System Usability Scale, English and Russian |
 | [observer-sheet.md](observer-sheet.md) | author | One copy per participant: times, errors, answers, quotes |
 | [materials/](materials) | participant | Three spectrum files for the tasks and the script that makes them |
-| [results/](results) | analysis | Empty tables `tasks.csv`, `sus.csv`, `problems.csv`, `statements.csv`; columns explained in [usability-test-plan.md](usability-test-plan.md#7-data-tables) |
+| [findings.md](findings.md) | everybody | Results of 26 December: tasks, hypotheses, problems, changes, limits |
+| [results/](results) | analysis | Tables `tasks.csv`, `problems.csv`, `statements.csv`, and `sus.csv` (empty: no SUS in the light version); columns explained in [usability-test-plan.md](usability-test-plan.md#7-data-tables) |
 
 Summary of the filled tables: `node scripts/ux-summary.mjs`; times of the light version: `bash infra/scripts/ux-times.sh [hours]` (default 24 hours; both from the repository root).
 
@@ -46,9 +47,10 @@ with the trained model `surrogate-maf5-0.1.0` and 50 shared results of held-out 
 The number in T4 depends on what the registry holds; on the deployed platform the author reads it in a dry run before the first
 session. These values say that the tasks work; they say nothing about usability.
 
-## UX specification v0.1 source check (for v0.2)
+## UX specification
 
-`docs/ux/` holds only the compiled PDF ([ux-specification.pdf](../ux-specification.pdf)) and [design-tokens.json](../design-tokens.json); no editable source file of v0.1 exists in the repository or local stage-2 exports. Session U2 will therefore build UX specification v0.2 from new editable sources using `design-tokens.json`, v0.1's structure, real application screenshots (with any AI-rendered images labelled per thesis rules 7.6 and 10.3), updated personas, usability results, and the interactive-prototype justification (live application + `/design-system`).
+Version 0.2 ([ux-specification.pdf](../ux-specification.pdf)) is built from [../spec/](../spec) (HTML, Graphviz, screenshots of the running application) and includes these results. No editable source of
+version 0.1 existed; its PDF is kept as [ux-specification-v0.1.pdf](../ux-specification-v0.1.pdf).
 
 ## Attribution
 
@@ -57,4 +59,4 @@ Instruments 2(1), 45–61 (2023), doi:10.1093/rasti/rzad001; data: Zenodo record
 Changes: one column removed (`planet_b.csv`); error bars multiplied by three and noise added (`planet_c.csv`).
 The SUS questionnaire is by John Brooke (see its file).
 
-The kit was drafted with Claude (Anthropic) for the author, who reviews it and holds the sessions himself.
+The kit was drafted with Claude (Anthropic) for the author, who reviews it and holds the sessions himself. The findings were drafted with Claude from the answers and the log times.

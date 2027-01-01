@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UX Design Specification · Exo Retrieval platform · v0.2</title>
+<style>
+@font-face{font-family:Grotesk;font-weight:600;src:url(../../../web/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2)}
+@font-face{font-family:Plex;font-weight:400;src:url(../../../web/node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2)}
+@font-face{font-family:Plex;font-weight:600;src:url(../../../web/node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2)}
+@font-face{font-family:Mono;src:url(../../../web/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2)}
+@page{size:A4 landscape;margin:11mm 12mm 13mm}
+*{box-sizing:border-box}
+body{font:9.6pt/1.42 Plex,sans-serif;color:#131A30;margin:0}
+h1,h2,h3{font-family:Grotesk,sans-serif;font-weight:600;line-height:1.2;margin:0 0 6px}
+h1{font-size:26pt}h2{font-size:17pt;break-before:page}h3{font-size:11.5pt;margin-top:10px}
+p{margin:0 0 6px}ul{margin:0 0 6px;padding-left:16px}li{margin-bottom:2px}
+.sub{color:#4A5470}svg{display:block;width:100%;height:auto;max-height:150mm}svg text{font-family:Plex,sans-serif}.nw{white-space:nowrap}.two,.wide{align-items:start}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;align-items:start}.crop{max-height:62mm;object-fit:cover;object-position:top}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.wide{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+table{border-collapse:collapse;width:100%;font-size:8.5pt;line-height:1.35;margin:3px 0 8px}
+th{background:#EDF0F7;text-align:left;font-weight:600}th,td{border:1px solid #D3D9E6;padding:3px 6px;vertical-align:top}tr{break-inside:avoid}
+code{font-family:Mono,monospace;font-size:.92em}td i{display:inline-block;width:10px;height:10px;border:1px solid #858EA8;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.note{border:1px solid #7A4F00;background:#FCEFD0;border-radius:8px;padding:7px 10px;margin:6px 0 9px}
+figure{margin:4px 0 8px;break-inside:avoid}figure img{width:100%;border:1px solid #D3D9E6;border-radius:5px;display:block}figure.d img{border:0;max-height:150mm;object-fit:contain}
+figcaption{font-size:8.4pt;color:#4A5470;margin-top:3px}figcaption b{color:#131A30}
+.nav svg{max-height:88mm}.title{padding-top:38mm}.title table{width:auto;font-size:10pt}.title td{border:0;padding:2px 26px 2px 0}.title td:first-child{color:#4A5470}
+a{color:#5236D9}
+</style>
+</head>
+<body>
+<section class="title">
+<p class="sub">Diploma project · criterion Refined UX</p>
+<h1>UX Design Specification<br>Exo Retrieval platform</h1>
+<p>Interaction scenarios, navigation, visual style, component library, key screens and usability test of a web platform<br>for fast, traceable retrieval of exoplanet atmospheric parameters.</p>
+<br>
+<table>
+<tr><td>Student</td><td>Aleksandr Krichevtsov, group LR-22</td></tr>
+<tr><td>Project topic</td><td>Neural Surrogate Models for Exoplanet Atmospheric Retrieval from Transit Spectra: A Comparison with Classical Bayesian Inference</td></tr>
+<tr><td>Supervisor</td><td>Vasili Braga</td></tr>
+<tr><td>Version, date</td><td>0.2, 1 January 2027 (0.1: 15 November 2026)</td></tr>
+<tr><td>Repository</td><td>https://github.com/aleksandr-krichevtsov/exo-retrieval-platform</td></tr>
+</table>
+</section>
+
+<h2>1. Purpose, scope and state of the work</h2>
+<p>The platform takes a transit spectrum of an exoplanet and returns its atmospheric parameters with credible intervals, a reliability flag and a provenance record. Results can be shared with a registry and exported for publication. This document fixes how people use it. Identifiers such as UC-1, US-2.1 and NFR-7 refer to the business analysis (BA) of the project.</p>
+<div class="note"><b>State of the work on 1 January 2027.</b> The interface is built and deployed. The screens of Section 7 are screenshots of the running application with the trained model, not mockups; their numbers are its real answers for the test files. A light usability test with three participants was held on 26 December 2026 (Section 10). <b>BA NFR-6 is not verified</b> by the rule fixed before the test (2 valid attempts of the 3 needed); counted by the sentence of the BA alone, all three are within 3:00, a reading added after the result was known. The full test and the interviews were not held.</div>
+<div class="two"><div>
+<h3>What changed since version 0.1</h3>
+<table>
+<tr><th>Remark of the expert review or open item of 0.1</th><th>Version 0.2</th></tr>
+<tr><td>No interactive prototype</td><td>The working application is the prototype; reasons in Section 11</td></tr>
+<tr><td>Inconsistencies between flowcharts, text and rendered mockups</td><td>Mockups replaced by screenshots; flowcharts, texts and limits compared with the code (for example the file limit: 100 MB, not 1 MB)</td></tr>
+<tr><td>No user research, no methodology or data</td><td>Method, sample, data and limits in Sections 2 and 10. The research is small: written answers of three people, no interviews</td></tr>
+<tr><td>Test planned but not run: no metrics, priorities or revisions</td><td>Test run; success, time, ease, six problems with severity, four of them led to changes (Section 10)</td></tr>
+</table>
+</div><div>
+<h3>How the parts are linked</h3>
+<table>
+<tr><th>Scenario</th><th>Navigation nodes (Figure 4)</th><th>Screens</th><th>Requirements</th></tr>
+<tr><td>S1 Retrieve one spectrum</td><td>My results → New retrieval → Result page</td><td>Figures 6, 7, 8, 15, 16, 17</td><td>UC-1; US-2.1, US-4.2, US-5.1; NFR-1, NFR-6</td></tr>
+<tr><td>S2 Find and export</td><td>Registry → Export dialog</td><td>Figures 10, 11, 12</td><td>UC-2; US-5.2, US-6.1, US-1.3</td></tr>
+<tr><td>S3 Sign in and share</td><td>Sign in → My results → Result page → Share dialog</td><td>Figures 5, 7, 9, 15</td><td>US-5.4, US-5.1; NFR-4</td></tr>
+</table>
+<p><b>Not in this document:</b> layouts for phones and tablets (criterion Adaptive UI, <code>docs/adaptive</code>), the assistant and the live analytics pages (<code>docs/ai-assistant</code>, <code>docs/realtime-analytics</code>).</p>
+</div></div>
+
+<h2>2. Users and what the design is based on</h2>
+<div class="two"><div>
+<h3>Roles</h3>
+<table>
+<tr><th>Role</th><th>Who</th><th>Can do</th></tr>
+<tr><td>Researcher</td><td>Retrieval scientist</td><td>Upload spectra and batches, see own results and reports, share own results</td></tr>
+<tr><td>Curator</td><td>Archive data curator</td><td>Search the registry, select shared results, export them</td></tr>
+<tr><td>Administrator</td><td>ML engineer (the project author)</td><td>See models, datasets and parameters; use the registry</td></tr>
+<tr><td>Guest</td><td>Visitor without an account</td><td>Read public result pages</td></tr>
+</table>
+<h3>User research: goal, method, sample</h3>
+<p><b>Goal:</b> replace the assumptions behind the personas with what people say, and find what stops a first-time user in scenario S1. <b>Planned:</b> interview, moderated test and SUS with three people. <b>Done:</b> the invited people declined 45 to 60 minutes with a signed form, so a light version was written before the first session: two tasks alone on the deployed platform, consent by message, four written questions, time from the request log.</p>
+<table>
+<tr><th>Code</th><th>What the participant said about work and data</th></tr>
+<tr><td>P1</td><td>Sales and logistics; never works with data</td></tr>
+<tr><td>P2</td><td>Software testing in the financial sector; how often with data: not answered</td></tr>
+<tr><td>P3</td><td>Occupation and work with data: not answered</td></tr>
+</table>
+<p>Convenience sample. Nobody said that they work in astronomy or physics, so the sample does not represent the two personas.</p>
+</div><div>
+<h3>Insights and where they come from</h3>
+<table>
+<tr><th>Source</th><th>What it gave the design</th></tr>
+<tr><td>Literature (BA 1.2)</td><td>Neural posteriors can be overconfident, so reliability is shown on every result</td></tr>
+<tr><td>Trials of existing tools (BA 1.3)</td><td>Classical tools need large data files and minutes per spectrum; no tool shows a reliability flag or stores provenance with a result</td></tr>
+<tr><td>Reply of a public exoplanet archive, 12 November 2026 (paraphrased)</td><td>Values reach the archive through peer-reviewed papers, so the export is built for authors and curators</td></tr>
+<tr><td>Test, P1</td><td>Trusts a number after checking it again or comparing it with other results</td></tr>
+<tr><td>Test, P3</td><td>Decides by the statistics and the warnings, and trusts more if the processing pipeline is clear: supports the flag and the provenance panel</td></tr>
+<tr><td>Test, P2</td><td>Would trust a number of somebody else without a condition: the warning must reach people who do not ask for it</td></tr>
+<tr><td>Test, P1 and P3</td><td>The place of the upload and the panel with the file format were not clear: both changed (Section 10)</td></tr>
+</table>
+</div></div>
+
+<h3 style="break-before:page;font-size:17pt;margin-top:0">2. Users (continued): personas</h3>
+<p>The two personas come from the BA (Section 2.2). They were built from documents and trials of tools and <b>remain hypothetical</b>: nobody in the test said that they have one of these occupations. Each statement is marked with what supports it. No third persona was invented for the participants.</p>
+<div class="two"><div>
+<h3>Tom Novak, PhD student preparing for the Ariel mission (scenarios S1, S3)</h3>
+<table>
+<tr><th>Statement</th><th>Basis on 31 December 2026</th></tr>
+<tr><td>Runs a classical retrieval code for minutes to hours per spectrum; wants to screen hundreds of targets</td><td>Assumption, from literature and tool trials</td></tr>
+<tr><td>Needs a first-pass result in seconds</td><td>Assumption</td></tr>
+<tr><td>Needs a clear warning when a result should not be trusted</td><td>Supported by P1, P2 and P3, none of whom said that they work in science: none would use the flagged value as it is. P1 and P2 repeat the reason of the warning, P3 only refers to it</td></tr>
+<tr><td>Fears overconfident error bars that he cannot detect</td><td>Assumption, from literature</td></tr>
+</table>
+</div><div>
+<h3>Dr Anna Weber, data curator at a public exoplanet archive (scenario S2)</h3>
+<table>
+<tr><th>Statement</th><th>Basis on 31 December 2026</th></tr>
+<tr><td>Maintains tables of planet parameters taken from peer-reviewed papers</td><td>Supported by the reply of a public archive</td></tr>
+<tr><td>Needs atmospheric parameters with their method and provenance</td><td>Assumption; P3, whose occupation is not known, trusts a value more if the pipeline is clear</td></tr>
+<tr><td>Fears publishing numbers that later prove unreliable</td><td>Assumption; scenario S2 was not tested</td></tr>
+</table>
+</div></div>
+
+<h2>3. Key scenarios</h2>
+<h3>S1. Retrieve the atmospheric parameters of one spectrum</h3>
+<p class="sub">Actor: researcher. Source: UC-1; stories US-2.1, US-4.2, US-5.1. Goal: a first-pass result with a clear statement of whether it can be trusted. Tested in Section 10.</p>
+<div class="wide"><div>
+<p><b>Start.</b> The researcher is signed in, sees My results and presses Upload a spectrum (or New retrieval in the sidebar).</p>
+<table>
+<tr><th>#</th><th>User does</th><th>System responds</th><th>Screen</th><th>Why this step</th></tr>
+<tr><td>1</td><td>Drops a CSV file on the dropzone or presses Choose a file</td><td>Shows the file name and size; starts validation at once</td><td>New retrieval</td><td>The file is the only required input, so it comes first</td></tr>
+<tr><td>2</td><td>Waits (well under a second)</td><td>Checks columns, number of bins, wavelength grid and value ranges; the stepper marks Validate as done</td><td>New retrieval</td><td>Errors are found before any computation and before anything is stored</td></tr>
+<tr><td>3</td><td>Leaves the preselected model version or picks another</td><td>Lists only versions that passed their calibration report</td><td>New retrieval</td><td>The safe choice is the default</td></tr>
+<tr><td>4</td><td>Presses Run retrieval</td><td>Button shows Running; the result page opens by itself</td><td>New retrieval</td><td>One explicit action starts the computation</td></tr>
+<tr><td>5</td><td>Reads the result</td><td>Shows each value with 68% and 95% intervals, the spectrum, the reliability chip and the provenance</td><td>Result page</td><td>Value, uncertainty and trust are visible together</td></tr>
+</table>
+<ul>
+<li><b>A1. Invalid file.</b> The dropzone says what is wrong and what is expected (Figure 6). Nothing is stored. Another file or a sample file can be chosen.</li>
+<li><b>A2. Unusual input.</b> The result is stored and shown with the flag, the reason and the advice to run full nested sampling (Figure 8).</li>
+<li><b>E1. Inference service does not answer.</b> Message with Retry; the file and the model stay in the form.</li>
+<li><b>E2. Session expired.</b> Sign-in dialog over the page; after signing in the researcher returns to the same step.</li>
+<li><b>E3. The result page cannot be loaded</b> (new in 0.2, problem UP-02). Its file is requested up to three times; then an error inside the page says that nothing stored is lost. Menu and session remain (Figure 17).</li>
+</ul>
+<p><b>Successful end.</b> The result is stored as private, appears in My results, and a short confirmation is shown.</p>
+</div><figure class="d">{{s1}}<figcaption><b>Figure 1.</b> Flow of scenario S1 with alternative branches.</figcaption></figure></div>
+
+<h2>3. Key scenarios (continued)</h2>
+<h3>S2. Find shared results and export them</h3>
+<p class="sub">Actor: archive data curator. Source: UC-2; stories US-5.2, US-6.1, US-1.3. Goal: a file with values, method and provenance for a publication or an archive. Not tested with users.</p>
+<div class="wide" style="grid-template-columns:1fr 1.05fr"><div>
+<p><b>Start.</b> The curator signs in; the start page is the Registry.</p>
+<table>
+<tr><th>#</th><th>User does</th><th>System responds</th><th>Screen</th><th>Why this step</th></tr>
+<tr><td>1</td><td>Types a result ID or sets filters (model, reliability, parameter range)</td><td>Updates the table and the counter while typing</td><td>Registry</td><td>Curators look for a set of results, not for one page</td></tr>
+<tr><td>2</td><td>Ticks the results to export</td><td>Shows how many are selected and enables Export selected</td><td>Registry</td><td>The selection is visible before any dialog opens</td></tr>
+<tr><td>3</td><td>Presses Export selected</td><td>Opens the dialog with the results, their training data and whether the terms allow the export</td><td>Export dialog</td><td>The curator sees what leaves the platform and under which terms</td></tr>
+<tr><td>4</td><td>Chooses the file format and confirms</td><td>Starts the download: CSV with values, JSON with values and provenance, or both</td><td>Export dialog</td><td>One confirmation, with the number of results on the button</td></tr>
+<tr><td>5</td><td>Gets the file</td><td>Confirms the download with a short message</td><td>Registry</td><td>The curator stays where the next selection starts</td></tr>
+</table>
+<ul>
+<li><b>A1. No matches.</b> Empty state that repeats the filters and offers Clear filters (Figure 11).</li>
+<li><b>A2. Some results cannot be exported.</b> The dialog names them and the terms of the dataset, and offers to export the rest. All results of the deployed model may be exported, so this branch has no screenshot; the test <code>web/e2e/registry.spec.ts</code> covers it.</li>
+<li><b>A3. No selected result can be exported.</b> The dialog explains why; the only action is Cancel.</li>
+<li><b>E1. Download fails.</b> Message with Retry; the selection is kept.</li>
+</ul>
+<p><b>Successful end.</b> The file is on the curator's computer and the export is recorded.</p>
+</div><figure class="d">{{s2}}<figcaption><b>Figure 2.</b> Flow of scenario S2 with alternative branches.</figcaption></figure></div>
+
+<h2>3. Key scenarios (continued)</h2>
+<h3>S3. Sign in and share a result with the registry</h3>
+<p class="sub">Actor: researcher. Source: stories US-5.4, US-5.1. Goal: make an own result visible to curators, knowing what sharing means. Sharing was not tested with users.</p>
+<div class="wide"><div>
+<p><b>Start.</b> A guest opens the platform and sees Sign in.</p>
+<table>
+<tr><th>#</th><th>User does</th><th>System responds</th><th>Screen</th><th>Why this step</th></tr>
+<tr><td>1</td><td>Enters e-mail and password, presses Sign in</td><td>Checks the credentials and opens My results</td><td>Sign in</td><td>Uploads and results are private, so the account comes first</td></tr>
+<tr><td>2</td><td>Opens a result from the list</td><td>Shows the result page; the visibility chip says Private</td><td>My results, Result page</td><td>The state of the result is visible before the action</td></tr>
+<tr><td>3</td><td>Presses Share with registry</td><td>Opens a dialog: curators will see the result; a shared result cannot be changed or deleted</td><td>Share dialog</td><td>Sharing cannot be undone, so the consequence is stated before the confirmation</td></tr>
+<tr><td>4</td><td>Confirms</td><td>Changes the chip to Shared with the date, and shows a success message</td><td>Result page</td><td>The same word is used on the button, the chip and the message</td></tr>
+</table>
+<ul>
+<li><b>A1. Wrong e-mail or password.</b> Message above the form; the e-mail is kept, the password is cleared; link to reset the password (Figure 5).</li>
+<li><b>A2. Cancel in the dialog.</b> Nothing changes; the result stays private.</li>
+<li><b>A3. The result is flagged.</b> Sharing is allowed; the flag stays visible to curators.</li>
+<li><b>E1. Saving fails.</b> Message with Retry; the result stays private.</li>
+</ul>
+<p><b>Successful end.</b> Curators can find the result in the registry.</p>
+</div><figure class="d">{{s3}}<figcaption><b>Figure 3.</b> Flow of scenario S3 with alternative branches.</figcaption></figure></div>
+
+<h2>4. Navigation scheme</h2>
+<figure class="d nav">{{navigation}}<figcaption><b>Figure 4.</b> Navigation scheme. Violet: sections of the sidebar. Yellow: administrator only. Folded corner: dialogs. Dashed arrows: secondary transitions.</figcaption></figure>
+<div class="two"><div>
+<table>
+<tr><th>Section</th><th>Guest</th><th>Researcher</th><th>Curator</th><th>Administrator</th></tr>
+<tr><td>Sign in, Create account, Reset password</td><td>yes</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td>Public result page, design system page</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>My results, New retrieval, Batches</td><td>–</td><td>yes</td><td>–</td><td>–</td></tr>
+<tr><td>Registry with export</td><td>–</td><td>–</td><td>yes</td><td>yes</td></tr>
+<tr><td>Reports, Live analytics, Assistant</td><td>–</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Models and data</td><td>–</td><td>–</td><td>–</td><td>yes</td></tr>
+</table>
+<p>A section that a role cannot use is not in the sidebar; a direct link to it opens a page that says which role is needed. Whether researchers should also browse the registry is still open: the light test did not ask.</p>
+</div><div>
+<ul>
+<li><b>Main way to move:</b> a persistent sidebar; the active section is marked by a bar and a different surface tone, not by colour alone. On phones a bottom tab bar.</li>
+<li><b>Depth:</b> at most three levels (section → list → item), with breadcrumbs.</li>
+<li><b>Dialogs</b> only for decisions that end a task (Share, Export), for signing in again and for settings.</li>
+<li><b>Actions for the key tasks:</b> S1 two on one page (choose a file, Run retrieval); S2 three (select, Export selected, confirm); sharing two.</li>
+<li><b>Page states:</b> loading (skeleton in the shape of the content), empty (reason and next action), error (what failed and a way out, the menu keeps working), success (short confirmation that names the action).</li>
+</ul>
+</div></div>
+
+<h2>5. Visual style</h2>
+<div class="two"><div>
+<h3>Principles</h3>
+<ul>
+<li><b>The numbers are the content.</b> Values, intervals and identifiers get the most contrast and a monospace face.</li>
+<li><b>Trust is always visible.</b> The reliability state has a fixed place and a fixed vocabulary on every screen.</li>
+<li><b>Two themes, one system.</b> Space is a dark theme for long work with plots; Science is a light theme for reading, printing and projecting. Same tokens, components and layout; the choice is remembered.</li>
+<li><b>Quiet structure.</b> Hierarchy comes from outlines and two surface tones, not from shadows or gradients.</li>
+</ul>
+<h3>Typography</h3>
+<table>
+<tr><th>Role</th><th>Typeface</th></tr>
+<tr><td>Page and panel titles</td><td>Space Grotesk</td></tr>
+<tr><td>Text, labels, buttons</td><td>IBM Plex Sans, 15 px at the standard text size, line height 1.5</td></tr>
+<tr><td>Numbers, identifiers, file names</td><td>IBM Plex Mono</td></tr>
+</table>
+<p>All three are open fonts (SIL Open Font License). Sizes are relative, so they follow the browser and the Display settings. Sentence case everywhere.</p>
+<h3>Layout, shape, motion</h3>
+<ul>
+<li>Sidebar 232 px; result page in two columns of about 3:2 from 1440 px, one column below.</li>
+<li>Outline icons, always with a text label or an accessible name.</li>
+<li>Motion only to confirm an action; switched off when the system asks for reduced motion.</li>
+</ul>
+</div><div>
+<h3>Colour tokens</h3>
+<table><tr><th>Token</th><th>Role</th><th>Space</th><th>Science</th></tr>{{colours}}</table>
+<p>Source: <code>docs/ux/design-tokens.json</code>. Contrast of every pair: Section 12.</p>
+</div></div>
+
+<h2>6. Component library</h2>
+<p>React, TypeScript and Tailwind CSS; components of shadcn/ui (MIT licence) are copied into the project and restyled with the tokens, the others are written in the project. The library is a live page of the application, <code>/design-system</code>, so it cannot drift from the product (Figures 13 and 14).</p>
+<table>
+<tr><th>Component</th><th>Source</th><th>Variants and states</th><th>Used in</th></tr>
+<tr><td>Button</td><td>shadcn/ui</td><td>primary, secondary, ghost, danger; hover, focus, disabled, loading</td><td>All screens</td></tr>
+<tr><td>Text field, Select, Checkbox</td><td>shadcn/ui</td><td>default, focus, error with message, disabled</td><td>Sign in, New retrieval, Registry</td></tr>
+<tr><td>Table</td><td>shadcn/ui</td><td>header, row, numeric cells right-aligned in the monospace face</td><td>Result page, My results, Registry</td></tr>
+<tr><td>Dialog</td><td>shadcn/ui</td><td>focus stays inside and returns on close</td><td>Share, Export, Session expired</td></tr>
+<tr><td>Alert (message)</td><td>shadcn/ui</td><td>success, information, warning, error; icon + title + text</td><td>All screens</td></tr>
+<tr><td>Status chip</td><td>shadcn/ui</td><td>In distribution, Unusual input, Failed, Running, Queued, Done, Private, Shared, Public</td><td>Result page, Registry, Batches</td></tr>
+<tr><td>Tabs, Pagination, Tooltip, Skeleton, Toast</td><td>shadcn/ui</td><td>active and inactive; loading; short confirmation</td><td>Result page, lists</td></tr>
+<tr><td>File dropzone</td><td>own</td><td>default, drag over, accepted, error</td><td>New retrieval, Batches</td></tr>
+<tr><td>Stepper</td><td>own</td><td>done, current, upcoming, failed</td><td>New retrieval</td></tr>
+<tr><td>Empty state</td><td>own</td><td>icon, reason, next action</td><td>Lists</td></tr>
+<tr><td>Interval bar, Spectrum plot</td><td>own</td><td>95% line, 68% band, median mark; points with 1σ error bars and a text alternative</td><td>Result page</td></tr>
+</table>
+
+<h2>7. Key screens</h2>
+<p>Screenshots of the application with the trained model <code>surrogate-maf5-0.1.0</code> on a local stack, after the changes of Section 10. Users are invented test accounts; spectra are the files of the usability test, derived from the ABC database (Changeat and Yip 2023, CC BY 4.0).</p>
+<div class="two">
+<figure><img src="screens/sign-in-failed.jpg" alt="Sign in after a failed attempt"><figcaption><b>Figure 5. Sign in after a failed attempt</b> (S3, A1). The message says what happened and what to do; the e-mail is kept; the password field is marked and has its own text.</figcaption></figure>
+<figure><img src="screens/invalid-file.jpg" alt="Refused file"><figcaption><b>Figure 6. Invalid file</b> (S1, A1), task T2 of the test. The stepper shows where the process stopped, the dropzone names the missing column, Run retrieval is disabled with the reason beside it.</figcaption></figure>
+</div>
+<figure style="break-before:page"><img style="max-height:158mm;object-fit:contain" src="screens/result-space.jpg" alt="Result page, theme Space"><figcaption><b>Figure 7. Result page, theme Space</b> (S1 step 5; S3 step 2), task T1 of the test. Name and reliability chip first; value, 68% and 95% intervals and an interval bar; reliability and provenance on the right. The input spectrum follows below.</figcaption></figure>
+<div class="two" style="break-before:page">
+<figure><img src="screens/result-unusual.jpg" alt="Result with the flag Unusual input"><figcaption><b>Figure 8. Result with the flag Unusual input</b>, theme Science (S1, A2). The warning gives the reason and the next step. All three participants referred to it; P3 called it an error.</figcaption></figure>
+<figure><img src="screens/share-dialog.jpg" alt="Share dialog"><figcaption><b>Figure 9. Share dialog</b> (S3, step 3). The consequence is stated before the confirmation.</figcaption></figure>
+<figure><img src="screens/registry.jpg" alt="Registry"><figcaption><b>Figure 10. Registry</b> (S2, steps 1 and 2). Reliability and visibility as chips with words; the number of selected results beside the export button.</figcaption></figure>
+<figure><img src="screens/registry-empty.jpg" alt="Registry, nothing found"><figcaption><b>Figure 11. Registry, nothing found</b> (S2, A1). The empty state repeats the filters and offers the way out.</figcaption></figure>
+</div>
+<div class="three" style="break-before:page">
+<figure><img src="screens/export-dialog.jpg" alt="Export dialog"><figcaption><b>Figure 12. Export dialog</b> (S2, step 3). Each result with its training data and whether the terms allow the export; the button says how many results will be exported.</figcaption></figure>
+<figure><img src="screens/components-space.jpg" alt="Buttons, controls, messages and navigation in theme Space"><figcaption><b>Figure 13.</b> Part of the page /design-system, theme Space.</figcaption></figure>
+<figure><img src="screens/components-science.jpg" alt="The same components in theme Science"><figcaption><b>Figure 14.</b> The same part, theme Science.</figcaption></figure>
+</div>
+<h3 style="break-before:page">Screens that are new or changed after the usability test</h3>
+<div class="two">
+<figure><img src="screens/start-page.jpg" alt="My results without results"><figcaption><b>Figure 15. My results on the first visit</b> (S1, start). Both buttons say Upload (before, only the central one); filters appear when there is something to filter (UP-01).</figcaption></figure>
+<figure><img src="screens/new-retrieval.jpg" alt="New retrieval"><figcaption><b>Figure 16. New retrieval</b> (S1, step 1). The dropzone has a real button; the panel on the right says that nothing has to be filled in and shows an example (UP-03).</figcaption></figure>
+<figure><img class="crop" src="screens/page-error.jpg" alt="Error inside the page"><figcaption><b>Figure 17. A page that cannot be loaded</b> (S1, E3; shown for Reports). The error stays inside the page; menu and session remain (UP-02).</figcaption></figure>
+</div>
+
+<h3 style="break-before:page;font-size:17pt;margin-top:0">7. Key screens (continued): states of the pages</h3>
+<table>
+<tr><th>Page</th><th>Loading</th><th>Empty</th><th>Error</th><th>Success</th></tr>
+<tr><td>My results</td><td>Skeleton of the table</td><td>No results yet, button Upload your first spectrum; or No results match this filter, button Show all results</td><td>Your results could not be loaded, Retry</td><td>The list</td></tr>
+<tr><td>New retrieval</td><td>Skeleton in the model field; button Running… during the job</td><td>Dropzone with Choose a file</td><td>File error in the dropzone; The file rules could not be loaded, Retry; The retrieval could not start, Retry</td><td>The result page opens; Retrieval finished</td></tr>
+<tr><td>Result page</td><td>Skeleton of the page</td><td>–</td><td>Result not found; The result could not be loaded, Retry</td><td>The result; Result shared with the registry</td></tr>
+<tr><td>Registry</td><td>Skeleton of the table</td><td>No shared results match these filters, button Clear filters</td><td>The registry could not be searched, Retry</td><td>The list; CSV and JSON files downloaded</td></tr>
+<tr><td>Batches</td><td>Skeleton of the table</td><td>No batches yet, button Upload your first batch</td><td>Your batches could not be loaded, Retry</td><td>The list; progress of a batch</td></tr>
+<tr><td>Every page</td><td>Skeleton while the page file loads</td><td>–</td><td>This page could not be opened, Reload the page. Without the right role: Not available for your role. Without a session: Sign in, then back to the page</td><td>–</td></tr>
+</table>
+
+<h2>8. Messages and validation</h2>
+<p>Rules for every message: say what happened in plain words, say what to do next, place it where the problem is, never blame the user, never use colour alone. Validation runs as early as possible: the file when it is chosen, a field when the user leaves it. The texts are those of the application.</p>
+<table>
+<tr><th>Situation</th><th>Where</th><th>Text</th><th>How the error is prevented</th></tr>
+<tr><td>Wrong number of bins</td><td>Dropzone</td><td>This file has 48 wavelength bins. The model needs 52 bins on the abc-52 grid, from … to … µm.</td><td>Format panel with an example; sample file</td></tr>
+<tr><td>A required column is missing</td><td>Dropzone</td><td>The column depth_err is missing. The file needs wavelength_um, depth, depth_err.</td><td>Format panel with an example; sample file</td></tr>
+<tr><td>A value is out of range</td><td>Dropzone</td><td>Row 17: depth must be between 0 and 1.</td><td>Rule shown in the format panel</td></tr>
+<tr><td>Too large or not CSV</td><td>Dropzone</td><td>Choose a CSV file of up to 100 MB.</td><td>The file dialog offers only .csv</td></tr>
+<tr><td>E-mail has no domain</td><td>Field</td><td>Add the part after @.</td><td>Field type e-mail; checked when the field is left</td></tr>
+<tr><td>Wrong e-mail or password</td><td>Above the form</td><td>E-mail or password is not correct. Check both and try again, or reset your password.</td><td>Password manager support; Show password</td></tr>
+<tr><td>Inference service does not answer</td><td>Above the form</td><td>The retrieval could not start. The service did not answer. Try again in a minute.</td><td>Retry keeps the file and the choices</td></tr>
+<tr><td>A page cannot be loaded</td><td>Page</td><td>This page could not be opened. Nothing that was stored is lost. A finished retrieval is in My results. Reload the page to try again; you stay signed in.</td><td>The file of the page is requested up to three times (Firefox before version 155 may not ask again; then only this message helps)</td></tr>
+<tr><td>Unusual input (not an error)</td><td>Result page</td><td>Treat this result with caution, with the distance score, the threshold and the advice to run full nested sampling.</td><td>Cannot be prevented; it is information for the user</td></tr>
+<tr><td>Export not allowed for some results</td><td>Export dialog</td><td>1 of 3 results cannot be exported, with the result ID and the terms of the dataset.</td><td>The dialog lists the training data of every result</td></tr>
+<tr><td>Nothing matches the filters</td><td>Registry</td><td>No shared results match these filters, with the filters repeated and Clear filters.</td><td>Result counter updates while filtering</td></tr>
+</table>
+
+<h2>9. Design decisions and their reasons</h2>
+<table>
+<tr><th>Decision</th><th>Why</th></tr>
+<tr><td>Two themes with one set of tokens</td><td>Dark for long work with plots, light for printing and projecting. One token set keeps both consistent and lets contrast be checked once per pair.</td></tr>
+<tr><td>Reliability next to the title, not in a report</td><td>The main fear of the researcher persona is an overconfident result that cannot be detected. In the test all three participants noticed the flag.</td></tr>
+<tr><td>Intervals written as "a to b"</td><td>Parameter values are often negative; a dash between two negative numbers is easy to misread.</td></tr>
+<tr><td>Validation before Run</td><td>A wrong file is the most likely error; finding it before computation saves a wasted run and nothing has to be deleted.</td></tr>
+<tr><td>Only calibrated model versions in the list</td><td>The error is prevented, not reported.</td></tr>
+<tr><td>Sharing needs a confirmation that states the consequence</td><td>A shared result is frozen by the database; the interface says so before the action.</td></tr>
+<tr><td>Partial export instead of a refusal of the whole selection</td><td>The curator keeps the allowed results and learns which terms block the others (UC-2 A1).</td></tr>
+<tr><td>Sidebar navigation, at most three levels</td><td>The sections of a role fit a persistent sidebar; every key task starts from it.</td></tr>
+<tr><td><b>New:</b> the button on the start page says Upload a spectrum</td><td>P1 had to look for the upload; why is not known. "New retrieval" is a term of the field, "upload" is what the user does. The section keeps its name.</td></tr>
+<tr><td><b>New:</b> the format panel starts with "Nothing to fill in here" and shows an example</td><td>P3 did not know what to do with the table and proposed an example.</td></tr>
+<tr><td><b>New:</b> the column is called Value (median)</td><td>P2 named the interval but not the value. That the word "Median" was the reason is an assumption.</td></tr>
+<tr><td><b>New:</b> errors of a page stay inside the page</td><td>For P1 the site "crashed" and had to be entered again. A failure of one part must not take away the menu and the session.</td></tr>
+</table>
+
+<h2>10. Usability test</h2>
+<div class="two"><div>
+<h3>Preparation</h3>
+<p><b>Goals:</b> see whether a first-time user completes S1 alone, measure BA NFR-6 (at least three volunteers, UC-1 in at most 3 minutes without help), find problems to fix before the pre-defence. <b>Fixed before the first session</b> (in the repository since 26 December 2026): hypotheses, tasks, success criteria, limits, the rule for interrupted attempts.</p>
+<table>
+<tr><th>Task</th><th>Success</th></tr>
+<tr><td>T1a: get the result of <code>planet_a.csv</code></td><td>The result page is open; for NFR-6 within 3:00 after the sign-in</td></tr>
+<tr><td>T1b: read it</td><td>685 K and the 95% interval 596 to 793 K</td></tr>
+<tr><td>T2: <code>planet_b.csv</code> (no uncertainties), <code>planet_c.csv</code> (unusual input)</td><td>Names the missing column; would not use the flagged value as it is, with a reason from the warning</td></tr>
+</table>
+<p><b>Conditions:</b> 26 December 2026, deployed platform, alone; the author gave no help. Time from the request log of the gateway. Ease after each task from 1 (very difficult) to 7 (very easy). Nobody watched, so errors were not counted.</p>
+<h3>Hypotheses</h3>
+<table>
+<tr><th>ID</th><th>Statement</th><th>Confirmed when</th><th>Result</th></tr>{{hypotheses}}</table>
+<p>H-U3 to H-U5 were not tested in the light version. "Open" means fewer than three valid attempts by the counting rule.</p>
+<p>Data, rules and full findings: <code>docs/ux/research/</code>.</p>
+</div><div>
+<h3>Results</h3>
+<table>
+<tr><th>Task</th><th>Counted</th><th>Without help</th><th>Time</th><th>Errors</th><th>Ease, mean</th></tr>{{results}}</table>
+<p><b>By the rule fixed before the test, NFR-6 is not verified:</b> P2 needed 0:28 and P3 1:49; P1 reported a failure of the site, signed in again and needed 2:31, and an interrupted attempt does not count. That makes 2 valid attempts of the 3 needed. The plan of the full session has a rule for failures of the platform (stop the clock, repeat once); it was not applied, because nobody watched.</p>
+<p><b>Second reading, added after the result was known:</b> counted by the sentence of the BA alone, with nothing subtracted for the failure, all three attempts are within 3:00. It is additional information and does not replace the rule.</p>
+<p><b>H-U2 is not confirmed, and part of the reason is the task sheet.</b> The plan asks why <code>planet_b.csv</code> does not work; the Russian sheet that the participants received asked only what happened. P1 and P3 answered that it does not load, which the criterion counts as a failure. The criterion was not changed afterwards. The part about the flag counts as met by all three, for P3 by a lenient reading.</p>
+<h3>Limits</h3>
+<ul>
+<li>Three people by convenience; none said that they work in the field. No percentages for a population follow from this.</li>
+<li>The author gave no help but was not present. P2 says that nobody helped; the answer of P3 is ambiguous and is read so; for P1 the author reported it on 1 January 2027.</li>
+<li>Hesitation and wrong turns were not seen; problems are known only from the answers.</li>
+<li>The ease of Task 1 is one rating for T1a and T1b together.</li>
+<li>The changes have not been tested with users.</li>
+</ul>
+</div></div>
+
+<h3 style="break-before:page;font-size:17pt;margin-top:0">10. Usability test (continued): problems and changes</h3>
+<p>Severity on Nielsen's scale: 0 no problem, 1 cosmetic, 2 minor, 3 major, 4 must be fixed before release. Order: severity, then the number of participants. The ratings were drafted with Claude and confirmed by the author, a single evaluator. Such ratings are uncertain.</p>
+<table><tr><th>ID</th><th>Severity</th><th>Who</th><th>Problem</th><th>Decision</th></tr>{{problems}}</table>
+<p><b>UP-02 is changed for one possible cause.</b> The log of that session shows a finished retrieval and no error of the services. A browser test found that one lost request for the file of the result page led to an error screen without the menu. Whether P1 saw this is not known, and it does not by itself explain the second sign-in.</p>
+<div class="two" style="break-before:page">
+<figure><img src="screens/before-start-page.jpg" alt="Start page before"><figcaption><b>Figure 18. UP-01, before:</b> filters without results; the header button and the menu say New retrieval, only the central button names the upload. After: Figure 15.</figcaption></figure>
+<figure><img src="screens/before-new-retrieval.jpg" alt="Upload page before"><figcaption><b>Figure 19. UP-01 and UP-03, before:</b> a small text link opens the file dialog, the panel gives rules without an example. After: Figure 16.</figcaption></figure>
+<figure><img class="crop" src="screens/before-page-error.jpg" alt="Error before"><figcaption><b>Figure 20. UP-02, before:</b> one lost file replaced the whole interface. After: Figure 17.</figcaption></figure>
+<div><h3>Tests of the changes</h3><ul>
+<li><code>web/e2e/retrieval.spec.ts</code>: a lost request for the result page is repeated; if it stays lost, menu and session remain; the format panel shows the example.</li>
+<li><code>web/src/lib/lazy-page.test.tsx</code>: number of tries, error inside the page, recovery on another address.</li>
+<li><code>web/src/pages/results-and-registry.test.tsx</code>: first visit without filters, with two ways to the upload.</li>
+</ul></div>
+</div>
+
+<h2>11. Interactive prototype</h2>
+<p>The approved topic application names prototypes in Figma. <b>This project deviates from it:</b> the interactive prototype is the working application, deployed and locally runnable, together with the page <code>/design-system</code>.</p>
+<table>
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>What replaces the clickable file?</td><td>The application itself: every element of the scenarios S1 to S3 works, with real validation, real errors and real results. Link: <a href="https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/">aleksandr-krichevtsov.github.io/exo-retrieval-platform</a>, which leads to the current address.</td></tr>
+<tr><td>Why not Figma?</td><td>The task of the user is to upload a file and judge a computed result. A clickable picture cannot refuse a wrong file or flag an unusual one, and exactly these moments were tested (T2). When version 0.1 was reviewed, the interface already existed, so a Figma copy would be a second source that can drift from the product.</td></tr>
+<tr><td>What replaces the component file?</td><td>The page <code>/design-system</code>: components in their states in both themes, contrast computed in the browser, breakpoints.</td></tr>
+<tr><td>What is lost?</td><td>Early variants could not be compared by clicking before the code was written, and comments cannot be left on the design. Version 0.1 had static mockups for that phase.</td></tr>
+<tr><td>How is the prototype revised?</td><td>As code with tests: the changes of Section 10 went into the application itself.</td></tr>
+</table>
+
+<h2>12. Accessibility checklist (WCAG 2.1, level AA; NFR-7)</h2>
+<div class="two"><div>
+<table>
+<tr><th>Criterion</th><th>How the design meets it</th><th>Status</th></tr>
+<tr><td>1.1.1 Non-text content</td><td>Decorative icons are hidden from screen readers; the spectrum plot has a text alternative and a table</td><td>Built; axe-core</td></tr>
+<tr><td>1.3.1 Info and relationships</td><td>One h1 per page, real tables with header cells, a visible label for every field</td><td>Built; axe-core</td></tr>
+<tr><td>1.4.1 Use of colour</td><td>Chips carry a word, messages an icon and a title, field errors a text</td><td>Built</td></tr>
+<tr><td>1.4.3, 1.4.11 Contrast</td><td>Text at least 4.5:1; outlines, focus ring and plot marks at least 3:1, in both themes</td><td>Calculated by the build of this document and tested in the browser</td></tr>
+<tr><td>1.4.4, 1.4.10 Resize, reflow</td><td>Relative sizes; layouts for 320 px and for 200% zoom</td><td>Built; see <code>docs/adaptive</code></td></tr>
+<tr><td>2.1.1 Keyboard</td><td>Every action is a button, link or form control; the dropzone has a button</td><td>Main task tested by script from the file to the result</td></tr>
+<tr><td>2.4.3, 2.4.7 Focus</td><td>Visible 2 px ring; dialogs keep the focus and return it; the focus moves to the h1 of a new page</td><td>Built; return of the focus tested</td></tr>
+<tr><td>2.5.8 Target size (WCAG 2.2)</td><td>At least 44 × 44 px on touch screens</td><td>Tested on the phone profile on five pages</td></tr>
+<tr><td>3.3.1 to 3.3.3 Errors, labels</td><td>Every error says what is wrong and how to fix it; the format panel states the rules before the upload</td><td>Built</td></tr>
+<tr><td>4.1.3 Status messages</td><td>Messages use the role alert or status</td><td>Built</td></tr>
+</table>
+<p>Automatic check: axe-core on the pages of the interface in both themes, on a desktop and a phone profile (<code>web/e2e/accessibility.spec.ts</code>), without violations on 1 January 2027. An automatic checker finds only a part of the problems; no person who uses a screen reader took part.</p>
+</div><div>
+<h3>Contrast of the colour pairs</h3>
+<table><tr><th>Pair</th><th>Used for</th><th>Required</th><th>Space</th><th>Science</th></tr>{{contrast}}</table>
+<p>WCAG formula, values cut (not rounded up) to one decimal. Disabled controls are exempt; the reason for the disabled state is given in text.</p>
+</div></div>
+
+<h2>13. Open items</h2>
+<table>
+<tr><th>Item</th><th>State</th></tr>
+<tr><td>NFR-6</td><td>One more person who has never seen the platform has to complete UC-1 alone within 3:00, now with the changed interface. All attempts are then reported.</td></tr>
+<tr><td>Real researchers and curators</td><td>Not reached. The personas stay hypothetical; S2 and S3 are not tested with users.</td></tr>
+<tr><td>Next test</td><td>Ask for the reason of the refused file (UP-04); test the changes; observe instead of reading answers.</td></tr>
+<tr><td>Cause of UP-02 in the session of P1</td><td>To be checked in the log of the web server, which is kept for 30 days.</td></tr>
+<tr><td>Account page</td><td>Not built: name and password can be changed only through the password reset.</td></tr>
+<tr><td>Small points seen by the author, not by participants</td><td>The model is written "Surrogate surrogate-maf5-0.1.0"; My results shows result IDs without file names; long filter values are cut off in the registry.</td></tr>
+</table>
+<h3>Use of AI tools</h3>
+<p>The author used Claude (Anthropic) to draft this specification, the diagrams, the light version of the test and the analysis of the written answers, and to write the changes to the interface and their tests. The participants agreed to the analysis with Claude and, on 29 December, with Antigravity (Google), which was not used for this document. The author held the sessions, checks the text and is responsible for its content. The screens are screenshots; no image was generated by AI.</p>
+<h3>References</h3>
+<p>W3C, Web Content Accessibility Guidelines (WCAG) 2.1. J. Nielsen, "Severity Ratings for Usability Problems", Nielsen Norman Group, 1994, https://www.nngroup.com/articles/how-to-rate-the-severity-of-usability-problems/. J. Sauro, "10 Things To Know About The Single Ease Question (SEQ)", MeasuringU, 2012, https://measuringu.com/seq10/. Q. Changeat and K. H. Yip, RAS Techniques and Instruments 2(1), 45–61 (2023), doi:10.1093/rasti/rzad001; data doi:10.5281/zenodo.6770103.</p>
+</body>
+</html>

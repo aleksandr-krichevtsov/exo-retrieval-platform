@@ -1,0 +1,15 @@
+// Source of the UX specification v0.2, drawn with Graphviz by build.mjs.
+digraph g {
+  graph [bgcolor="transparent", nodesep=0.35, ranksep=0.32, rankdir=LR, compound=true]
+  node [fontname="IBM Plex Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EDF0F7", color="#4A5470", margin="0.14,0.07"]
+  edge [fontname="IBM Plex Sans", fontsize=11, color="#4A5470", arrowsize=0.7]
+  subgraph cluster_guest { label="Guest (not signed in)"; fontname="IBM Plex Sans"; style="rounded,dashed"; color="#4A5470"
+    reg [label="Create account"]; si [label="Sign in"]; rp [label="Reset password"]; pub [label="Public result page\n(read only)"] }
+  subgraph cluster_in { labeljust=l; label="Signed in: sections of the sidebar (violet) and what they open"; fontname="IBM Plex Sans"; style=rounded; color="#5236D9"
+    node [fillcolor="#E4DDFB"]; my [label="My results\n(start page, researcher)"]; nr [label="New retrieval\n(upload one spectrum)"]; ba [label="Batches"]; rg [label="Registry\n(start page, curator\nand administrator)"]; re [label="Reports"]; an [label="Live analytics"]; as [label="Assistant"]; md [label="Models and data\n(administrator)", fillcolor="#FCEFD0"]
+    node [fillcolor="#EDF0F7"]; nb [label="Upload a batch"]; bp [label="Batch page\n(progress; results in\nMy results)"]; res [label="Result page\n(own or shared)"]; sh [label="Share dialog", shape=note, style=filled]; ex [label="Export dialog", shape=note, style=filled] }
+  si -> my; si -> rg; si -> reg [dir=both]; si -> rp [dir=both]
+  my -> nr; my -> res; nr -> res; nr -> nb [style=dashed]; ba -> nb; nb -> bp; ba -> bp
+  rg -> res; rg -> ex; res -> sh; pub -> si [style=dashed]
+  re -> an -> as -> md [style=invis]
+}

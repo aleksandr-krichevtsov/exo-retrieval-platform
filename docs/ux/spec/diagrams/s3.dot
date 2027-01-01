@@ -1,0 +1,21 @@
+// Source of the UX specification v0.2, drawn with Graphviz by build.mjs.
+digraph g {
+  graph [bgcolor="transparent", nodesep=0.35, ranksep=0.32, rankdir=TB]
+  node [fontname="IBM Plex Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EDF0F7", color="#4A5470", margin="0.14,0.07"]
+  edge [fontname="IBM Plex Sans", fontsize=11, color="#4A5470", arrowsize=0.7]
+  start [label="Start: guest opens the platform", shape=ellipse, fillcolor="#E4DDFB"]
+  s [label="1. Enter e-mail and password,\nSign in"]
+  c [label="Credentials\ncorrect?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
+  a1 [label="A1. Message above the form;\ne-mail kept, password cleared;\nlink to reset the password", fillcolor="#FAE4E2"]
+  m [label="2. My results: open a result"]
+  h [label="3. Share with registry"]
+  d [label="Dialog: curators will see the result;\na shared result cannot be changed\nor deleted"]
+  q [label="4. Confirm?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
+  a2 [label="A2. Cancel: nothing changes"]
+  k [label="Saved?", shape=diamond, style=filled, fillcolor="#FFFFFF", margin="0.02,0.02"]
+  e1 [label="E1. Message with Retry;\nresult stays private", fillcolor="#FAE4E2"]
+  a3 [label="A3. Flagged result: sharing is\nallowed, the flag stays visible", fillcolor="#FCEFD0"]
+  end [label="End: chip Shared, date of sharing,\nsuccess message; curators can find it", shape=ellipse, fillcolor="#E4DDFB"]
+  start -> s -> c; c -> m [label=" yes"]; c -> a1 [label=" no"]; a1 -> s [label=" try again"]
+  m -> a3 [style=dashed]; a3 -> h [style=dashed]; m -> h -> d -> q; q -> k [label=" yes"]; q -> a2 [label=" no"]; a2 -> h [constraint=false]; k -> end [label=" yes"]; k -> e1 [label=" no"]; e1 -> d [label=" retry"]
+}
