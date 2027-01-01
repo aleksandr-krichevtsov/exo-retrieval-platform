@@ -43,9 +43,12 @@ const [model] = await api('GET', '/api/catalog/model-versions?usable=true', { to
 const grid = await api('GET', '/api/retrieval/grid', { token: researcher });
 console.log(`2. Model ${model.model} ${model.version}; grid ${grid.code} with ${grid.bins.length} bins`);
 
-// 3. Upload a spectrum: one row per bin of the grid.
+// 3. Upload a spectrum: one row per bin of the grid, with its source and reduction pipeline for the provenance.
 const rows = grid.bins.map((b) => `${b.wavelengthUm},${(0.0145 + Math.random() * 1e-4).toFixed(7)},0.00004`);
 const form = new FormData();
+form.append('source', 'Simulation, tutorial'); // where the spectrum comes from (required)
+form.append('reductionPipeline', 'none: forward model'); // how it was made (required)
+form.append('targetName', 'Tutorial planet b'); // optional
 form.append('file', new Blob([['wavelength_um,depth,depth_err', ...rows].join('\n')], { type: 'text/csv' }), 'my-planet.csv');
 const spectrum = await api('POST', '/api/retrieval/spectra', { token: researcher, form });
 console.log(`3. Uploaded spectrum ${spectrum.id} (${spectrum.bins} bins)`);

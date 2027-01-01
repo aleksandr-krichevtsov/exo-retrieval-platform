@@ -10,7 +10,7 @@
       },
       "body": {
         "resultIds": [
-          "e397ba15-e46e-48e6-88af-610e815feaaa"
+          "cfd390be-5ed1-40f3-b53b-2bd70eb764a2"
         ],
         "format": "json"
       }
@@ -19,16 +19,16 @@
       "status": 201,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "7b574d11-e2f4-4be6-acc7-3904d6e4ebd4"
+        "x-correlation-id": "06cd77cb-bd79-4765-ad35-ed1bb9c5a065"
       },
       "body": {
-        "id": "fd7cde35-84d5-44be-b6e7-42ca99290ae4",
+        "id": "38b57fbd-ea78-4a3d-adda-780cea307666",
         "included": [
-          "e397ba15-e46e-48e6-88af-610e815feaaa"
+          "cfd390be-5ed1-40f3-b53b-2bd70eb764a2"
         ],
         "refused": [],
         "mediaType": "application/json",
-        "content": "[\n  {\n    \"resultId\": \"e397ba15-e46e-48e6-88af-610e815feaaa\",\n    \"method\": \"model-derived (neural surrogate)\",\n    \"reliability\": {\n      \"inDistribution\": true,\n      \"oodScore\": 0.8\n    },\n    \"parameters\": [\n      {\n        \"parameter\": \"temperature\",\n        \"median\": 1199.1,\n        \"ci68\": [\n          1109.1,\n          1289.1\n        ],\n        \"ci95\": [\n          1019.1,\n          1379.1\n        ]\n      },\n      {\n        \"parameter\": \"log_h2o\",\n        \"median\": -3.676,\n        \"ci68\": [\n          -4.076,\n          -3.276\n        ],\n        \"ci95\": [\n          -4.476,\n          -2.876\n        ]\n      },\n      {\n        \"parameter\": \"log_co2\",\n        \"median\": -5.972,\n        \"ci68\": [\n          -6.772,\n          -5.172\n        ],\n        \"ci95\": [\n          -7.572,\n          -4.372\n        ]\n      }\n    ],\n    \"provenance\": {\n      \"entity\": {\n        \"spectrumSha256\": \"ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf\",\n        \"model\": \"surrogate 0.1.0\",\n        \"modelSha256\": \"4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603\",\n        \"calibrationReport\": \"passed\",\n        \"trainingDataset\": \"Atmospheric Big Challenge (ABC) database\",\n        \"licence\": \"CC-BY-4.0\",\n        \"datasetVersionId\": \"00000000-0000-4000-8000-000000000111\"\n      },\n      \"activity\": {\n        \"startedAt\": \"2026-11-27T05:04:08.645Z\",\n        \"endedAt\": \"2026-11-27T05:04:08.660Z\",\n        \"software\": \"stub-0.1.0\"\n      },\n      \"agent\": {\n        \"user\": \"00000000-0000-4000-8000-000000000001\",\n        \"service\": \"retrieval-service\"\n      }\n    }\n  }\n]"
+        "content": "[\n  {\n    \"resultId\": \"cfd390be-5ed1-40f3-b53b-2bd70eb764a2\",\n    \"publicIdentifier\": \"exo.cfd390be-5ed1-40f3-b53b-2bd70eb764a2\",\n    \"method\": \"demonstration values (inference stub; not a scientific result)\",\n    \"reliability\": {\n      \"inDistribution\": true,\n      \"oodScore\": 0.8\n    },\n    \"parameters\": [\n      {\n        \"parameter\": \"temperature\",\n        \"median\": 1177.5,\n        \"ci68\": [\n          1087.5,\n          1267.5\n        ],\n        \"ci95\": [\n          997.5,\n          1357.5\n        ]\n      },\n      {\n        \"parameter\": \"log_h2o\",\n        \"median\": -3.44,\n        \"ci68\": [\n          -3.84,\n          -3.04\n        ],\n        \"ci95\": [\n          -4.24,\n          -2.64\n        ]\n      },\n      {\n        \"parameter\": \"log_co2\",\n        \"median\": -6.116,\n        \"ci68\": [\n          -6.916,\n          -5.316\n        ],\n        \"ci95\": [\n          -7.716,\n          -4.516\n        ]\n      }\n    ],\n    \"provenance\": {\n      \"entity\": {\n        \"spectrumSha256\": \"75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85\",\n        \"source\": \"Simulation, API example\",\n        \"reductionPipeline\": \"none: forward model\",\n        \"target\": \"Example planet b\",\n        \"model\": \"surrogate 0.1.0\",\n        \"modelSha256\": \"4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603\",\n        \"calibrationReport\": \"passed\",\n        \"trainingDataset\": \"Atmospheric Big Challenge (ABC) database\",\n        \"licence\": \"CC-BY-4.0\",\n        \"datasetVersionId\": \"00000000-0000-4000-8000-000000000111\"\n      },\n      \"activity\": {\n        \"startedAt\": \"2027-01-01T20:46:53.840Z\",\n        \"endedAt\": \"2027-01-01T20:46:53.843Z\",\n        \"software\": \"stub-0.1.0\"\n      },\n      \"agent\": {\n        \"user\": \"00000000-0000-4000-8000-000000000001\",\n        \"service\": \"retrieval-service\"\n      }\n    }\n  }\n]"
       }
     }
   },
@@ -43,7 +43,7 @@
       },
       "body": {
         "resultIds": [
-          "e397ba15-e46e-48e6-88af-610e815feaaa"
+          "cfd390be-5ed1-40f3-b53b-2bd70eb764a2"
         ],
         "format": "csv"
       }
@@ -52,16 +52,16 @@
       "status": 201,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "5618d4c4-4e34-449a-b570-69d77e06b37e"
+        "x-correlation-id": "28cdca13-6002-4bb0-b8d4-b7bcebde4559"
       },
       "body": {
-        "id": "005fa809-ed8e-4c2e-83ed-d6a394e5e34f",
+        "id": "a93db192-deb8-4ac3-91b2-707a0e61c200",
         "included": [
-          "e397ba15-e46e-48e6-88af-610e815feaaa"
+          "cfd390be-5ed1-40f3-b53b-2bd70eb764a2"
         ],
         "refused": [],
         "mediaType": "text/csv",
-        "content": "result_id,public_identifier,parameter,median,ci68_low,ci68_high,ci95_low,ci95_high,in_distribution,method,model_version,calibration_report,training_dataset,licence,spectrum_sha256,model_sha256,run_ended_at\ne397ba15-e46e-48e6-88af-610e815feaaa,,temperature,1199.1,1109.1,1289.1,1019.1,1379.1,true,model-derived (neural surrogate),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2026-11-27T05:04:08.660Z\ne397ba15-e46e-48e6-88af-610e815feaaa,,log_h2o,-3.676,-4.076,-3.276,-4.476,-2.876,true,model-derived (neural surrogate),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2026-11-27T05:04:08.660Z\ne397ba15-e46e-48e6-88af-610e815feaaa,,log_co2,-5.972,-6.772,-5.172,-7.572,-4.372,true,model-derived (neural surrogate),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2026-11-27T05:04:08.660Z\n"
+        "content": "result_id,public_identifier,parameter,median,ci68_low,ci68_high,ci95_low,ci95_high,in_distribution,method,model_version,calibration_report,training_dataset,licence,spectrum_sha256,model_sha256,run_ended_at,target,spectrum_source,reduction_pipeline\ncfd390be-5ed1-40f3-b53b-2bd70eb764a2,exo.cfd390be-5ed1-40f3-b53b-2bd70eb764a2,temperature,1177.5,1087.5,1267.5,997.5,1357.5,true,demonstration values (inference stub; not a scientific result),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2027-01-01T20:46:53.843Z,Example planet b,\"Simulation, API example\",none: forward model\ncfd390be-5ed1-40f3-b53b-2bd70eb764a2,exo.cfd390be-5ed1-40f3-b53b-2bd70eb764a2,log_h2o,-3.44,-3.84,-3.04,-4.24,-2.64,true,demonstration values (inference stub; not a scientific result),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2027-01-01T20:46:53.843Z,Example planet b,\"Simulation, API example\",none: forward model\ncfd390be-5ed1-40f3-b53b-2bd70eb764a2,exo.cfd390be-5ed1-40f3-b53b-2bd70eb764a2,log_co2,-6.116,-6.916,-5.316,-7.716,-4.516,true,demonstration values (inference stub; not a scientific result),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2027-01-01T20:46:53.843Z,Example planet b,\"Simulation, API example\",none: forward model\n"
       }
     }
   },
@@ -76,7 +76,7 @@
       },
       "body": {
         "resultIds": [
-          "e397ba15-e46e-48e6-88af-610e815feaaa",
+          "cfd390be-5ed1-40f3-b53b-2bd70eb764a2",
           "00000000-0000-4000-8000-000000000000"
         ],
         "format": "csv"
@@ -86,13 +86,13 @@
       "status": 404,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "16ebfd66-33d2-48ea-9ef5-64ad9b72a0d8"
+        "x-correlation-id": "0d958f90-feda-4527-a41d-fb5db23a17df"
       },
       "body": {
         "statusCode": 404,
         "error": "NOT_FOUND",
         "message": "Some of the selected results do not exist or are not shared.",
-        "correlationId": "16ebfd66-33d2-48ea-9ef5-64ad9b72a0d8"
+        "correlationId": "0d958f90-feda-4527-a41d-fb5db23a17df"
       }
     }
   },
@@ -107,7 +107,7 @@
       },
       "body": {
         "resultIds": [
-          "e397ba15-e46e-48e6-88af-610e815feaaa"
+          "cfd390be-5ed1-40f3-b53b-2bd70eb764a2"
         ],
         "format": "xlsx"
       }
@@ -116,7 +116,7 @@
       "status": 400,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "3c31c030-99d8-4337-a178-be1319f28390"
+        "x-correlation-id": "8159c8bf-5039-4552-9fb5-ac05ef083820"
       },
       "body": {
         "statusCode": 400,
@@ -124,7 +124,7 @@
         "message": [
           "format must be one of the following values: csv, json"
         ],
-        "correlationId": "3c31c030-99d8-4337-a178-be1319f28390"
+        "correlationId": "8159c8bf-5039-4552-9fb5-ac05ef083820"
       }
     }
   }

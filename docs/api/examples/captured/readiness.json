@@ -11,7 +11,7 @@
       "status": 200,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "79b73a4e-3025-4e33-994f-45de6940def0"
+        "x-correlation-id": "708b6e16-5bfb-483d-abc2-7ebe1b82f0b7"
       },
       "body": {
         "status": "ok",
@@ -19,7 +19,8 @@
           "identity": "ok",
           "catalog": "ok",
           "retrieval": "ok",
-          "registry": "ok"
+          "registry": "ok",
+          "analytics": "ok"
         }
       }
     }

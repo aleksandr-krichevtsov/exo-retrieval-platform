@@ -4,7 +4,7 @@
     "summary": "A private result of the owner",
     "request": {
       "method": "GET",
-      "path": "/api/registry/results/e397ba15-e46e-48e6-88af-610e815feaaa",
+      "path": "/api/registry/results/cfd390be-5ed1-40f3-b53b-2bd70eb764a2",
       "headers": {
         "authorization": "Bearer <access token>"
       }
@@ -13,50 +13,53 @@
       "status": 200,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "1c422251-a357-485a-a79e-3060925ca29f"
+        "x-correlation-id": "0919da69-c8c7-41fb-9bde-026f2ee71014"
       },
       "body": {
-        "id": "e397ba15-e46e-48e6-88af-610e815feaaa",
-        "jobId": "a09d599f-1048-4e4e-8ab9-a84c1d35325d",
+        "id": "cfd390be-5ed1-40f3-b53b-2bd70eb764a2",
+        "jobId": "edcbc86e-4f4b-46ad-a9fe-a6aece124d91",
         "modelVersionId": "00000000-0000-4000-8000-000000000211",
         "isInDistribution": true,
         "oodScore": 0.8,
         "oodThreshold": 3,
         "visibility": "private",
-        "createdAt": "2026-11-27T05:04:08.683Z",
+        "createdAt": "2027-01-01T20:46:53.890Z",
         "parameters": [
           {
             "parameterId": 1,
-            "median": 1199.1,
-            "ci68Low": 1109.1,
-            "ci68High": 1289.1,
-            "ci95Low": 1019.1,
-            "ci95High": 1379.1
+            "median": 1177.5,
+            "ci68Low": 1087.5,
+            "ci68High": 1267.5,
+            "ci95Low": 997.5,
+            "ci95High": 1357.5
           },
           {
             "parameterId": 2,
-            "median": -3.676,
-            "ci68Low": -4.076,
-            "ci68High": -3.276,
-            "ci95Low": -4.476,
-            "ci95High": -2.876
+            "median": -3.44,
+            "ci68Low": -3.84,
+            "ci68High": -3.04,
+            "ci95Low": -4.24,
+            "ci95High": -2.64
           },
           {
             "parameterId": 3,
-            "median": -5.972,
-            "ci68Low": -6.772,
-            "ci68High": -5.172,
-            "ci95Low": -7.572,
-            "ci95High": -4.372
+            "median": -6.116,
+            "ci68Low": -6.916,
+            "ci68High": -5.316,
+            "ci95Low": -7.716,
+            "ci95High": -4.516
           }
         ],
         "provenance": {
-          "spectrumSha256": "ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf",
+          "spectrumSha256": "75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85",
+          "spectrumSource": "Simulation, API example",
+          "reductionPipeline": "none: forward model",
+          "targetName": "Example planet b",
           "modelArtifactSha256": "4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603",
           "datasetVersionId": "00000000-0000-4000-8000-000000000111",
           "softwareVersion": "stub-0.1.0",
-          "activityStartedAt": "2026-11-27T05:04:08.645Z",
-          "activityEndedAt": "2026-11-27T05:04:08.660Z",
+          "activityStartedAt": "2027-01-01T20:46:53.840Z",
+          "activityEndedAt": "2027-01-01T20:46:53.843Z",
           "agentUserId": "00000000-0000-4000-8000-000000000001",
           "agentService": "retrieval-service"
         }
@@ -77,13 +80,13 @@
       "status": 404,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "014ec243-c17a-4feb-8be2-5028845fc78c"
+        "x-correlation-id": "7cf72bde-cdae-4483-bdba-756b8dcd577d"
       },
       "body": {
         "statusCode": 404,
         "error": "NOT_FOUND",
         "message": "No such result",
-        "correlationId": "014ec243-c17a-4feb-8be2-5028845fc78c"
+        "correlationId": "7cf72bde-cdae-4483-bdba-756b8dcd577d"
       }
     }
   }

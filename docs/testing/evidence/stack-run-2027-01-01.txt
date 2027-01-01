@@ -1,12 +1,12 @@
 Stack run of 1 January 2027: the suites that need a database, a broker or a running platform
 
-Code: 961b47f plus the interface changes after the usability test and the new unit tests of 1 January. Native processes, no Docker: Ubuntu 24.04, Node v22.24.0, Python 3.12.3,
-PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), RabbitMQ 3.12.1-1ubuntu1.7, Redis 7.0.15 (the CI uses RabbitMQ 3.13.7 and Redis 8.2.12).
-Each block shows the command and the end of its output. The inference service runs the stub model, as in the CI.
+Code: 0132053 (tag predefense-freeze). Native processes, no Docker: Ubuntu 24.04, Node v22.24.0, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), RabbitMQ 3.12.1-1ubuntu1.7, Redis 7.0.15
+(the CI uses RabbitMQ 3.13.7 and Redis 8.2.12). Each block shows the command and the end of its output.
+The inference service runs the stub model, as in the CI.
 
 ## bash db/scripts/verify.sh
 
-Passed: 39   Failed: 0
+Passed: 40   Failed: 0
 
 ## node scripts/coverage.mjs --integration --min-lines 84 --min-branches 85 --min-functions 84   (in services/)
 
@@ -14,7 +14,7 @@ Passed: 39   Failed: 0
 ℹ pass 172
 ℹ fail 0
 ℹ skipped 0
-Coverage: lines 87.5 % (6208/7091), branches 91.4 %, functions 91.0 % (thresholds 84/85/84); files not loaded by any test: 1. Reports: coverage/summary.txt, coverage/lcov.info, coverage/junit.xml
+Coverage: lines 87.5 % (6207/7091), branches 91.2 %, functions 90.8 % (thresholds 84/85/84); files not loaded by any test: 1. Reports: coverage/summary.txt, coverage/lcov.info, coverage/junit.xml
 
 ## bash scripts/start-services.sh; bash scripts/e2e.sh http://localhost:8080
 
@@ -56,4 +56,5 @@ Passed: 17  Failed: 0
 ## python scripts/dialogs.py --out-dir <tmp>   (in services/assistant/, scripted model)
 
 exit 0
-expectations met: 17, not met: 0
+expectations met: 17
+expectations not met: 0

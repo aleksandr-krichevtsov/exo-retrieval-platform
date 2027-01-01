@@ -13,7 +13,7 @@
       "status": 200,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "fb2b9103-83c4-4313-8917-716898074278"
+        "x-correlation-id": "0b7f0837-9c70-44f8-8276-72d9232e98fc"
       },
       "body": [
         {
@@ -78,7 +78,7 @@
       "status": 400,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "ac940c8b-0acf-438e-b9ab-4ed7e0d350c3"
+        "x-correlation-id": "1bdbf4b1-a3b5-4f0a-9575-ca64f46faef7"
       },
       "body": {
         "statusCode": 400,
@@ -86,7 +86,7 @@
         "message": [
           "property status should not exist"
         ],
-        "correlationId": "ac940c8b-0acf-438e-b9ab-4ed7e0d350c3"
+        "correlationId": "1bdbf4b1-a3b5-4f0a-9575-ca64f46faef7"
       }
     }
   }

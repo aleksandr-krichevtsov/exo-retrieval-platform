@@ -3,7 +3,7 @@
 openapi: 3.0.3
 info:
   title: Exo Retrieval API
-  version: 1.0.0
+  version: 2.0.0
   contact:
     name: Aleksandr Krichevtsov (diploma project, EHU)
     url: https://github.com/aleksandr-krichevtsov/exo-retrieval-platform
@@ -85,12 +85,12 @@ paths:
                 created:
                   summary: A new account (role researcher)
                   value:
-                    id: cdeed9b9-9ccb-458f-b673-ea150f9dc567
-                    email: example.20261127050350@example.org
+                    id: bece17f9-3440-4934-9e13-397578db3f0a
+                    email: example.20270101204634@example.org
                     fullName: Example Researcher
                     roles:
                       - researcher
-                    createdAt: 2026-11-27T05:03:51.211Z
+                    createdAt: 2027-01-01T20:46:34.881Z
           headers:
             X-Correlation-Id:
               $ref: "#/components/headers/X-Correlation-Id"
@@ -113,7 +113,7 @@ paths:
                       - Enter a valid e-mail address
                       - Use at least one letter and one digit
                       - Use at least 10 characters
-                    correlationId: 54affd86-43d9-478f-9693-a65ff146d511
+                    correlationId: ff6c021e-3597-46c9-8dfd-6bc65276056e
         "409":
           description: "Conflict: An account with this e-mail already exists (letter case does not matter)."
           headers:
@@ -130,7 +130,7 @@ paths:
                     statusCode: 409
                     error: CONFLICT
                     message: An account with this e-mail already exists
-                    correlationId: 17676ce6-ddb5-47e7-beb1-e1e42accca7c
+                    correlationId: 6d6c6b8f-b2fb-4b33-9c1c-ceba9d4bac7d
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -149,7 +149,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -194,7 +194,7 @@ paths:
               created:
                 summary: A new account (role researcher)
                 value:
-                  email: example.20261127050350@example.org
+                  email: example.20270101204634@example.org
                   fullName: Example Researcher
                   password: Correct-horse-7
               exists:
@@ -209,7 +209,7 @@ paths:
           source: |-
             curl -X POST 'http://localhost:8080/api/identity/auth/register' \
               -H 'Content-Type: application/json' \
-              -d '{"email":"example.20261127050350@example.org","fullName":"Example Researcher","password":"Correct-horse-7"}'
+              -d '{"email":"example.20270101204634@example.org","fullName":"Example Researcher","password":"Correct-horse-7"}'
   /api/identity/auth/login:
     post:
       operationId: signIn
@@ -255,7 +255,7 @@ paths:
                     error: BAD_REQUEST
                     message:
                       - Enter a valid e-mail address
-                    correlationId: 9df39cfd-68dd-4e3e-9bdb-d6f93fc62662
+                    correlationId: 3c17e459-fa8a-4195-842a-ea32099fd939
         "401":
           description: "Not signed in: The e-mail or the password is not correct. The answer does not say which."
           headers:
@@ -272,7 +272,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: E-mail or password is not correct
-                    correlationId: a19355fe-beff-4350-9fd9-c243a2701d85
+                    correlationId: 05bc84db-2e01-4c1d-8c59-0ebe92f5247a
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -291,7 +291,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -417,7 +417,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -473,7 +473,7 @@ paths:
               sent-existing:
                 summary: "An existing account: the e-mail with the link is sent"
                 value:
-                  email: example.20261127050350@example.org
+                  email: example.20270101204634@example.org
       x-codeSamples:
         - lang: cURL
           label: curl
@@ -524,7 +524,7 @@ paths:
                     statusCode: 400
                     error: BAD_REQUEST
                     message: This reset link is not valid or has expired. Ask for a new one.
-                    correlationId: 93674d37-037d-4877-80f3-5925b97b135f
+                    correlationId: 799fba75-7d17-49d8-a1ae-83eeebdb96b0
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -543,7 +543,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -626,7 +626,7 @@ paths:
                     fullName: Tom Novak
                     roles:
                       - researcher
-                    createdAt: 2026-11-24T14:52:09.867Z
+                    createdAt: 2027-01-01T20:43:19.401Z
           headers:
             X-Correlation-Id:
               $ref: "#/components/headers/X-Correlation-Id"
@@ -646,7 +646,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 from-code:
                   summary: Example (not recorded; message from the code)
                   value:
@@ -679,7 +679,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -720,6 +720,176 @@ paths:
           source: |-
             curl -X GET 'http://localhost:8080/api/identity/users/me' \
               -H "Authorization: Bearer $TOKEN"
+  /api/identity/users/me/delete:
+    post:
+      operationId: deleteAccount
+      summary: Delete my account
+      description: |-
+        Erases the name, e-mail address and password of the signed-in account at once (BA 2.8 asks for at most 30 days). It cannot be undone. Results already shared with the registry stay, without any personal data. A token issued before the deletion stays valid until it expires (at most one hour).
+
+        **Who can call it:** Any signed-in user.
+      tags:
+        - Identity
+      x-roles: any
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The personal data of the account are erased
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageDto"
+              examples:
+                deleted:
+                  summary: The personal data of the account are erased
+                  value:
+                    message: Your account has been deleted.
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/X-Correlation-Id"
+        "400":
+          description: "Bad request: The password is missing."
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/X-Correlation-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              examples:
+                from-code:
+                  summary: Example (not recorded; message from the code)
+                  value:
+                    statusCode: 400
+                    error: BAD_REQUEST
+                    message:
+                      - Enter your password
+                    correlationId: 00000000-0000-0000-0000-000000000000
+        "401":
+          description: "Not signed in: No token, an invalid or expired token, or the account was already deleted."
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/X-Correlation-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              examples:
+                from-code:
+                  summary: Example (not recorded; message from the code)
+                  value:
+                    statusCode: 401
+                    error: UNAUTHORIZED
+                    message: The account no longer exists
+                    correlationId: 00000000-0000-0000-0000-000000000000
+                no-token:
+                  summary: No token sent (recorded on GET /api/identity/users/me; the gateway answers the same for every protected path)
+                  value:
+                    statusCode: 401
+                    error: UNAUTHORIZED
+                    message: Sign in to continue
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
+                expired:
+                  summary: Token expired or invalid (not recorded; message from the code)
+                  value:
+                    statusCode: 401
+                    error: UNAUTHORIZED
+                    message: The session has expired. Sign in again
+                    correlationId: 00000000-0000-0000-0000-000000000000
+        "403":
+          description: "Role not allowed: The password is not correct; nothing was deleted."
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/X-Correlation-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              examples:
+                wrong-password:
+                  summary: "The password is not correct: nothing is deleted"
+                  value:
+                    statusCode: 403
+                    error: FORBIDDEN
+                    message: The password is not correct
+                    correlationId: 7c1f4515-3035-4c96-8efc-9cf192744f53
+        "429":
+          description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/X-Correlation-Id"
+            Retry-After:
+              $ref: "#/components/headers/Retry-After"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              examples:
+                rate-limited:
+                  summary: Rate limit reached (recorded on GET /api/identity/users/me; the gateway answers the same for every path)
+                  value:
+                    statusCode: 429
+                    error: TOO_MANY_REQUESTS
+                    message: Too many requests. Try again in 1 s.
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
+        "500":
+          description: "Server error: A bug in a service; the details are only in its log."
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/X-Correlation-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              examples:
+                bug:
+                  summary: A bug in the service (not recorded; message from the code)
+                  value:
+                    statusCode: 500
+                    error: INTERNAL_SERVER_ERROR
+                    message: Internal server error
+                    correlationId: 00000000-0000-0000-0000-000000000000
+        "503":
+          description: "Service unavailable: The service behind the gateway did not answer within 10 seconds or is down. The request may still have been processed."
+          headers:
+            X-Correlation-Id:
+              $ref: "#/components/headers/X-Correlation-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorBody"
+              examples:
+                service-down:
+                  summary: The identity service is down, answered by the gateway (not recorded; message from the code; seen by hand for the catalog)
+                  value:
+                    statusCode: 503
+                    error: SERVICE_UNAVAILABLE
+                    message: The identity service is temporarily unavailable. Try again in a minute.
+                    correlationId: 00000000-0000-0000-0000-000000000000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteAccountDto"
+            examples:
+              wrong-password:
+                summary: "The password is not correct: nothing is deleted"
+                value:
+                  password: Wrong-password-1
+              deleted:
+                summary: The personal data of the account are erased
+                value:
+                  password: Correct-horse-8
+      x-codeSamples:
+        - lang: cURL
+          label: curl
+          source: |-
+            curl -X POST 'http://localhost:8080/api/identity/users/me/delete' \
+              -H "Authorization: Bearer $TOKEN" \
+              -H 'Content-Type: application/json' \
+              -d '{"password":"Correct-horse-8"}'
   /api/catalog/datasets:
     get:
       operationId: listDatasets
@@ -788,7 +958,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -814,7 +984,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -909,7 +1079,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -1035,7 +1205,7 @@ paths:
                     error: BAD_REQUEST
                     message:
                       - property status should not exist
-                    correlationId: ac940c8b-0acf-438e-b9ab-4ed7e0d350c3
+                    correlationId: 1bdbf4b1-a3b5-4f0a-9575-ca64f46faef7
         "401":
           description: "Not signed in: No token, or an invalid or expired token (answered by the gateway, and checked again by the service)."
           headers:
@@ -1052,7 +1222,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -1078,7 +1248,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -1203,7 +1373,7 @@ paths:
                     statusCode: 400
                     error: BAD_REQUEST
                     message: Validation failed (uuid is expected)
-                    correlationId: 53310fc0-70f6-4bde-b3ae-2d4f6f51339f
+                    correlationId: 48e951dd-0f73-4200-ad87-f38669c97282
         "404":
           description: "Not found: No model version with this ID."
           headers:
@@ -1220,7 +1390,7 @@ paths:
                     statusCode: 404
                     error: NOT_FOUND
                     message: No model version with this ID
-                    correlationId: 3907161b-5516-4a44-9912-5a577aa97258
+                    correlationId: b9599a69-cf95-4db2-a755-cbf72c2c7cc2
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -1239,7 +1409,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -1283,22 +1453,22 @@ paths:
       operationId: uploadSpectrum
       summary: Upload a spectrum
       description: |-
-        Uploads one transit spectrum as a CSV file (`multipart/form-data`, field `file`). The file is checked against the active wavelength grid (`GET /api/retrieval/grid`) before anything is stored; a file that does not match is refused with 422 and a message that says what to fix. The same file cannot be uploaded twice by one user (409).
+        Uploads one transit spectrum as a CSV file (`multipart/form-data`, field `file`) with its `source`, `reductionPipeline` and, optionally, `targetName`; these go into the provenance record of every result of the spectrum. The file is checked against the active wavelength grid (`GET /api/retrieval/grid`) before anything is stored; a file that does not match is refused with 422 and a message that says what to fix. The same file cannot be uploaded twice by one user (409).
 
         **Who can call it:** Roles: researcher.
 
-        Example file `example-20261127050350.csv` (it must match the grid of `GET /api/retrieval/grid`):
+        Example file `example-20270101204634.csv` (it must match the grid of `GET /api/retrieval/grid`):
 
         ```csv
         wavelength_um,depth,depth_err
-        1,0.014500121577,0.00004
-        1.9,0.014501121577,0.00004
-        2.8,0.014502121577,0.00004
-        3.7,0.014500121577,0.00004
-        4.6,0.014501121577,0.00004
-        5.5,0.014502121577,0.00004
-        6.4,0.014500121577,0.00004
-        7.3,0.014501121577,0.00004
+        1,0.014500973427,0.00004
+        1.9,0.014501973427,0.00004
+        2.8,0.014502973427,0.00004
+        3.7,0.014500973427,0.00004
+        4.6,0.014501973427,0.00004
+        5.5,0.014502973427,0.00004
+        6.4,0.014500973427,0.00004
+        7.3,0.014501973427,0.00004
         ```
       tags:
         - Retrieval
@@ -1317,17 +1487,20 @@ paths:
                 created:
                   summary: A file that matches the grid
                   value:
-                    id: 4cc2d043-2e01-41b3-9b1f-5f376875dcc4
-                    fileName: example-20261127050350.csv
-                    checksumSha256: ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf
+                    id: 95c9b413-bd27-4eab-a552-9a9f4bd13020
+                    fileName: example-20270101204634.csv
+                    checksumSha256: 75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85
                     grid: demo-8
                     bins: 8
-                    uploadedAt: 2026-11-27T05:04:05.525Z
+                    uploadedAt: 2027-01-01T20:46:50.181Z
+                    source: Simulation, API example
+                    reductionPipeline: "none: forward model"
+                    targetName: Example planet b
           headers:
             X-Correlation-Id:
               $ref: "#/components/headers/X-Correlation-Id"
         "400":
-          description: "Bad request: No file was sent in the field `file`."
+          description: "Bad request: No file was sent in the field `file`, or the source or the reduction pipeline is missing or too long."
           headers:
             X-Correlation-Id:
               $ref: "#/components/headers/X-Correlation-Id"
@@ -1336,6 +1509,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorBody"
               examples:
+                no-source:
+                  summary: The source and the reduction pipeline are missing
+                  value:
+                    statusCode: 400
+                    error: BAD_REQUEST
+                    message:
+                      - Enter the source of the spectrum (1 to 200 characters)
+                      - Enter the reduction pipeline of the spectrum (1 to 200 characters)
+                    correlationId: 1649adcf-0915-471c-adfe-1a113b6aed2d
                 from-code:
                   summary: Example (not recorded; message from the code)
                   value:
@@ -1359,7 +1541,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -1383,7 +1565,7 @@ paths:
                     statusCode: 403
                     error: FORBIDDEN
                     message: "This action needs the role: researcher"
-                    correlationId: c97fac4d-8608-40d6-a958-33ee9eea62c3
+                    correlationId: 6b36a709-3b2b-4e04-93c8-62231cd65af6
         "409":
           description: "Conflict: You have already uploaded this file (same SHA-256); the message names the stored spectrum."
           headers:
@@ -1399,8 +1581,8 @@ paths:
                   value:
                     statusCode: 409
                     error: CONFLICT
-                    message: You have already uploaded this file (spectrum 4cc2d043-2e01-41b3-9b1f-5f376875dcc4). Use that spectrum, or change the file.
-                    correlationId: d27e9c54-f966-4e12-b920-30761ecd158f
+                    message: You have already uploaded this file (spectrum 95c9b413-bd27-4eab-a552-9a9f4bd13020). Use that spectrum, or change the file.
+                    correlationId: fee0be44-6f38-4d74-86bf-954fa528eaf4
         "413":
           description: "File too large: The file is larger than 2 MB (cut off while it is received). Through the web container (port 8081) nginx refuses bodies over 2 MB with an HTML page instead."
           headers:
@@ -1434,7 +1616,7 @@ paths:
                     statusCode: 422
                     error: UNPROCESSABLE_ENTITY
                     message: The column depth_err is missing. The file needs wavelength_um, depth, depth_err.
-                    correlationId: 83cebd09-e9f2-4254-8ecb-f1b5dcd90bcf
+                    correlationId: 33000e31-d0e1-49e2-bf51-9279b19452bc
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -1453,7 +1635,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -1498,15 +1680,32 @@ paths:
                 file:
                   type: string
                   format: binary
+                source:
+                  type: string
+                  maxLength: 200
+                  description: Where the spectrum comes from.
+                reductionPipeline:
+                  type: string
+                  maxLength: 200
+                  description: How the spectrum was produced.
+                targetName:
+                  type: string
+                  maxLength: 100
+                  description: Planet or object name (optional).
               required:
                 - file
+                - source
+                - reductionPipeline
       x-codeSamples:
         - lang: cURL
           label: curl
           source: |-
             curl -X POST 'http://localhost:8080/api/retrieval/spectra' \
               -H "Authorization: Bearer $TOKEN" \
-              -F "file=@example-20261127050350.csv"
+              -F "source=Simulation, API example" \
+              -F "reductionPipeline=none: forward model" \
+              -F "targetName=Example planet b" \
+              -F "file=@example-20270101204634.csv"
     get:
       operationId: listSpectra
       summary: List my spectra
@@ -1533,18 +1732,23 @@ paths:
                 ok:
                   summary: Own spectra, newest first (list cut to 2 items)
                   value:
-                    - id: 4cc2d043-2e01-41b3-9b1f-5f376875dcc4
-                      fileName: example-20261127050350.csv
-                      checksumSha256: ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf
+                    - id: 95c9b413-bd27-4eab-a552-9a9f4bd13020
+                      fileName: example-20270101204634.csv
+                      checksumSha256: 75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85
                       grid: demo-8
                       bins: 8
-                      uploadedAt: 2026-11-27T05:04:05.525Z
-                    - id: 7b90bb50-4c08-491e-9b71-49fa3610d6e5
-                      fileName: b2_1795755107182.csv
-                      checksumSha256: dba000801aa9a45d004d0550434fa52077b28a87058bfcaf9e604f13d2d8cfca
+                      uploadedAt: 2027-01-01T20:46:50.181Z
+                      source: Simulation, API example
+                      reductionPipeline: "none: forward model"
+                      targetName: Example planet b
+                    - id: 00000000-0000-4000-8000-000000000303
+                      fileName: planet_c.csv
+                      checksumSha256: d22240f0faa9c1108099b9f1aa05e9d8655933cc320ac62068374e18fe316d40
                       grid: demo-8
                       bins: 8
-                      uploadedAt: 2026-11-27T04:51:49.255Z
+                      uploadedAt: 2027-01-01T19:13:19.401Z
+                      source: Illustrative test data
+                      reductionPipeline: none
           headers:
             X-Correlation-Id:
               $ref: "#/components/headers/X-Correlation-Id"
@@ -1564,7 +1768,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -1607,7 +1811,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -1691,7 +1895,7 @@ paths:
                         wavelengthUm: 6.4
                       - binIndex: 7
                         wavelengthUm: 7.3
-                    maxFileBytes: 1048576
+                    maxFileBytes: 104857600
           headers:
             X-Correlation-Id:
               $ref: "#/components/headers/X-Correlation-Id"
@@ -1711,7 +1915,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -1771,7 +1975,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -1837,21 +2041,21 @@ paths:
                 queued:
                   summary: A new job
                   value:
-                    id: a09d599f-1048-4e4e-8ab9-a84c1d35325d
-                    spectrumId: 4cc2d043-2e01-41b3-9b1f-5f376875dcc4
+                    id: edcbc86e-4f4b-46ad-a9fe-a6aece124d91
+                    spectrumId: 95c9b413-bd27-4eab-a552-9a9f4bd13020
                     modelVersionId: 00000000-0000-4000-8000-000000000211
                     status: queued
-                    submittedAt: 2026-11-27T05:04:08.637Z
+                    submittedAt: 2027-01-01T20:46:53.831Z
                 repeated:
                   summary: "The same spectrum and model again: the existing job is returned"
                   value:
-                    id: a09d599f-1048-4e4e-8ab9-a84c1d35325d
-                    spectrumId: 4cc2d043-2e01-41b3-9b1f-5f376875dcc4
+                    id: edcbc86e-4f4b-46ad-a9fe-a6aece124d91
+                    spectrumId: 95c9b413-bd27-4eab-a552-9a9f4bd13020
                     modelVersionId: 00000000-0000-4000-8000-000000000211
                     status: succeeded
-                    submittedAt: 2026-11-27T05:04:08.637Z
-                    startedAt: 2026-11-27T05:04:08.645Z
-                    finishedAt: 2026-11-27T05:04:08.696Z
+                    submittedAt: 2027-01-01T20:46:53.831Z
+                    startedAt: 2027-01-01T20:46:53.840Z
+                    finishedAt: 2027-01-01T20:46:53.938Z
           headers:
             X-Correlation-Id:
               $ref: "#/components/headers/X-Correlation-Id"
@@ -1872,7 +2076,7 @@ paths:
                     error: BAD_REQUEST
                     message:
                       - spectrumId must be a UUID
-                    correlationId: eff7f0c6-b188-4107-bdcc-9f5f6836d2a8
+                    correlationId: 86bc5c96-5829-400b-80df-e04871119dad
         "401":
           description: "Not signed in: No token, or an invalid or expired token (answered by the gateway, and checked again by the service)."
           headers:
@@ -1889,7 +2093,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -1930,7 +2134,7 @@ paths:
                     statusCode: 404
                     error: NOT_FOUND
                     message: One or more spectra do not exist or are not yours
-                    correlationId: d83fc9d0-5227-4cff-bba1-0645b76bf7eb
+                    correlationId: 582da0c7-6582-40cc-b989-4f13f793bd4c
         "409":
           description: "Conflict: Two identical requests arrived at the same moment; the second one gets 409. Send it again to get the job."
           headers:
@@ -1964,14 +2168,14 @@ paths:
                     statusCode: 422
                     error: UNPROCESSABLE_ENTITY
                     message: This model version has not passed its calibration report and cannot be used.
-                    correlationId: 7aa7ddde-b5a3-415b-b588-e2998df14189
+                    correlationId: 85944e3b-4018-4c7b-bef8-a7dd1f839c36
                 not-retrieval-model:
                   summary: The model version is not an atmospheric retrieval model (stage 1)
                   value:
                     statusCode: 422
                     error: UNPROCESSABLE_ENTITY
                     message: This model version is not an atmospheric retrieval model and cannot be used here.
-                    correlationId: 4a6f7801-0e2d-454e-9a9e-29fb5738fc3d
+                    correlationId: 72ef1080-b509-4b2c-9307-85ee21222d9c
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -1990,7 +2194,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -2042,12 +2246,12 @@ paths:
               queued:
                 summary: A new job
                 value:
-                  spectrumId: 4cc2d043-2e01-41b3-9b1f-5f376875dcc4
+                  spectrumId: 95c9b413-bd27-4eab-a552-9a9f4bd13020
                   modelVersionId: 00000000-0000-4000-8000-000000000211
               repeated:
                 summary: "The same spectrum and model again: the existing job is returned"
                 value:
-                  spectrumId: 4cc2d043-2e01-41b3-9b1f-5f376875dcc4
+                  spectrumId: 95c9b413-bd27-4eab-a552-9a9f4bd13020
                   modelVersionId: 00000000-0000-4000-8000-000000000211
               not-yours:
                 summary: The spectrum does not exist or belongs to someone else
@@ -2057,12 +2261,12 @@ paths:
               not-calibrated:
                 summary: The model version is not active or has not passed its calibration report
                 value:
-                  spectrumId: 4cc2d043-2e01-41b3-9b1f-5f376875dcc4
+                  spectrumId: 95c9b413-bd27-4eab-a552-9a9f4bd13020
                   modelVersionId: 00000000-0000-4000-8000-000000000212
               not-retrieval-model:
                 summary: The model version is not an atmospheric retrieval model (stage 1)
                 value:
-                  spectrumId: 4cc2d043-2e01-41b3-9b1f-5f376875dcc4
+                  spectrumId: 95c9b413-bd27-4eab-a552-9a9f4bd13020
                   modelVersionId: 00000000-0000-4000-8000-000000000213
       x-codeSamples:
         - lang: cURL
@@ -2071,7 +2275,7 @@ paths:
             curl -X POST 'http://localhost:8080/api/retrieval/jobs' \
               -H "Authorization: Bearer $TOKEN" \
               -H 'Content-Type: application/json' \
-              -d '{"spectrumId":"4cc2d043-2e01-41b3-9b1f-5f376875dcc4","modelVersionId":"00000000-0000-4000-8000-000000000211"}'
+              -d '{"spectrumId":"95c9b413-bd27-4eab-a552-9a9f4bd13020","modelVersionId":"00000000-0000-4000-8000-000000000211"}'
   /api/retrieval/jobs/{id}:
     get:
       operationId: getJob
@@ -2105,13 +2309,13 @@ paths:
                 succeeded:
                   summary: A finished job
                   value:
-                    id: a09d599f-1048-4e4e-8ab9-a84c1d35325d
-                    spectrumId: 4cc2d043-2e01-41b3-9b1f-5f376875dcc4
+                    id: edcbc86e-4f4b-46ad-a9fe-a6aece124d91
+                    spectrumId: 95c9b413-bd27-4eab-a552-9a9f4bd13020
                     modelVersionId: 00000000-0000-4000-8000-000000000211
                     status: succeeded
-                    submittedAt: 2026-11-27T05:04:08.637Z
-                    startedAt: 2026-11-27T05:04:08.645Z
-                    finishedAt: 2026-11-27T05:04:08.696Z
+                    submittedAt: 2027-01-01T20:46:53.831Z
+                    startedAt: 2027-01-01T20:46:53.840Z
+                    finishedAt: 2027-01-01T20:46:53.938Z
           headers:
             X-Correlation-Id:
               $ref: "#/components/headers/X-Correlation-Id"
@@ -2148,7 +2352,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -2189,7 +2393,7 @@ paths:
                     statusCode: 404
                     error: NOT_FOUND
                     message: No such job
-                    correlationId: 674b28c7-010c-44b1-9dfa-6670150cbace
+                    correlationId: 0412581d-ecd5-42d5-ad62-a5fa66f9ed51
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -2208,7 +2412,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -2247,7 +2451,7 @@ paths:
         - lang: cURL
           label: curl
           source: |-
-            curl -X GET 'http://localhost:8080/api/retrieval/jobs/a09d599f-1048-4e4e-8ab9-a84c1d35325d' \
+            curl -X GET 'http://localhost:8080/api/retrieval/jobs/edcbc86e-4f4b-46ad-a9fe-a6aece124d91' \
               -H "Authorization: Bearer $TOKEN"
   /api/retrieval/jobs/{id}/spectrum:
     get:
@@ -2284,36 +2488,39 @@ paths:
                 ok:
                   summary: The input spectrum of the job
                   value:
-                    id: 4cc2d043-2e01-41b3-9b1f-5f376875dcc4
-                    fileName: example-20261127050350.csv
-                    checksumSha256: ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf
+                    id: 95c9b413-bd27-4eab-a552-9a9f4bd13020
+                    fileName: example-20270101204634.csv
+                    checksumSha256: 75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85
                     grid: demo-8
                     bins: 8
-                    uploadedAt: 2026-11-27T05:04:05.525Z
+                    uploadedAt: 2027-01-01T20:46:50.181Z
+                    source: Simulation, API example
+                    reductionPipeline: "none: forward model"
+                    targetName: Example planet b
                     points:
                       - wavelengthUm: 1
-                        depth: 0.014500121577
+                        depth: 0.014500973427
                         depthErr: 0.00004
                       - wavelengthUm: 1.9
-                        depth: 0.014501121577
+                        depth: 0.014501973427
                         depthErr: 0.00004
                       - wavelengthUm: 2.8
-                        depth: 0.014502121577
+                        depth: 0.014502973427
                         depthErr: 0.00004
                       - wavelengthUm: 3.7
-                        depth: 0.014500121577
+                        depth: 0.014500973427
                         depthErr: 0.00004
                       - wavelengthUm: 4.6
-                        depth: 0.014501121577
+                        depth: 0.014501973427
                         depthErr: 0.00004
                       - wavelengthUm: 5.5
-                        depth: 0.014502121577
+                        depth: 0.014502973427
                         depthErr: 0.00004
                       - wavelengthUm: 6.4
-                        depth: 0.014500121577
+                        depth: 0.014500973427
                         depthErr: 0.00004
                       - wavelengthUm: 7.3
-                        depth: 0.014501121577
+                        depth: 0.014501973427
                         depthErr: 0.00004
           headers:
             X-Correlation-Id:
@@ -2351,7 +2558,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -2411,7 +2618,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -2457,7 +2664,7 @@ paths:
         - lang: cURL
           label: curl
           source: |-
-            curl -X GET 'http://localhost:8080/api/retrieval/jobs/a09d599f-1048-4e4e-8ab9-a84c1d35325d/spectrum' \
+            curl -X GET 'http://localhost:8080/api/retrieval/jobs/edcbc86e-4f4b-46ad-a9fe-a6aece124d91/spectrum' \
               -H "Authorization: Bearer $TOKEN"
   /api/retrieval/batches:
     get:
@@ -2484,20 +2691,13 @@ paths:
                   $ref: "#/components/schemas/BatchDto"
               examples:
                 ok:
-                  summary: Own batches, newest first (list cut to 2 items)
+                  summary: Own batches, newest first
                   value:
-                    - id: 490f09dc-438d-4279-843b-965e81a653db
-                      label: Example batch 20261127050350
-                      submittedAt: 2026-11-27T05:04:14.184Z
+                    - id: cc666db0-886b-4fe2-93cf-b87d35e7dd0c
+                      label: Example batch 20270101204634
+                      submittedAt: 2027-01-01T20:46:59.320Z
                       jobsTotal: 2
                       jobsSucceeded: 2
-                      jobsFailed: 0
-                      jobsOpen: 0
-                    - id: 0944ed3e-9426-47b6-bc85-6657fc4d16bb
-                      label: Batch 2026-11-27
-                      submittedAt: 2026-11-27T04:51:49.281Z
-                      jobsTotal: 3
-                      jobsSucceeded: 3
                       jobsFailed: 0
                       jobsOpen: 0
           headers:
@@ -2519,7 +2719,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -2562,7 +2762,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -2627,9 +2827,9 @@ paths:
                 queued:
                   summary: Two spectra with one model version
                   value:
-                    id: 490f09dc-438d-4279-843b-965e81a653db
-                    label: Example batch 20261127050350
-                    submittedAt: 2026-11-27T05:04:14.184Z
+                    id: cc666db0-886b-4fe2-93cf-b87d35e7dd0c
+                    label: Example batch 20270101204634
+                    submittedAt: 2027-01-01T20:46:59.320Z
                     jobsTotal: 2
                     jobsSucceeded: 0
                     jobsFailed: 0
@@ -2654,7 +2854,7 @@ paths:
                     error: BAD_REQUEST
                     message:
                       - spectrumIds must contain at least 1 elements
-                    correlationId: 07cf7e6a-b412-43a5-a483-d15eed943525
+                    correlationId: f1187938-0005-4d0c-91c2-b0587036ee30
         "401":
           description: "Not signed in: No token, or an invalid or expired token (answered by the gateway, and checked again by the service)."
           headers:
@@ -2671,7 +2871,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -2748,7 +2948,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -2800,10 +3000,10 @@ paths:
               queued:
                 summary: Two spectra with one model version
                 value:
-                  label: Example batch 20261127050350
+                  label: Example batch 20270101204634
                   spectrumIds:
-                    - fb66ee0d-20fd-44b1-ae52-d08fa735a290
-                    - a1eef13f-0feb-4c0d-a8f1-b0e43b2dc275
+                    - 641638b6-5d35-4b8d-a002-d0724f739092
+                    - 63bf833a-3e7b-4134-8118-cfe705a8ae8f
                   modelVersionId: 00000000-0000-4000-8000-000000000211
       x-codeSamples:
         - lang: cURL
@@ -2812,7 +3012,7 @@ paths:
             curl -X POST 'http://localhost:8080/api/retrieval/batches' \
               -H "Authorization: Bearer $TOKEN" \
               -H 'Content-Type: application/json' \
-              -d '{"label":"Example batch 20261127050350","spectrumIds":["fb66ee0d-20fd-44b1-ae52-d08fa735a290","a1eef13f-0feb-4c0d-a8f1-b0e43b2dc275"],"modelVersionId":"00000000-0000-4000-8000-000000000211"}'
+              -d '{"label":"Example batch 20270101204634","spectrumIds":["641638b6-5d35-4b8d-a002-d0724f739092","63bf833a-3e7b-4134-8118-cfe705a8ae8f"],"modelVersionId":"00000000-0000-4000-8000-000000000211"}'
   /api/retrieval/batches/{id}:
     get:
       operationId: getBatch
@@ -2846,9 +3046,9 @@ paths:
                 done:
                   summary: A finished batch
                   value:
-                    id: 490f09dc-438d-4279-843b-965e81a653db
-                    label: Example batch 20261127050350
-                    submittedAt: 2026-11-27T05:04:14.184Z
+                    id: cc666db0-886b-4fe2-93cf-b87d35e7dd0c
+                    label: Example batch 20270101204634
+                    submittedAt: 2027-01-01T20:46:59.320Z
                     jobsTotal: 2
                     jobsSucceeded: 2
                     jobsFailed: 0
@@ -2889,7 +3089,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -2930,7 +3130,7 @@ paths:
                     statusCode: 404
                     error: NOT_FOUND
                     message: No such batch
-                    correlationId: c9976d41-d449-49b7-ad1f-49d724b87ec5
+                    correlationId: b938c958-831d-4a6a-a28c-fad198e9a216
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -2949,7 +3149,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -2988,7 +3188,7 @@ paths:
         - lang: cURL
           label: curl
           source: |-
-            curl -X GET 'http://localhost:8080/api/retrieval/batches/490f09dc-438d-4279-843b-965e81a653db' \
+            curl -X GET 'http://localhost:8080/api/retrieval/batches/cc666db0-886b-4fe2-93cf-b87d35e7dd0c' \
               -H "Authorization: Bearer $TOKEN"
   /api/registry/results:
     get:
@@ -3014,10 +3214,10 @@ paths:
           description: Order by the time the result was stored
           schema:
             default: newest
+            type: string
             enum:
               - newest
               - oldest
-            type: string
         - name: limit
           required: false
           in: query
@@ -3048,78 +3248,84 @@ paths:
                 page:
                   summary: First page of two results, newest first
                   value:
-                    total: 87
+                    total: 5
                     items:
-                      - id: 1f5c20ae-5cfc-485b-873b-4033b3c61a2d
-                        jobId: 4e1085ad-96ef-4536-8f72-239782bf4315
+                      - id: d3cf78f5-f790-4af7-889e-9be565e42228
+                        jobId: b29a2cbd-e0c9-4961-a5e0-184095f3bae5
                         modelVersionId: 00000000-0000-4000-8000-000000000211
                         isInDistribution: true
                         oodScore: 0.8
                         oodThreshold: 3
                         visibility: private
-                        createdAt: 2026-11-27T05:04:14.234Z
+                        createdAt: 2027-01-01T20:46:59.391Z
                         parameters:
                           - parameterId: 1
-                            median: 1208.1
-                            ci68Low: 1118.1
-                            ci68High: 1298.1
-                            ci95Low: 1028.1
-                            ci95High: 1388.1
+                            median: 1199.1
+                            ci68Low: 1109.1
+                            ci68High: 1289.1
+                            ci95Low: 1019.1
+                            ci95High: 1379.1
                           - parameterId: 2
-                            median: -3.624
-                            ci68Low: -4.024
-                            ci68High: -3.224
-                            ci95Low: -4.424
-                            ci95High: -2.824
+                            median: -3.476
+                            ci68Low: -3.876
+                            ci68High: -3.076
+                            ci95Low: -4.276
+                            ci95High: -2.676
                           - parameterId: 3
-                            median: -6.06
-                            ci68Low: -6.86
-                            ci68High: -5.26
-                            ci95Low: -7.66
-                            ci95High: -4.46
+                            median: -6.22
+                            ci68Low: -7.02
+                            ci68High: -5.42
+                            ci95Low: -7.82
+                            ci95High: -4.62
                         provenance:
-                          spectrumSha256: 279d3d4a35e3dd83371ceea7e30c7a76e42a82b8ecfab1c8c8ded9ac1a57c618
+                          spectrumSha256: 99dd4b16765d4138aa42815a312b525c9d690e59c3c8372919035f7f22c4a2bb
+                          spectrumSource: Simulation, API example
+                          reductionPipeline: "none: forward model"
+                          targetName: Example planet b
                           modelArtifactSha256: 4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603
                           datasetVersionId: 00000000-0000-4000-8000-000000000111
                           softwareVersion: stub-0.1.0
-                          activityStartedAt: 2026-11-27T05:04:14.224Z
-                          activityEndedAt: 2026-11-27T05:04:14.231Z
+                          activityStartedAt: 2027-01-01T20:46:59.334Z
+                          activityEndedAt: 2027-01-01T20:46:59.335Z
                           agentUserId: 00000000-0000-4000-8000-000000000001
                           agentService: retrieval-service
-                      - id: 59ac26fa-e3c1-4f11-8320-7ee02eba1a18
-                        jobId: 62659c09-f916-4ee9-988f-6aa5b60ba17d
+                      - id: 41d30d10-0b57-4f8c-a107-d890439e7127
+                        jobId: a60c3e81-a576-4157-958d-e2cfd8fb36e8
                         modelVersionId: 00000000-0000-4000-8000-000000000211
                         isInDistribution: true
                         oodScore: 0.8
                         oodThreshold: 3
                         visibility: private
-                        createdAt: 2026-11-27T05:04:14.215Z
+                        createdAt: 2027-01-01T20:46:59.382Z
                         parameters:
                           - parameterId: 1
-                            median: 1207.2
-                            ci68Low: 1117.2
-                            ci68High: 1297.2
-                            ci95Low: 1027.2
-                            ci95High: 1387.2
+                            median: 1226.1
+                            ci68Low: 1136.1
+                            ci68High: 1316.1
+                            ci95Low: 1046.1
+                            ci95High: 1406.1
                           - parameterId: 2
-                            median: -3.424
-                            ci68Low: -3.824
-                            ci68High: -3.024
-                            ci95Low: -4.224
-                            ci95High: -2.624
+                            median: -3.712
+                            ci68Low: -4.112
+                            ci68High: -3.312
+                            ci95Low: -4.512
+                            ci95High: -2.912
                           - parameterId: 3
-                            median: -6.108
-                            ci68Low: -6.908
-                            ci68High: -5.308
-                            ci95Low: -7.708
-                            ci95High: -4.508
+                            median: -5.98
+                            ci68Low: -6.78
+                            ci68High: -5.18
+                            ci95Low: -7.58
+                            ci95High: -4.38
                         provenance:
-                          spectrumSha256: 3fb9d948a1af9a19e931cb4b409dbc30974fd14355d19003093e783dc62552d2
+                          spectrumSha256: 8e9a6d25f19fa8d51b50f4d1e5b12835708292b868e12ae15fbe230500d9c74e
+                          spectrumSource: Simulation, API example
+                          reductionPipeline: "none: forward model"
+                          targetName: Example planet b
                           modelArtifactSha256: 4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603
                           datasetVersionId: 00000000-0000-4000-8000-000000000111
                           softwareVersion: stub-0.1.0
-                          activityStartedAt: 2026-11-27T05:04:14.202Z
-                          activityEndedAt: 2026-11-27T05:04:14.211Z
+                          activityStartedAt: 2027-01-01T20:46:59.329Z
+                          activityEndedAt: 2027-01-01T20:46:59.332Z
                           agentUserId: 00000000-0000-4000-8000-000000000001
                           agentService: retrieval-service
           headers:
@@ -3142,7 +3348,7 @@ paths:
                     error: BAD_REQUEST
                     message:
                       - limit must not be greater than 100
-                    correlationId: 15850884-ad3d-40cb-a72d-9b0f2a712241
+                    correlationId: e4cabe2a-77f3-4f0f-9285-407ad0fa95e5
         "401":
           description: "Not signed in: No token, or an invalid or expired token (answered by the gateway, and checked again by the service)."
           headers:
@@ -3159,7 +3365,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -3185,7 +3391,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -3258,40 +3464,43 @@ paths:
                 ok:
                   summary: A private result of the owner
                   value:
-                    id: e397ba15-e46e-48e6-88af-610e815feaaa
-                    jobId: a09d599f-1048-4e4e-8ab9-a84c1d35325d
+                    id: cfd390be-5ed1-40f3-b53b-2bd70eb764a2
+                    jobId: edcbc86e-4f4b-46ad-a9fe-a6aece124d91
                     modelVersionId: 00000000-0000-4000-8000-000000000211
                     isInDistribution: true
                     oodScore: 0.8
                     oodThreshold: 3
                     visibility: private
-                    createdAt: 2026-11-27T05:04:08.683Z
+                    createdAt: 2027-01-01T20:46:53.890Z
                     parameters:
                       - parameterId: 1
-                        median: 1199.1
-                        ci68Low: 1109.1
-                        ci68High: 1289.1
-                        ci95Low: 1019.1
-                        ci95High: 1379.1
+                        median: 1177.5
+                        ci68Low: 1087.5
+                        ci68High: 1267.5
+                        ci95Low: 997.5
+                        ci95High: 1357.5
                       - parameterId: 2
-                        median: -3.676
-                        ci68Low: -4.076
-                        ci68High: -3.276
-                        ci95Low: -4.476
-                        ci95High: -2.876
+                        median: -3.44
+                        ci68Low: -3.84
+                        ci68High: -3.04
+                        ci95Low: -4.24
+                        ci95High: -2.64
                       - parameterId: 3
-                        median: -5.972
-                        ci68Low: -6.772
-                        ci68High: -5.172
-                        ci95Low: -7.572
-                        ci95High: -4.372
+                        median: -6.116
+                        ci68Low: -6.916
+                        ci68High: -5.316
+                        ci95Low: -7.716
+                        ci95High: -4.516
                     provenance:
-                      spectrumSha256: ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf
+                      spectrumSha256: 75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85
+                      spectrumSource: Simulation, API example
+                      reductionPipeline: "none: forward model"
+                      targetName: Example planet b
                       modelArtifactSha256: 4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603
                       datasetVersionId: 00000000-0000-4000-8000-000000000111
                       softwareVersion: stub-0.1.0
-                      activityStartedAt: 2026-11-27T05:04:08.645Z
-                      activityEndedAt: 2026-11-27T05:04:08.660Z
+                      activityStartedAt: 2027-01-01T20:46:53.840Z
+                      activityEndedAt: 2027-01-01T20:46:53.843Z
                       agentUserId: 00000000-0000-4000-8000-000000000001
                       agentService: retrieval-service
           headers:
@@ -3330,7 +3539,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -3354,7 +3563,7 @@ paths:
                     statusCode: 404
                     error: NOT_FOUND
                     message: No such result
-                    correlationId: 014ec243-c17a-4feb-8be2-5028845fc78c
+                    correlationId: 7cf72bde-cdae-4483-bdba-756b8dcd577d
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -3373,7 +3582,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -3412,14 +3621,14 @@ paths:
         - lang: cURL
           label: curl
           source: |-
-            curl -X GET 'http://localhost:8080/api/registry/results/e397ba15-e46e-48e6-88af-610e815feaaa' \
+            curl -X GET 'http://localhost:8080/api/registry/results/cfd390be-5ed1-40f3-b53b-2bd70eb764a2' \
               -H "Authorization: Bearer $TOKEN"
   /api/registry/results/{id}/share:
     post:
       operationId: shareResult
       summary: Share a result with the registry
       description: |-
-        Makes one of your results visible to curators. This cannot be undone: from then on the database refuses any change or deletion of the result. Sharing a shared result again changes nothing.
+        Makes one of your results visible to curators. This cannot be undone: from then on the database refuses any change or deletion of the result, and a curator can export it, which makes it public. Sharing a shared result again changes nothing.
 
         **Who can call it:** Any signed-in user.
       tags:
@@ -3446,41 +3655,44 @@ paths:
                 shared:
                   summary: The result is shared and frozen
                   value:
-                    id: e397ba15-e46e-48e6-88af-610e815feaaa
-                    jobId: a09d599f-1048-4e4e-8ab9-a84c1d35325d
+                    id: cfd390be-5ed1-40f3-b53b-2bd70eb764a2
+                    jobId: edcbc86e-4f4b-46ad-a9fe-a6aece124d91
                     modelVersionId: 00000000-0000-4000-8000-000000000211
                     isInDistribution: true
                     oodScore: 0.8
                     oodThreshold: 3
                     visibility: shared
-                    createdAt: 2026-11-27T05:04:08.683Z
-                    sharedAt: 2026-11-27T05:04:19.724Z
+                    createdAt: 2027-01-01T20:46:53.890Z
+                    sharedAt: 2027-01-01T20:47:04.786Z
                     parameters:
                       - parameterId: 1
-                        median: 1199.1
-                        ci68Low: 1109.1
-                        ci68High: 1289.1
-                        ci95Low: 1019.1
-                        ci95High: 1379.1
+                        median: 1177.5
+                        ci68Low: 1087.5
+                        ci68High: 1267.5
+                        ci95Low: 997.5
+                        ci95High: 1357.5
                       - parameterId: 2
-                        median: -3.676
-                        ci68Low: -4.076
-                        ci68High: -3.276
-                        ci95Low: -4.476
-                        ci95High: -2.876
+                        median: -3.44
+                        ci68Low: -3.84
+                        ci68High: -3.04
+                        ci95Low: -4.24
+                        ci95High: -2.64
                       - parameterId: 3
-                        median: -5.972
-                        ci68Low: -6.772
-                        ci68High: -5.172
-                        ci95Low: -7.572
-                        ci95High: -4.372
+                        median: -6.116
+                        ci68Low: -6.916
+                        ci68High: -5.316
+                        ci95Low: -7.716
+                        ci95High: -4.516
                     provenance:
-                      spectrumSha256: ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf
+                      spectrumSha256: 75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85
+                      spectrumSource: Simulation, API example
+                      reductionPipeline: "none: forward model"
+                      targetName: Example planet b
                       modelArtifactSha256: 4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603
                       datasetVersionId: 00000000-0000-4000-8000-000000000111
                       softwareVersion: stub-0.1.0
-                      activityStartedAt: 2026-11-27T05:04:08.645Z
-                      activityEndedAt: 2026-11-27T05:04:08.660Z
+                      activityStartedAt: 2027-01-01T20:46:53.840Z
+                      activityEndedAt: 2027-01-01T20:46:53.843Z
                       agentUserId: 00000000-0000-4000-8000-000000000001
                       agentService: retrieval-service
           headers:
@@ -3519,7 +3731,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -3543,7 +3755,7 @@ paths:
                     statusCode: 404
                     error: NOT_FOUND
                     message: No such result
-                    correlationId: feefd99b-a7ad-4ade-99cd-7d66b8c923c3
+                    correlationId: d91beef4-7df5-4b30-aa7f-087b4fb71542
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -3562,7 +3774,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -3601,7 +3813,7 @@ paths:
         - lang: cURL
           label: curl
           source: |-
-            curl -X POST 'http://localhost:8080/api/registry/results/e397ba15-e46e-48e6-88af-610e815feaaa/share' \
+            curl -X POST 'http://localhost:8080/api/registry/results/cfd390be-5ed1-40f3-b53b-2bd70eb764a2/share' \
               -H "Authorization: Bearer $TOKEN"
   /api/registry/public/results/{publicIdentifier}:
     get:
@@ -3634,7 +3846,7 @@ paths:
                 ok:
                   summary: A public result (no token needed)
                   value:
-                    id: 69045668-a6e5-48fc-af80-85e3f1c91299
+                    id: da1c10f3-89fd-430b-b039-fbb3d0a476af
                     jobId: 00000000-0000-4000-8000-000000002001
                     modelVersionId: 00000000-0000-4000-8000-000000000211
                     isInDistribution: true
@@ -3642,8 +3854,8 @@ paths:
                     oodThreshold: 3
                     visibility: public
                     publicIdentifier: exo.test.result-0001
-                    createdAt: 2026-11-24T13:57:11.867Z
-                    sharedAt: 2026-11-24T14:52:09.867Z
+                    createdAt: 2027-01-01T19:48:21.401Z
+                    sharedAt: 2027-01-01T20:43:19.401Z
                     parameters:
                       - parameterId: 1
                         median: 901
@@ -3665,11 +3877,13 @@ paths:
                         ci95High: -3.4999999999999996
                     provenance:
                       spectrumSha256: 694a112da61f1f4d07f989818abe2e8afc4e83806df118113ef3ed8fafbc4f87
+                      spectrumSource: Illustrative test data
+                      reductionPipeline: none
                       modelArtifactSha256: 4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603
                       datasetVersionId: 00000000-0000-4000-8000-000000000111
                       softwareVersion: inference 0.1.0-test
-                      activityStartedAt: 2026-11-24T13:57:10.867Z
-                      activityEndedAt: 2026-11-24T13:57:11.867Z
+                      activityStartedAt: 2027-01-01T19:48:20.401Z
+                      activityEndedAt: 2027-01-01T19:48:21.401Z
                       agentService: retrieval-service
           headers:
             X-Correlation-Id:
@@ -3690,7 +3904,7 @@ paths:
                     statusCode: 404
                     error: NOT_FOUND
                     message: No public result with this identifier
-                    correlationId: d51a7c5e-bb24-4842-917d-61b55f57c8ff
+                    correlationId: c06ee0f9-1cd5-4bf4-96aa-fc946f853e28
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -3709,7 +3923,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -3753,7 +3967,7 @@ paths:
       operationId: searchRegistry
       summary: Search the registry
       description: |-
-        Shared and public results, one page at a time. Search by the start of a result ID, a public identifier or a spectrum checksum; filter by model version, reliability flag and the range of one parameter.
+        Shared and public results, one page at a time. Search by the start of a result ID, a public identifier or a spectrum checksum; filter by the start of the target name, model version, reliability flag and the range of one parameter.
 
         **Who can call it:** Roles: curator, admin.
       tags:
@@ -3768,6 +3982,13 @@ paths:
           description: Start of a result ID, a public identifier or a spectrum checksum (SHA-256)
           schema:
             example: 0ef5
+            type: string
+        - name: target
+          required: false
+          in: query
+          description: Start of the target (planet) name, in any letter case
+          schema:
+            example: wasp
             type: string
         - name: modelVersionId
           required: false
@@ -3830,122 +4051,177 @@ paths:
                 page:
                   summary: Shared results, first page of two
                   value:
-                    total: 72
+                    total: 53
                     items:
-                      - id: e397ba15-e46e-48e6-88af-610e815feaaa
-                        jobId: a09d599f-1048-4e4e-8ab9-a84c1d35325d
+                      - id: cfd390be-5ed1-40f3-b53b-2bd70eb764a2
+                        jobId: edcbc86e-4f4b-46ad-a9fe-a6aece124d91
                         modelVersionId: 00000000-0000-4000-8000-000000000211
                         isInDistribution: true
                         oodScore: 0.8
                         oodThreshold: 3
                         visibility: shared
-                        createdAt: 2026-11-27T05:04:08.683Z
-                        sharedAt: 2026-11-27T05:04:19.724Z
+                        createdAt: 2027-01-01T20:46:53.890Z
+                        sharedAt: 2027-01-01T20:47:04.786Z
                         parameters:
                           - parameterId: 1
-                            median: 1199.1
-                            ci68Low: 1109.1
-                            ci68High: 1289.1
-                            ci95Low: 1019.1
-                            ci95High: 1379.1
+                            median: 1177.5
+                            ci68Low: 1087.5
+                            ci68High: 1267.5
+                            ci95Low: 997.5
+                            ci95High: 1357.5
                           - parameterId: 2
-                            median: -3.676
-                            ci68Low: -4.076
-                            ci68High: -3.276
-                            ci95Low: -4.476
-                            ci95High: -2.876
+                            median: -3.44
+                            ci68Low: -3.84
+                            ci68High: -3.04
+                            ci95Low: -4.24
+                            ci95High: -2.64
                           - parameterId: 3
-                            median: -5.972
-                            ci68Low: -6.772
-                            ci68High: -5.172
-                            ci95Low: -7.572
-                            ci95High: -4.372
+                            median: -6.116
+                            ci68Low: -6.916
+                            ci68High: -5.316
+                            ci95Low: -7.716
+                            ci95High: -4.516
                         provenance:
-                          spectrumSha256: ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf
+                          spectrumSha256: 75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85
+                          spectrumSource: Simulation, API example
+                          reductionPipeline: "none: forward model"
+                          targetName: Example planet b
                           modelArtifactSha256: 4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603
                           datasetVersionId: 00000000-0000-4000-8000-000000000111
                           softwareVersion: stub-0.1.0
-                          activityStartedAt: 2026-11-27T05:04:08.645Z
-                          activityEndedAt: 2026-11-27T05:04:08.660Z
+                          activityStartedAt: 2027-01-01T20:46:53.840Z
+                          activityEndedAt: 2027-01-01T20:46:53.843Z
                           agentUserId: 00000000-0000-4000-8000-000000000001
                           agentService: retrieval-service
-                      - id: 2ec7e801-a75e-43b6-bafa-cda7917c77ab
-                        jobId: 24d9b220-e175-4e3a-8c68-84f83faed9b2
+                      - id: eb6270ba-48cb-46a6-a779-b83a1ae578fb
+                        jobId: 1c3753e2-e5ce-471f-a235-6bedc80b7ce9
                         modelVersionId: 00000000-0000-4000-8000-000000000211
                         isInDistribution: true
-                        oodScore: 0.8
+                        oodScore: 1
                         oodThreshold: 3
-                        visibility: shared
-                        createdAt: 2026-11-27T04:51:26.200Z
-                        sharedAt: 2026-11-27T04:51:27.225Z
+                        visibility: public
+                        publicIdentifier: exo.eb6270ba-48cb-46a6-a779-b83a1ae578fb
+                        createdAt: 2027-01-01T20:46:27.320Z
+                        sharedAt: 2027-01-01T20:46:27.879Z
                         parameters:
                           - parameterId: 1
-                            median: 1175.7
-                            ci68Low: 1085.7
-                            ci68High: 1265.7
-                            ci95Low: 995.7
-                            ci95High: 1355.7
+                            median: 1184.7
+                            ci68Low: 1094.7
+                            ci68High: 1274.7
+                            ci95Low: 1004.7
+                            ci95High: 1364.7
                           - parameterId: 2
-                            median: -3.54
-                            ci68Low: -3.94
-                            ci68High: -3.14
-                            ci95Low: -4.34
-                            ci95High: -2.74
+                            median: -3.436
+                            ci68Low: -3.836
+                            ci68High: -3.036
+                            ci95Low: -4.236
+                            ci95High: -2.636
                           - parameterId: 3
-                            median: -6.236
-                            ci68Low: -7.036
-                            ci68High: -5.436
-                            ci95Low: -7.836
-                            ci95High: -4.636
+                            median: -6.012
+                            ci68Low: -6.812
+                            ci68High: -5.212
+                            ci95Low: -7.612
+                            ci95High: -4.412
                         provenance:
-                          spectrumSha256: a674b6a717ff177bf46fc351c6981c931c581c36461876c26ed11b03bcb8fd01
+                          spectrumSha256: c06b078c143baf52db2276093541e6e6bc6747b472dbf2507a66d6c8859ad3f2
+                          spectrumSource: Simulation, end-to-end test
+                          reductionPipeline: "none: generated by the script"
+                          targetName: E2E planet b
                           modelArtifactSha256: 4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603
                           datasetVersionId: 00000000-0000-4000-8000-000000000111
                           softwareVersion: stub-0.1.0
-                          activityStartedAt: 2026-11-27T04:51:26.187Z
-                          activityEndedAt: 2026-11-27T04:51:26.197Z
-                          agentUserId: 00000000-0000-4000-8000-000000000001
+                          activityStartedAt: 2027-01-01T20:46:27.235Z
+                          activityEndedAt: 2027-01-01T20:46:27.237Z
+                          agentUserId: dffe792a-292b-4cbb-889a-f8f9bfc535fc
                           agentService: retrieval-service
                 by-id:
                   summary: Search by the start of a result ID
                   value:
                     total: 1
                     items:
-                      - id: e397ba15-e46e-48e6-88af-610e815feaaa
-                        jobId: a09d599f-1048-4e4e-8ab9-a84c1d35325d
+                      - id: cfd390be-5ed1-40f3-b53b-2bd70eb764a2
+                        jobId: edcbc86e-4f4b-46ad-a9fe-a6aece124d91
                         modelVersionId: 00000000-0000-4000-8000-000000000211
                         isInDistribution: true
                         oodScore: 0.8
                         oodThreshold: 3
                         visibility: shared
-                        createdAt: 2026-11-27T05:04:08.683Z
-                        sharedAt: 2026-11-27T05:04:19.724Z
+                        createdAt: 2027-01-01T20:46:53.890Z
+                        sharedAt: 2027-01-01T20:47:04.786Z
                         parameters:
                           - parameterId: 1
-                            median: 1199.1
-                            ci68Low: 1109.1
-                            ci68High: 1289.1
-                            ci95Low: 1019.1
-                            ci95High: 1379.1
+                            median: 1177.5
+                            ci68Low: 1087.5
+                            ci68High: 1267.5
+                            ci95Low: 997.5
+                            ci95High: 1357.5
                           - parameterId: 2
-                            median: -3.676
-                            ci68Low: -4.076
-                            ci68High: -3.276
-                            ci95Low: -4.476
-                            ci95High: -2.876
+                            median: -3.44
+                            ci68Low: -3.84
+                            ci68High: -3.04
+                            ci95Low: -4.24
+                            ci95High: -2.64
                           - parameterId: 3
-                            median: -5.972
-                            ci68Low: -6.772
-                            ci68High: -5.172
-                            ci95Low: -7.572
-                            ci95High: -4.372
+                            median: -6.116
+                            ci68Low: -6.916
+                            ci68High: -5.316
+                            ci95Low: -7.716
+                            ci95High: -4.516
                         provenance:
-                          spectrumSha256: ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf
+                          spectrumSha256: 75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85
+                          spectrumSource: Simulation, API example
+                          reductionPipeline: "none: forward model"
+                          targetName: Example planet b
                           modelArtifactSha256: 4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603
                           datasetVersionId: 00000000-0000-4000-8000-000000000111
                           softwareVersion: stub-0.1.0
-                          activityStartedAt: 2026-11-27T05:04:08.645Z
-                          activityEndedAt: 2026-11-27T05:04:08.660Z
+                          activityStartedAt: 2027-01-01T20:46:53.840Z
+                          activityEndedAt: 2027-01-01T20:46:53.843Z
+                          agentUserId: 00000000-0000-4000-8000-000000000001
+                          agentService: retrieval-service
+                by-target:
+                  summary: Search by the start of the target name (any letter case)
+                  value:
+                    total: 1
+                    items:
+                      - id: cfd390be-5ed1-40f3-b53b-2bd70eb764a2
+                        jobId: edcbc86e-4f4b-46ad-a9fe-a6aece124d91
+                        modelVersionId: 00000000-0000-4000-8000-000000000211
+                        isInDistribution: true
+                        oodScore: 0.8
+                        oodThreshold: 3
+                        visibility: shared
+                        createdAt: 2027-01-01T20:46:53.890Z
+                        sharedAt: 2027-01-01T20:47:04.786Z
+                        parameters:
+                          - parameterId: 1
+                            median: 1177.5
+                            ci68Low: 1087.5
+                            ci68High: 1267.5
+                            ci95Low: 997.5
+                            ci95High: 1357.5
+                          - parameterId: 2
+                            median: -3.44
+                            ci68Low: -3.84
+                            ci68High: -3.04
+                            ci95Low: -4.24
+                            ci95High: -2.64
+                          - parameterId: 3
+                            median: -6.116
+                            ci68Low: -6.916
+                            ci68High: -5.316
+                            ci95Low: -7.716
+                            ci95High: -4.516
+                        provenance:
+                          spectrumSha256: 75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85
+                          spectrumSource: Simulation, API example
+                          reductionPipeline: "none: forward model"
+                          targetName: Example planet b
+                          modelArtifactSha256: 4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603
+                          datasetVersionId: 00000000-0000-4000-8000-000000000111
+                          softwareVersion: stub-0.1.0
+                          activityStartedAt: 2027-01-01T20:46:53.840Z
+                          activityEndedAt: 2027-01-01T20:46:53.843Z
                           agentUserId: 00000000-0000-4000-8000-000000000001
                           agentService: retrieval-service
           headers:
@@ -3985,7 +4261,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -4009,7 +4285,7 @@ paths:
                     statusCode: 403
                     error: FORBIDDEN
                     message: "This action needs the role: curator or admin"
-                    correlationId: a5893c9f-cb69-43a7-81b3-e65624d652c3
+                    correlationId: 7f6ad317-d61e-45d5-81ed-7df88f11880e
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -4028,7 +4304,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -4074,7 +4350,7 @@ paths:
       operationId: createExport
       summary: Export results
       description: |-
-        Exports shared or public results as CSV or JSON. The terms of the training data are checked for every result: results whose terms do not allow export are listed in `refused` with the reason, the others are in the file (`content`). If any selected result does not exist or is private, nothing is exported (404, same answer for both cases).
+        Exports shared or public results as CSV or JSON. The terms of the training data are checked for every result: results whose terms do not allow export are listed in `refused` with the reason, the others are in the file (`content`). Every result in the file becomes public, with the identifier `exo.<result ID>`: anyone can read its page without signing in, and this cannot be undone. If any selected result does not exist or is private, nothing is exported (404, same answer for both cases).
 
         **Who can call it:** Roles: curator, admin.
       tags:
@@ -4095,16 +4371,17 @@ paths:
                 json:
                   summary: Export as JSON with provenance
                   value:
-                    id: fd7cde35-84d5-44be-b6e7-42ca99290ae4
+                    id: 38b57fbd-ea78-4a3d-adda-780cea307666
                     included:
-                      - e397ba15-e46e-48e6-88af-610e815feaaa
+                      - cfd390be-5ed1-40f3-b53b-2bd70eb764a2
                     refused: []
                     mediaType: application/json
                     content: |-
                       [
                         {
-                          "resultId": "e397ba15-e46e-48e6-88af-610e815feaaa",
-                          "method": "model-derived (neural surrogate)",
+                          "resultId": "cfd390be-5ed1-40f3-b53b-2bd70eb764a2",
+                          "publicIdentifier": "exo.cfd390be-5ed1-40f3-b53b-2bd70eb764a2",
+                          "method": "demonstration values (inference stub; not a scientific result)",
                           "reliability": {
                             "inDistribution": true,
                             "oodScore": 0.8
@@ -4112,44 +4389,47 @@ paths:
                           "parameters": [
                             {
                               "parameter": "temperature",
-                              "median": 1199.1,
+                              "median": 1177.5,
                               "ci68": [
-                                1109.1,
-                                1289.1
+                                1087.5,
+                                1267.5
                               ],
                               "ci95": [
-                                1019.1,
-                                1379.1
+                                997.5,
+                                1357.5
                               ]
                             },
                             {
                               "parameter": "log_h2o",
-                              "median": -3.676,
+                              "median": -3.44,
                               "ci68": [
-                                -4.076,
-                                -3.276
+                                -3.84,
+                                -3.04
                               ],
                               "ci95": [
-                                -4.476,
-                                -2.876
+                                -4.24,
+                                -2.64
                               ]
                             },
                             {
                               "parameter": "log_co2",
-                              "median": -5.972,
+                              "median": -6.116,
                               "ci68": [
-                                -6.772,
-                                -5.172
+                                -6.916,
+                                -5.316
                               ],
                               "ci95": [
-                                -7.572,
-                                -4.372
+                                -7.716,
+                                -4.516
                               ]
                             }
                           ],
                           "provenance": {
                             "entity": {
-                              "spectrumSha256": "ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf",
+                              "spectrumSha256": "75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85",
+                              "source": "Simulation, API example",
+                              "reductionPipeline": "none: forward model",
+                              "target": "Example planet b",
                               "model": "surrogate 0.1.0",
                               "modelSha256": "4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603",
                               "calibrationReport": "passed",
@@ -4158,8 +4438,8 @@ paths:
                               "datasetVersionId": "00000000-0000-4000-8000-000000000111"
                             },
                             "activity": {
-                              "startedAt": "2026-11-27T05:04:08.645Z",
-                              "endedAt": "2026-11-27T05:04:08.660Z",
+                              "startedAt": "2027-01-01T20:46:53.840Z",
+                              "endedAt": "2027-01-01T20:46:53.843Z",
                               "software": "stub-0.1.0"
                             },
                             "agent": {
@@ -4172,16 +4452,16 @@ paths:
                 csv:
                   summary: Export as CSV
                   value:
-                    id: 005fa809-ed8e-4c2e-83ed-d6a394e5e34f
+                    id: a93db192-deb8-4ac3-91b2-707a0e61c200
                     included:
-                      - e397ba15-e46e-48e6-88af-610e815feaaa
+                      - cfd390be-5ed1-40f3-b53b-2bd70eb764a2
                     refused: []
                     mediaType: text/csv
                     content: |
-                      result_id,public_identifier,parameter,median,ci68_low,ci68_high,ci95_low,ci95_high,in_distribution,method,model_version,calibration_report,training_dataset,licence,spectrum_sha256,model_sha256,run_ended_at
-                      e397ba15-e46e-48e6-88af-610e815feaaa,,temperature,1199.1,1109.1,1289.1,1019.1,1379.1,true,model-derived (neural surrogate),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2026-11-27T05:04:08.660Z
-                      e397ba15-e46e-48e6-88af-610e815feaaa,,log_h2o,-3.676,-4.076,-3.276,-4.476,-2.876,true,model-derived (neural surrogate),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2026-11-27T05:04:08.660Z
-                      e397ba15-e46e-48e6-88af-610e815feaaa,,log_co2,-5.972,-6.772,-5.172,-7.572,-4.372,true,model-derived (neural surrogate),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2026-11-27T05:04:08.660Z
+                      result_id,public_identifier,parameter,median,ci68_low,ci68_high,ci95_low,ci95_high,in_distribution,method,model_version,calibration_report,training_dataset,licence,spectrum_sha256,model_sha256,run_ended_at,target,spectrum_source,reduction_pipeline
+                      cfd390be-5ed1-40f3-b53b-2bd70eb764a2,exo.cfd390be-5ed1-40f3-b53b-2bd70eb764a2,temperature,1177.5,1087.5,1267.5,997.5,1357.5,true,demonstration values (inference stub; not a scientific result),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2027-01-01T20:46:53.843Z,Example planet b,"Simulation, API example",none: forward model
+                      cfd390be-5ed1-40f3-b53b-2bd70eb764a2,exo.cfd390be-5ed1-40f3-b53b-2bd70eb764a2,log_h2o,-3.44,-3.84,-3.04,-4.24,-2.64,true,demonstration values (inference stub; not a scientific result),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2027-01-01T20:46:53.843Z,Example planet b,"Simulation, API example",none: forward model
+                      cfd390be-5ed1-40f3-b53b-2bd70eb764a2,exo.cfd390be-5ed1-40f3-b53b-2bd70eb764a2,log_co2,-6.116,-6.916,-5.316,-7.716,-4.516,true,demonstration values (inference stub; not a scientific result),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85,4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603,2027-01-01T20:46:53.843Z,Example planet b,"Simulation, API example",none: forward model
           headers:
             X-Correlation-Id:
               $ref: "#/components/headers/X-Correlation-Id"
@@ -4202,7 +4482,7 @@ paths:
                     error: BAD_REQUEST
                     message:
                       - "format must be one of the following values: csv, json"
-                    correlationId: 3c31c030-99d8-4337-a178-be1319f28390
+                    correlationId: 8159c8bf-5039-4552-9fb5-ac05ef083820
         "401":
           description: "Not signed in: No token, or an invalid or expired token (answered by the gateway, and checked again by the service)."
           headers:
@@ -4219,7 +4499,7 @@ paths:
                     statusCode: 401
                     error: UNAUTHORIZED
                     message: Sign in to continue
-                    correlationId: b8bad48a-cf39-499e-bb41-211218c52fb1
+                    correlationId: b19c20e3-d308-4406-98b4-cc0c303af1cb
                 expired:
                   summary: Token expired or invalid (not recorded; message from the code)
                   value:
@@ -4260,7 +4540,7 @@ paths:
                     statusCode: 404
                     error: NOT_FOUND
                     message: Some of the selected results do not exist or are not shared.
-                    correlationId: 16ebfd66-33d2-48ea-9ef5-64ad9b72a0d8
+                    correlationId: 0d958f90-feda-4527-a41d-fb5db23a17df
         "429":
           description: "Too many requests: Too many requests, counted per user on protected paths and per IP address on public paths. Wait the seconds in `Retry-After`."
           headers:
@@ -4279,7 +4559,7 @@ paths:
                     statusCode: 429
                     error: TOO_MANY_REQUESTS
                     message: Too many requests. Try again in 1 s.
-                    correlationId: b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd
+                    correlationId: c6f067d5-2561-44a6-b425-7eaad124a771
         "500":
           description: "Server error: A bug in a service; the details are only in its log."
           headers:
@@ -4332,19 +4612,19 @@ paths:
                 summary: Export as JSON with provenance
                 value:
                   resultIds:
-                    - e397ba15-e46e-48e6-88af-610e815feaaa
+                    - cfd390be-5ed1-40f3-b53b-2bd70eb764a2
                   format: json
               csv:
                 summary: Export as CSV
                 value:
                   resultIds:
-                    - e397ba15-e46e-48e6-88af-610e815feaaa
+                    - cfd390be-5ed1-40f3-b53b-2bd70eb764a2
                   format: csv
               not-shared:
                 summary: "One ID is unknown or private: nothing is exported"
                 value:
                   resultIds:
-                    - e397ba15-e46e-48e6-88af-610e815feaaa
+                    - cfd390be-5ed1-40f3-b53b-2bd70eb764a2
                     - 00000000-0000-4000-8000-000000000000
                   format: csv
       x-codeSamples:
@@ -4354,7 +4634,7 @@ paths:
             curl -X POST 'http://localhost:8080/api/registry/exports' \
               -H "Authorization: Bearer $TOKEN" \
               -H 'Content-Type: application/json' \
-              -d '{"resultIds":["e397ba15-e46e-48e6-88af-610e815feaaa"],"format":"json"}'
+              -d '{"resultIds":["cfd390be-5ed1-40f3-b53b-2bd70eb764a2"],"format":"json"}'
   /health/live:
     get:
       operationId: liveness
@@ -4442,6 +4722,7 @@ paths:
                       catalog: ok
                       retrieval: ok
                       registry: ok
+                      analytics: ok
         "503":
           description: "Not ready: at least one service is down"
           content:
@@ -4614,6 +4895,14 @@ components:
       required:
         - token
         - password
+    DeleteAccountDto:
+      type: object
+      properties:
+        password:
+          type: string
+          description: Password of the account, to confirm the deletion.
+      required:
+        - password
     LicenceDto:
       type: object
       properties:
@@ -4782,6 +5071,15 @@ components:
           format: date-time
           type: string
           description: When the file was uploaded (ISO 8601, UTC).
+        source:
+          type: string
+          description: Source of the spectrum, as stated at upload; `not recorded` for older uploads.
+        reductionPipeline:
+          type: string
+          description: Reduction pipeline, as stated at upload; `not recorded` for older uploads.
+        targetName:
+          type: string
+          description: Target (planet) name, if one was given.
       required:
         - id
         - fileName
@@ -4789,6 +5087,8 @@ components:
         - grid
         - bins
         - uploadedAt
+        - source
+        - reductionPipeline
     GridBinDto:
       type: object
       properties:
@@ -4817,7 +5117,7 @@ components:
             $ref: "#/components/schemas/GridBinDto"
         maxFileBytes:
           type: number
-          example: 1048576
+          example: 104857600
           description: Largest accepted file, bytes
       required:
         - code
@@ -4930,6 +5230,15 @@ components:
           format: date-time
           type: string
           description: When the file was uploaded (ISO 8601, UTC).
+        source:
+          type: string
+          description: Source of the spectrum, as stated at upload; `not recorded` for older uploads.
+        reductionPipeline:
+          type: string
+          description: Reduction pipeline, as stated at upload; `not recorded` for older uploads.
+        targetName:
+          type: string
+          description: Target (planet) name, if one was given.
         points:
           description: Points of the spectrum, by wavelength
           type: array
@@ -4942,6 +5251,8 @@ components:
         - grid
         - bins
         - uploadedAt
+        - source
+        - reductionPipeline
         - points
     BatchDto:
       type: object
@@ -5033,6 +5344,15 @@ components:
         spectrumSha256:
           type: string
           description: SHA-256 of the input spectrum file.
+        spectrumSource:
+          type: string
+          description: Source of the input spectrum, as stated at upload (US-5.1).
+        reductionPipeline:
+          type: string
+          description: Reduction pipeline of the input spectrum, as stated at upload (US-5.1).
+        targetName:
+          type: string
+          description: Target (planet) name of the input spectrum, if given.
         modelArtifactSha256:
           type: string
           description: SHA-256 of the model file used.
@@ -5058,6 +5378,8 @@ components:
           description: Service that ran the retrieval.
       required:
         - spectrumSha256
+        - spectrumSource
+        - reductionPipeline
         - modelArtifactSha256
         - datasetVersionId
         - softwareVersion

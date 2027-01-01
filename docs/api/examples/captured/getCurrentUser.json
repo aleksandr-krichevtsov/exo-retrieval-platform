@@ -13,7 +13,7 @@
       "status": 200,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "fc8824c0-4b14-4cd4-977f-c6101f94d5d0"
+        "x-correlation-id": "57e441a6-06dc-4991-9721-2adb279523ca"
       },
       "body": {
         "id": "00000000-0000-4000-8000-000000000001",
@@ -22,7 +22,7 @@
         "roles": [
           "researcher"
         ],
-        "createdAt": "2026-11-24T14:52:09.867Z"
+        "createdAt": "2027-01-01T20:43:19.401Z"
       }
     }
   },
@@ -38,13 +38,13 @@
       "status": 401,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "b8bad48a-cf39-499e-bb41-211218c52fb1"
+        "x-correlation-id": "b19c20e3-d308-4406-98b4-cc0c303af1cb"
       },
       "body": {
         "statusCode": 401,
         "error": "UNAUTHORIZED",
         "message": "Sign in to continue",
-        "correlationId": "b8bad48a-cf39-499e-bb41-211218c52fb1"
+        "correlationId": "b19c20e3-d308-4406-98b4-cc0c303af1cb"
       }
     }
   },
@@ -63,13 +63,13 @@
       "headers": {
         "content-type": "application/json; charset=utf-8",
         "retry-after": "1",
-        "x-correlation-id": "b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd"
+        "x-correlation-id": "c6f067d5-2561-44a6-b425-7eaad124a771"
       },
       "body": {
         "statusCode": 429,
         "error": "TOO_MANY_REQUESTS",
         "message": "Too many requests. Try again in 1 s.",
-        "correlationId": "b6dbdaf7-53be-45e3-a1e6-f823a9a7fbdd"
+        "correlationId": "c6f067d5-2561-44a6-b425-7eaad124a771"
       }
     }
   }

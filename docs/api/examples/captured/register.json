@@ -7,7 +7,7 @@
       "path": "/api/identity/auth/register",
       "headers": {},
       "body": {
-        "email": "example.20261127050350@example.org",
+        "email": "example.20270101204634@example.org",
         "fullName": "Example Researcher",
         "password": "Correct-horse-7"
       }
@@ -16,16 +16,16 @@
       "status": 201,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "5a57b282-9d96-4eef-a65d-2767920aa25c"
+        "x-correlation-id": "7fb0822a-7155-4c3c-adee-4d8489d38ca3"
       },
       "body": {
-        "id": "cdeed9b9-9ccb-458f-b673-ea150f9dc567",
-        "email": "example.20261127050350@example.org",
+        "id": "bece17f9-3440-4934-9e13-397578db3f0a",
+        "email": "example.20270101204634@example.org",
         "fullName": "Example Researcher",
         "roles": [
           "researcher"
         ],
-        "createdAt": "2026-11-27T05:03:51.211Z"
+        "createdAt": "2027-01-01T20:46:34.881Z"
       }
     }
   },
@@ -46,13 +46,13 @@
       "status": 409,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "17676ce6-ddb5-47e7-beb1-e1e42accca7c"
+        "x-correlation-id": "6d6c6b8f-b2fb-4b33-9c1c-ceba9d4bac7d"
       },
       "body": {
         "statusCode": 409,
         "error": "CONFLICT",
         "message": "An account with this e-mail already exists",
-        "correlationId": "17676ce6-ddb5-47e7-beb1-e1e42accca7c"
+        "correlationId": "6d6c6b8f-b2fb-4b33-9c1c-ceba9d4bac7d"
       }
     }
   },
@@ -73,7 +73,7 @@
       "status": 400,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "54affd86-43d9-478f-9693-a65ff146d511"
+        "x-correlation-id": "ff6c021e-3597-46c9-8dfd-6bc65276056e"
       },
       "body": {
         "statusCode": 400,
@@ -83,7 +83,7 @@
           "Use at least one letter and one digit",
           "Use at least 10 characters"
         ],
-        "correlationId": "54affd86-43d9-478f-9693-a65ff146d511"
+        "correlationId": "ff6c021e-3597-46c9-8dfd-6bc65276056e"
       }
     }
   }

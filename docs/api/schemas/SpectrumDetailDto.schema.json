@@ -33,6 +33,18 @@
       "type": "string",
       "description": "When the file was uploaded (ISO 8601, UTC)."
     },
+    "source": {
+      "type": "string",
+      "description": "Source of the spectrum, as stated at upload; `not recorded` for older uploads."
+    },
+    "reductionPipeline": {
+      "type": "string",
+      "description": "Reduction pipeline, as stated at upload; `not recorded` for older uploads."
+    },
+    "targetName": {
+      "type": "string",
+      "description": "Target (planet) name, if one was given."
+    },
     "points": {
       "description": "Points of the spectrum, by wavelength",
       "type": "array",
@@ -48,6 +60,8 @@
     "grid",
     "bins",
     "uploadedAt",
+    "source",
+    "reductionPipeline",
     "points"
   ]
 }

@@ -1,7 +1,7 @@
 # Exo Retrieval API documentation
 
 Documentation of the HTTP API of the Exo Retrieval platform (criterion **API documentation** of the diploma project).
-Status: **1.0.0, 27 November 2026**.
+Status: **2.0.0, 2 January 2027**.
 
 > The platform runs locally (Docker Compose) and is deployed on Azure since 19 December 2026 (see
 > [docs/cloud](../cloud/README.md)); the guides and captured examples below target the local Docker Compose sandbox
@@ -103,9 +103,9 @@ docs/api/
 
 ### Versioning
 
-The contract has a semantic version (`info.version`, now 1.0.0) and a [Changelog](CHANGELOG.md). Additive changes
-raise the minor version; a breaking change would be served under `/api/v2/...` next to the old version with
-`Deprecation` and `Sunset` headers ([Versioning](guides/versioning.md)). The documentation is versioned with the code
+The contract has a semantic version (`info.version`, now 2.0.0) and a [Changelog](CHANGELOG.md). Additive changes
+raise the minor version; a breaking change is served under `/api/v2/...` next to the old version with `Deprecation` and
+`Sunset` headers as soon as the API has clients outside this repository ([Versioning](guides/versioning.md)). The documentation is versioned with the code
 in Git: a change of the contract shows as a diff of `reference/openapi.yaml` in the same commit as the code change.
 
 ### How to rebuild and check everything
@@ -119,14 +119,14 @@ npm install          # Redocly CLI, Spectral, Prism, Ajv, yaml (pinned versions)
 npm run all          # fetch → capture → bundle → lint → html → contract
 ```
 
-| Step | Command | Result on 27 November 2026 |
+| Step | Command | Result on 2 January 2027 |
 |---|---|---|
 | Save each service's generated description | `npm run fetch` | 4 files in `reference/services/` |
-| Record real requests and answers | `npm run capture` | 58 recordings: 57 answers of 26 operations and one refused internal path (needs Mailpit for the password-reset example; it reads `http://localhost:8025`) |
-| Build the reference and the schemas | `npm run bundle` | 26 operations, 28 schemas; no disagreement between code, overlay and examples (operations, public flags, roles, statuses) |
+| Record real requests and answers | `npm run capture` | 62 recordings: 61 answers of 27 operations and one refused internal path (needs Mailpit for the password-reset example; it reads `http://localhost:8025`) |
+| Build the reference and the schemas | `npm run bundle` | 27 operations, 29 schemas; no disagreement between code, overlay and examples (operations, public flags, roles, statuses) |
 | Lint | `npm run lint` | Redocly: valid, 0 warnings (2 explained exceptions for the health endpoints in `tools/.redocly.lint-ignore.yaml`); Spectral: no warnings or errors |
 | Build the HTML reference | `npm run html` | `reference/index.html` (3.3 MB): the Redoc viewer is embedded, so the page opens from the disk without network; its usage telemetry is switched off (`telemetry: off` in `tools/redocly.yaml`), so online the only request outside the page is the Redoc attribution logo from cdn.redoc.ly |
-| Contract test | `npm run contract` | 103 checks passed: the 57 recorded answers of operations; 19 fresh calls of the `GET` operations (all 17, two of them twice); all 17 protected operations without a token → 401; 10 operations with a user who lacks their roles → 403 (the eleventh role-limited operation, `getJobSpectrum`, is open to all three roles); every answer matches its schema |
+| Contract test | `npm run contract` | 108 checks passed: the 61 recorded answers of operations; 19 fresh calls of the `GET` operations (all 17, two of them twice); all 18 protected operations without a token → 401; 10 operations with a user who lacks their roles → 403 (the eleventh role-limited operation, `getJobSpectrum`, is open to all three roles); every answer matches its schema |
 | Mock server | `npm run mock` | Answers on `http://127.0.0.1:4010` with the examples and checks requests against the reference |
 
 `npm run capture` adds a few objects to the database each time (one account, spectra, jobs, a batch, a shared

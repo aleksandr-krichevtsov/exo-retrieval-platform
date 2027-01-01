@@ -11,7 +11,7 @@
       "status": 200,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "31dd9538-1c36-46f7-9059-6102eb672d8d"
+        "x-correlation-id": "d6856a06-94b8-4c39-bfea-6dfe09370540"
       },
       "body": {
         "id": "00000000-0000-4000-8000-000000000211",
@@ -72,13 +72,13 @@
       "status": 404,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "3907161b-5516-4a44-9912-5a577aa97258"
+        "x-correlation-id": "b9599a69-cf95-4db2-a755-cbf72c2c7cc2"
       },
       "body": {
         "statusCode": 404,
         "error": "NOT_FOUND",
         "message": "No model version with this ID",
-        "correlationId": "3907161b-5516-4a44-9912-5a577aa97258"
+        "correlationId": "b9599a69-cf95-4db2-a755-cbf72c2c7cc2"
       }
     }
   },
@@ -96,13 +96,13 @@
       "status": 400,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "53310fc0-70f6-4bde-b3ae-2d4f6f51339f"
+        "x-correlation-id": "48e951dd-0f73-4200-ad87-f38669c97282"
       },
       "body": {
         "statusCode": 400,
         "error": "BAD_REQUEST",
         "message": "Validation failed (uuid is expected)",
-        "correlationId": "53310fc0-70f6-4bde-b3ae-2d4f6f51339f"
+        "correlationId": "48e951dd-0f73-4200-ad87-f38669c97282"
       }
     }
   }

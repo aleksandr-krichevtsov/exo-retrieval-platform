@@ -108,11 +108,11 @@
             "description": "Order by the time the result was stored",
             "schema": {
               "default": "newest",
+              "type": "string",
               "enum": [
                 "newest",
                 "oldest"
-              ],
-              "type": "string"
+              ]
             }
           },
           {
@@ -206,7 +206,7 @@
     },
     "/results/{id}/share": {
       "post": {
-        "description": "Makes one of your results visible to curators. This cannot be undone: from then on the database refuses any change or deletion of the result. Sharing a shared result again changes nothing.",
+        "description": "Makes one of your results visible to curators. This cannot be undone: from then on the database refuses any change or deletion of the result, and a curator can export it, which makes it public. Sharing a shared result again changes nothing.",
         "operationId": "shareResult",
         "parameters": [
           {
@@ -280,7 +280,7 @@
     },
     "/registry/results": {
       "get": {
-        "description": "Shared and public results, one page at a time. Search by the start of a result ID, a public identifier or a spectrum checksum; filter by model version, reliability flag and the range of one parameter.",
+        "description": "Shared and public results, one page at a time. Search by the start of a result ID, a public identifier or a spectrum checksum; filter by the start of the target name, model version, reliability flag and the range of one parameter.",
         "operationId": "searchRegistry",
         "parameters": [
           {
@@ -290,6 +290,16 @@
             "description": "Start of a result ID, a public identifier or a spectrum checksum (SHA-256)",
             "schema": {
               "example": "0ef5",
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "required": false,
+            "in": "query",
+            "description": "Start of the target (planet) name, in any letter case",
+            "schema": {
+              "example": "wasp",
               "type": "string"
             }
           },
@@ -392,7 +402,7 @@
     },
     "/exports": {
       "post": {
-        "description": "Exports shared or public results as CSV or JSON. The terms of the training data are checked for every result: results whose terms do not allow export are listed in `refused` with the reason, the others are in the file (`content`). If any selected result does not exist or is private, nothing is exported (404, same answer for both cases).",
+        "description": "Exports shared or public results as CSV or JSON. The terms of the training data are checked for every result: results whose terms do not allow export are listed in `refused` with the reason, the others are in the file (`content`). Every result in the file becomes public, with the identifier `exo.<result ID>`: anyone can read its page without signing in, and this cannot be undone. If any selected result does not exist or is private, nothing is exported (404, same answer for both cases).",
         "operationId": "createExport",
         "parameters": [],
         "requestBody": {
@@ -510,6 +520,18 @@
             "type": "string",
             "description": "SHA-256 of the input spectrum file."
           },
+          "spectrumSource": {
+            "type": "string",
+            "description": "Source of the input spectrum, as stated at upload (US-5.1)."
+          },
+          "reductionPipeline": {
+            "type": "string",
+            "description": "Reduction pipeline of the input spectrum, as stated at upload (US-5.1)."
+          },
+          "targetName": {
+            "type": "string",
+            "description": "Target (planet) name of the input spectrum, if given."
+          },
           "modelArtifactSha256": {
             "type": "string",
             "description": "SHA-256 of the model file used."
@@ -543,6 +565,8 @@
         },
         "required": [
           "spectrumSha256",
+          "spectrumSource",
+          "reductionPipeline",
           "modelArtifactSha256",
           "datasetVersionId",
           "softwareVersion",

@@ -21,7 +21,7 @@ BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080"
 PASSWORD = "Test-password-1"  # documented password of the invented test users, not a secret
 
 
-def api(method, path, token=None, body=None, file=None, retried=False):
+def api(method, path, token=None, body=None, file=None, fields=None, retried=False):
     """One API call. Raises SystemExit with the API's error message, which says what went wrong."""
     headers = {}
     data = None
@@ -30,12 +30,16 @@ def api(method, path, token=None, body=None, file=None, retried=False):
     if body is not None:
         headers["Content-Type"] = "application/json"
         data = json.dumps(body).encode()
-    if file is not None:  # multipart/form-data with one field "file"
+    if file is not None:  # multipart/form-data: the text fields and the field "file"
         name, text = file
         boundary = uuid.uuid4().hex
         headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+        text_fields = "".join(
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n"
+            for key, value in (fields or {}).items()
+        )
         data = (
-            f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
+            f"{text_fields}--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
             f"Content-Type: text/csv\r\n\r\n{text}\r\n--{boundary}--\r\n"
         ).encode()
     request = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
@@ -46,7 +50,7 @@ def api(method, path, token=None, body=None, file=None, retried=False):
         problem = json.loads(error.read() or b"{}")
         if error.code == 429 and not retried:  # rate limit: wait as the gateway asks, then try once more
             time.sleep(int(error.headers.get("Retry-After", "1")))
-            return api(method, path, token, body, file, retried=True)
+            return api(method, path, token, body, file, fields, retried=True)
         message = problem.get("message")
         message = "; ".join(message) if isinstance(message, list) else message
         raise SystemExit(f"{method} {path} -> {error.code}: {message} (correlation ID {problem.get('correlationId')})")
@@ -61,9 +65,11 @@ model = api("GET", "/api/catalog/model-versions?usable=true", token=researcher)[
 grid = api("GET", "/api/retrieval/grid", token=researcher)
 print(f"2. Model {model['model']} {model['version']}; grid {grid['code']} with {len(grid['bins'])} bins")
 
-# 3. Upload a spectrum: one row per bin of the grid.
+# 3. Upload a spectrum: one row per bin of the grid. Its source and reduction pipeline are required, the target is not;
+#    they go into the provenance of every result.
 rows = [f"{b['wavelengthUm']},{0.0145 + random.random() * 1e-4:.7f},0.00004" for b in grid["bins"]]
 spectrum = api("POST", "/api/retrieval/spectra", token=researcher,
+               fields={"source": "Simulation, tutorial", "reductionPipeline": "none: forward model", "targetName": "Tutorial planet b"},
                file=("my-planet.csv", "\n".join(["wavelength_um,depth,depth_err", *rows]) + "\n"))
 print(f"3. Uploaded spectrum {spectrum['id']} ({spectrum['bins']} bins)")
 

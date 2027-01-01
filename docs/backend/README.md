@@ -31,7 +31,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 | Claimed | Where | How to check |
 |---|---|---|
 | Modern framework | NestJS 11 (`services/*`), Express 4 for the gateway, FastAPI + uvicorn for the inference service (`services/inference/api.py`, `main.py`) | `services/package.json`, `services/inference/requirements.txt` |
-| Database for state | PostgreSQL 16, one schema and one login role per service; migrations in `db/migrations` (node-pg-migrate 9) | `db/README.md`; `db/scripts/verify.sh` (40 checks) |
+| Database for state | PostgreSQL 16, one schema and one login role per service; migrations in `db/migrations` (node-pg-migrate 9) | `db/README.md`; `db/scripts/verify.sh` (44 checks) |
 | ORM | TypeORM 1.1 (`@nestjs/typeorm` 11) in every Nest service: entity classes `UserEntity`/`RoleEntity` (identity), `ParameterEntity` (catalog), `JobEntity` (retrieval), `ResultEntity` (registry), used through TypeORM repositories for single-row reads and updates; joins over several tables, set-based inserts (`unnest`), view reads and conditional status updates are parameterised SQL run through the same TypeORM connection and transactions — all inside the repository classes, never in services or controllers | `services/*/src/entities.ts`, `services/*/src/*.repository.ts` |
 | Layered architecture | Controller (HTTP, validation) → service (business rules) → repository (data access) in every service; the inference service: `api.py` → `service.py` → `model_backend.py` | [Layers and SOLID](#layers-and-solid) |
 | SOLID | Examples per principle in [Layers and SOLID](#layers-and-solid) | read the files named there |

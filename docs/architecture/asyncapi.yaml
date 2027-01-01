@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: Exo Retrieval — messages between the services
-  version: 1.0.0
+  version: 2.0.0
   description: |
     Asynchronous contracts of the platform (docs/architecture/README.md, section Communication). The HTTP contracts are in
     docs/api/reference/openapi.yaml.

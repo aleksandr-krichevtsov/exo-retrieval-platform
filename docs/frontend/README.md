@@ -69,7 +69,7 @@ Source: [frontend-architecture.dot](frontend-architecture.dot).
 | Alternative | Pros | Cons | Why Not Chosen |
 |---|---|---|---|
 | Vue 3 + Pinia | Small runtime, single-file components | Fewer ready headless components with complete ARIA behaviour than Radix offers for React | The UI kit of the UX specification is built on shadcn/ui, which targets React |
-| Angular | Complete framework with DI, forms and HTTP client | More structure than 15 pages need; heavier bundle | The services already give the structure; the interface stays light |
+| Angular | Complete framework with DI, forms and HTTP client | More structure than 17 pages need; heavier bundle | The services already give the structure; the interface stays light |
 | React + Redux Toolkit for all state | One store, devtools, well known | Server data would need hand-written loading, cache and polling code in slices | TanStack Query handles server data; only three small client stores remain |
 | React context instead of Zustand | No dependency | Every consumer of a context re-renders on each change; more boilerplate for actions | Zustand gives selectors and is about 1 kB |
 | Formik + Yup | Mature form library | Controlled inputs re-render the form on every key press; schema and TypeScript types are written separately | react-hook-form with zod: one schema gives the rules, the messages and the types |
@@ -219,13 +219,14 @@ client calls them through one function each in [`src/api/endpoints.ts`](../../we
 | `identityApi.requestPasswordReset` | `POST /identity/auth/password-reset` | none | Reset password | `{ message }`, same answer whether the account exists or not; 503 if the mail server fails |
 | `identityApi.confirmPasswordReset` | `POST /identity/auth/password-reset/confirm` | none | Reset password (link) | `{ message }` |
 | `identityApi.me` | `GET /identity/users/me` | any | App shell, provenance "Started by" | `User` |
+| `identityApi.deleteAccount` | `POST /identity/users/me/delete` | any | Account dialog, Delete account | `{ message }` (403 if the password is wrong) |
 | `catalogApi.parameters` | `GET /catalog/parameters` | none | Tables, filters, public page | `Parameter[]` |
 | `catalogApi.usableModelVersions` | `GET /catalog/model-versions?usable=true` | any | New retrieval, New batch | `ModelVersion[]` |
 | `catalogApi.modelVersions` | `GET /catalog/model-versions` | any | Registry filter, Reports, Models and data | `ModelVersion[]` |
 | `catalogApi.modelVersion` | `GET /catalog/model-versions/{id}` | none | Result, public result, export dialog | `ModelVersion` |
 | `catalogApi.datasets` | `GET /catalog/datasets` | any | Models and data | `Dataset[]` |
 | `retrievalApi.grid` | `GET /retrieval/grid` | researcher | Check of the file in the browser, sample file | `Grid` |
-| `retrievalApi.upload` | `POST /retrieval/spectra` (multipart, field `file`) | researcher | New retrieval, New batch | `Spectrum` (422 with the reason; 409 if the same file was uploaded before) |
+| `retrievalApi.upload` | `POST /retrieval/spectra` (multipart: `source`, `reductionPipeline`, optional `targetName`, `file`) | researcher | New retrieval, New batch | `Spectrum` (400 without source or pipeline; 422 with the reason; 409 if the same file was uploaded before) |
 | `retrievalApi.spectra` | `GET /retrieval/spectra` | researcher | Reuse of a file uploaded before | `Spectrum[]` |
 | `retrievalApi.createJob` | `POST /retrieval/jobs` | researcher | New retrieval | `Job` (the existing job if there is one; a failed one is queued again) |
 | `retrievalApi.job` | `GET /retrieval/jobs/{id}` | researcher | Polled every 1.5 s until `succeeded` or `failed` (at most 2 minutes) | `Job` |
@@ -235,8 +236,8 @@ client calls them through one function each in [`src/api/endpoints.ts`](../../we
 | `registryApi.result` | `GET /registry/results/{id}` | owner; curator, admin for shared | Result | `Result` |
 | `registryApi.share` | `POST /registry/results/{id}/share` | owner | Share dialog | `Result` |
 | `registryApi.publicResult` | `GET /registry/public/results/{publicId}` | none | Public result | `Result` without the owner's ID |
-| `registryApi.search` | `GET /registry/registry/results?q&modelVersionId&inDistribution&parameterId&min&max&limit&offset` | curator, admin | Registry | `Page<Result>` |
-| `registryApi.export` | `POST /registry/exports` | curator, admin | Export dialog (CSV, then JSON) | `ExportResult` (404 if a selected result does not exist or is not shared) |
+| `registryApi.search` | `GET /registry/registry/results?q&target&modelVersionId&inDistribution&parameterId&min&max&limit&offset` | curator, admin | Registry | `Page<Result>` |
+| `registryApi.export` | `POST /registry/exports` | curator, admin | Export dialog (CSV, then JSON) | `ExportResult`; the exported results become public (404 if a selected result does not exist or is not shared) |
 
 **Common error format** of every service, with the correlation ID that the gateway sets (header `x-correlation-id`):
 
@@ -309,19 +310,21 @@ reported by a user can be found in the service logs.
 
 ```bash
 cd web
-npm test            # unit and component tests (Vitest + Testing Library): 44
-npm run test:e2e    # Playwright: 50 scenarios on desktop Chrome and Pixel 7 = 98 runs (2 phone-only); mocked API
+npm test            # unit and component tests (Vitest + Testing Library): 131 tests in 22 files
+npm run test:e2e    # Playwright: 66 scenarios on desktop Chrome and Pixel 7 = 132 runs (3 belong to the other device); mocked API
 npm run lint        # ESLint; npx prettier --check . for the formatting
 ```
+
+The main unit and component test files:
 
 | File | What it checks |
 |---|---|
 | `src/api/client.test.ts` (5) | token and JSON headers; common error format → `ApiError` with message and correlation ID; friendly text for 503; network failure → status 0; 401 handler except on sign-in |
-| `src/pages/sign-in.test.tsx` (4) | empty form; e-mail checked when left ("Add the part after @."); after wrong credentials the e-mail is kept, the password cleared and marked, reset offered; success opens My results |
+| `src/pages/sign-in.test.tsx` (5) | empty form; e-mail checked when left ("Add the part after @."); after wrong credentials the e-mail is kept, the password cleared and marked, reset offered; success opens My results |
 | `src/components/ui/file-dropzone.test.tsx` (8) | button and drop; no drop while disabled; error as an alert linked to the input; first file checks |
 | `src/features/retrieval/spectrum-csv.test.ts` (6) | the browser check: row order, missing column, number of bins, value out of range, wavelength off the grid, sample file passes |
 | `src/features/registry/export-dialog.test.tsx` (4) | list with training data before export, blocked result named, button with the count; CSV and JSON requests; only Cancel when nothing may be exported; Retry after a failed download |
-| `src/features/registry/filter-schema.test.ts` (6) | numbers, range order, typographic minus, query parameters, empty-state text |
+| `src/features/registry/filter-schema.test.ts` (7) | numbers, range order, typographic minus, query parameters, empty-state text |
 | `src/components/ui/pagination.test.tsx` (4) | page list with ellipses, current page, navigation |
 | `src/lib/utils.test.ts` (7) | number, interval, time and duration formats |
 
@@ -334,13 +337,13 @@ npm run lint        # ESLint; npx prettier --check . for the formatting
 | UC-2 / S2: selection, export dialog with the blocked result, download, confirmation | `e2e/registry.spec.ts` |
 | S2-A1: empty registry repeats the filters, Clear filters; role page for a curator on a researcher section | `e2e/registry.spec.ts` |
 | Privacy: after sign-out the next user on the same tab sees nothing of the previous one | `e2e/registry.spec.ts` |
-| axe-core WCAG 2.1 A/AA on all 15 pages in both themes (30 scenarios); keyboard reaches the main task | `e2e/accessibility.spec.ts` |
+| axe-core WCAG 2.1 A/AA on 17 pages in both themes (34 scenarios); keyboard reaches the main task | `e2e/accessibility.spec.ts` |
 | Adaptive UI: display settings (text size, theme, same as device) applied at once and kept after a reload; device detection; contrast of all token pairs in both themes; on the phone every link and button at least 44 × 44 px and the tab bar hidden while the on-screen keyboard is open | `e2e/adaptive.spec.ts` |
 | S1-E1: the service does not answer (when the job is created, or while it runs); Retry keeps the file and the model, uploads nothing twice and opens the result | `e2e/retrieval.spec.ts` |
 | Dialogs return the focus to the button that opened them | `e2e/retrieval.spec.ts` |
 | Page translation (simulated, as Chrome does it): the same texts as on the original page from the upload to the result and the filters, without errors | `e2e/translation.spec.ts`, `e2e/translate.ts` |
 
-The whole stack (gateway and services) is checked separately by `scripts/e2e.sh` (28 checks).
+The whole stack (gateway and services) is checked separately by `scripts/e2e.sh` (37 checks).
 
 ## Directions for the maximum level
 
@@ -352,7 +355,7 @@ The whole stack (gateway and services) is checked separately by `scripts/e2e.sh`
 | Data visualisation | Spectrum plot (SVG, log wavelength axis, 1σ error bars, table alternative for screen readers) and interval bars (95 % line, 68 % band, median) on the result page; batch progress bar |
 | Dark/light theme | Space and Science, one set of tokens as CSS variables (`src/styles.css`); chosen before the first paint, remembered |
 | Accessibility: ARIA, keyboard, contrast | Labels and `aria-describedby` on every field; skip link; focus moves to the h1 after a navigation; page titles; Radix dialog, tabs and tooltip with keyboard support; dialogs return the focus to their opener; scrollable tables focusable; live regions for messages; contrast of every token pair computed in the UX specification, Section 10 |
-| Evidence | axe-core: **0 violations** on 15 pages × 2 themes × 2 devices (`e2e/accessibility.spec.ts`); Lighthouse accessibility **100** on every audited page (table below) |
+| Evidence | axe-core: **0 violations** on 17 pages × 2 themes × 2 devices (`e2e/accessibility.spec.ts`); Lighthouse accessibility **100** on every audited page (table below) |
 | Animations | A short fade-in (0.14–0.16 s, no movement) when a dialog or a message appears in answer to the user's action; the button turning into a spinner while a request runs; the loading pulse of skeletons; progress bars that grow. All switched off when the system asks for reduced motion |
 
 ### Direction 3: Performance
@@ -382,7 +385,7 @@ Compose the same command is `npm run lighthouse -- http://localhost:8081`.
 Mobile uses Lighthouse's simulated slow 4G and CPU slowdown; the measurement was made on a cloud machine, so the
 numbers on another computer differ. The first run on 27.11 found a layout shift on the mobile result page (CLS 0.165):
 the title changed from the result ID to the file name when the spectrum arrived. The page now shows its skeleton until
-both have arrived (`pages/result-detail.tsx`); measured again, CLS 0. Five of the 15 pages are audited (the main ones
+both have arrived (`pages/result-detail.tsx`); measured again, CLS 0. Five of the 17 pages are audited (the main ones
 of each role); the other pages share their components.
 
 ## Commitments of the topic application (criterion 3)
@@ -447,7 +450,7 @@ registry.
 | 5 | User flows / navigation diagram | ✅ | `user-flows.png`; UX specification, Figure 4 |
 | 6 | Stack justification (framework, state manager, UI kit) | ✅ | Alternatives Considered |
 | 7 | Components, pages, services/hooks | ✅ | `components/`, `pages/`, `features/`, `api/` |
-| 8 | Routing, at least 3–4 routes | ✅ | 15 pages, role guards |
+| 8 | Routing, at least 3–4 routes | ✅ | 17 pages, role guards |
 | 9 | Local and global state | ✅ | `useState`/react-hook-form; Zustand; TanStack Query |
 | 10 | Clear structure: components, pages, services, models, styles | ✅ | Project Structure |
 | 11 | Real API or mock; typed interfaces | ✅ | real gateway; `api/types.ts`; mocked API in e2e |
@@ -465,7 +468,7 @@ registry.
 | 23 | Clear messages (toast / dialog) | ✅ | toasts, alerts, session dialog |
 | 24 | 401 / 403 / 404 / 500 handled | ✅ | Section "Error handling" |
 | 25 | Skeletons / loading states for async operations | ✅ | page, table and field skeletons; button spinners; progress |
-| 26 | Unit tests for at least 3 key components or services | ✅ | 8 files, 44 tests |
+| 26 | Unit tests for at least 3 key components or services | ✅ | 22 files, 131 tests |
 | 27 | Integration / e2e tests (1–2) | ✅ | 50 scenarios |
 | 28 | No unjustified inline styles; CSS architecture | ✅ | Tailwind with tokens; inline `style` only for computed values (interval-bar positions, progress width, number of tab-bar columns), each explained in a comment |
 | 29 | No tokens or passwords in code | ✅ | token in `sessionStorage`; `.env` not in Git |

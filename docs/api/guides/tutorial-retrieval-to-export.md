@@ -12,7 +12,8 @@ You need the sandbox from [Getting started](getting-started.md). The same steps 
 
 *Source: [diagrams/sequence-tutorial.mmd](diagrams/sequence-tutorial.mmd)*
 
-The answers below are real answers of the sandbox, recorded on 27 November 2026 by the capture script
+The answers below are real answers of the sandbox (27 November 2026; the fields of version 2.0.0 added from the answers
+of 2 January 2027), recorded by the capture script
 ([`examples/captured`](../examples/captured)), which uploads files of its own (`example-<time>.csv`). IDs, times and
 file names differ on your machine. Long values are cut with `…`.
 
@@ -89,14 +90,19 @@ wavelength_um,depth,depth_err
 
 ## Step 4. Upload the spectrum
 
+Say where the spectrum comes from (`source`) and how it was made (`reductionPipeline`); both are required, because they
+go into the provenance of every result. `targetName` is optional; curators can search by it.
+
 ```bash
 curl -X POST $BASE/api/retrieval/spectra -H "Authorization: Bearer $TOKEN" \
+  -F "source=Simulation, API example" -F "reductionPipeline=none: forward model" -F "targetName=Example planet b" \
   -F "file=@docs/api/examples/spectrum-example.csv"
 ```
 
 ```json
 {"id":"4cc2d043-2e01-41b3-9b1f-5f376875dcc4","fileName":"example-20261127050350.csv",
- "checksumSha256":"ef778e49…","grid":"demo-8","bins":8,"uploadedAt":"2026-11-27T05:04:05.525Z"}
+ "checksumSha256":"ef778e49…","grid":"demo-8","bins":8,"uploadedAt":"2026-11-27T05:04:05.525Z",
+ "source":"Simulation, API example","reductionPipeline":"none: forward model","targetName":"Example planet b"}
 ```
 
 ```bash
@@ -107,6 +113,7 @@ What can go wrong here:
 
 | Answer | Meaning | What to do |
 |---|---|---|
+| `400` `"Enter the source of the spectrum (1 to 200 characters)"` | `source` or `reductionPipeline` is missing or too long | Send both fields |
 | `422` `"The column depth_err is missing. The file needs wavelength_um, depth, depth_err."` | The file breaks a rule; the message names it | Fix the file and upload again |
 | `409` `"You have already uploaded this file (spectrum …)."` | You uploaded the same file before (same SHA-256) | Use the spectrum ID from the message, or find it in `GET /api/retrieval/spectra` by `checksumSha256` |
 | `413` `"File too large"` (seen by hand, not recorded) | Larger than 2 MB (between 1 and 2 MB the answer is the 422 above) | Use a file of up to 1 MB |
@@ -158,7 +165,8 @@ Pick the item whose `jobId` is your job, then read it:
 {"id":"e397ba15-e46e-48e6-88af-610e815feaaa","jobId":"a09d599f-…","isInDistribution":true,
  "oodScore":0.8,"oodThreshold":3,"visibility":"private",
  "parameters":[{"parameterId":1,"median":1199.1,"ci68Low":1109.1,"ci68High":1289.1,"ci95Low":1019.1,"ci95High":1379.1},…],
- "provenance":{"spectrumSha256":"ef778e49…","modelArtifactSha256":"4fa2901a…","datasetVersionId":"00000000-…-000000000111",
+ "provenance":{"spectrumSha256":"ef778e49…","spectrumSource":"Simulation, API example","reductionPipeline":"none: forward model",
+   "targetName":"Example planet b","modelArtifactSha256":"4fa2901a…","datasetVersionId":"00000000-…-000000000111",
    "softwareVersion":"stub-0.1.0","activityStartedAt":"2026-11-27T05:04:08.645Z","activityEndedAt":"2026-11-27T05:04:08.660Z",
    "agentUserId":"00000000-…-000000000001","agentService":"retrieval-service"},…}
 ```
@@ -181,13 +189,14 @@ The answer is the result with `"visibility":"shared"` and `sharedAt`.
 ## Step 8. Export it as a curator
 
 Sign in as `anna.weber@example.org` (step 1) and keep that token in `CURATOR`. Find the result in the registry, by
-the start of its ID, a public identifier or a spectrum checksum:
+the start of its ID, a public identifier or a spectrum checksum (`q`), or by the start of its target (`target`):
 
 ```bash
 curl "$BASE/api/registry/registry/results?q=e397ba15" -H "Authorization: Bearer $CURATOR"
 ```
 
-Export it:
+Export it. **The export also makes the result public**: anyone can then read it at `/public/<identifier>` of the web
+interface or at `GET /api/registry/public/results/<identifier>`, without the researcher's ID. This cannot be undone.
 
 ```bash
 curl -X POST $BASE/api/registry/exports -H "Authorization: Bearer $CURATOR" -H 'Content-Type: application/json' \
@@ -196,7 +205,7 @@ curl -X POST $BASE/api/registry/exports -H "Authorization: Bearer $CURATOR" -H '
 
 ```json
 {"id":"005fa809-ed8e-4c2e-83ed-d6a394e5e34f","included":["e397ba15-…"],"refused":[],"mediaType":"text/csv",
- "content":"result_id,public_identifier,parameter,median,ci68_low,ci68_high,ci95_low,ci95_high,in_distribution,method,model_version,calibration_report,training_dataset,licence,spectrum_sha256,model_sha256,run_ended_at\ne397ba15-…,,temperature,1199.1,1109.1,1289.1,1019.1,1379.1,true,model-derived (neural surrogate),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,…"}
+ "content":"result_id,public_identifier,parameter,median,ci68_low,ci68_high,ci95_low,ci95_high,in_distribution,method,model_version,calibration_report,training_dataset,licence,spectrum_sha256,model_sha256,run_ended_at,target,spectrum_source,reduction_pipeline\ne397ba15-…,exo.e397ba15-…,temperature,1199.1,1109.1,1289.1,1019.1,1379.1,true,model-derived (neural surrogate),surrogate 0.1.0,passed,Atmospheric Big Challenge (ABC) database,CC-BY-4.0,…"}
 ```
 
 Save `content` as a file. The terms of the training data are checked for every result: a result produced by a model

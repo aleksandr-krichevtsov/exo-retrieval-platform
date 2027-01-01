@@ -4,7 +4,7 @@
     "summary": "A finished job",
     "request": {
       "method": "GET",
-      "path": "/api/retrieval/jobs/a09d599f-1048-4e4e-8ab9-a84c1d35325d",
+      "path": "/api/retrieval/jobs/edcbc86e-4f4b-46ad-a9fe-a6aece124d91",
       "headers": {
         "authorization": "Bearer <access token>"
       }
@@ -13,16 +13,16 @@
       "status": 200,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "a31637ba-7313-49e6-972e-595b136377a5"
+        "x-correlation-id": "fb1fce1f-63ea-4b46-ac2a-0483457fa6cf"
       },
       "body": {
-        "id": "a09d599f-1048-4e4e-8ab9-a84c1d35325d",
-        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "id": "edcbc86e-4f4b-46ad-a9fe-a6aece124d91",
+        "spectrumId": "95c9b413-bd27-4eab-a552-9a9f4bd13020",
         "modelVersionId": "00000000-0000-4000-8000-000000000211",
         "status": "succeeded",
-        "submittedAt": "2026-11-27T05:04:08.637Z",
-        "startedAt": "2026-11-27T05:04:08.645Z",
-        "finishedAt": "2026-11-27T05:04:08.696Z"
+        "submittedAt": "2027-01-01T20:46:53.831Z",
+        "startedAt": "2027-01-01T20:46:53.840Z",
+        "finishedAt": "2027-01-01T20:46:53.938Z"
       }
     }
   },
@@ -40,13 +40,13 @@
       "status": 404,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "674b28c7-010c-44b1-9dfa-6670150cbace"
+        "x-correlation-id": "0412581d-ecd5-42d5-ad62-a5fa66f9ed51"
       },
       "body": {
         "statusCode": 404,
         "error": "NOT_FOUND",
         "message": "No such job",
-        "correlationId": "674b28c7-010c-44b1-9dfa-6670150cbace"
+        "correlationId": "0412581d-ecd5-42d5-ad62-a5fa66f9ed51"
       }
     }
   }

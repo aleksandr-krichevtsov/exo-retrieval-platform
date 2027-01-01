@@ -15,7 +15,7 @@
       "status": 200,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "1787441a-3187-485d-83b7-487303c2ca5f"
+        "x-correlation-id": "83995e12-95f3-407d-a855-cca8deb33dab"
       },
       "body": {
         "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.<payload>.<signature>",
@@ -39,13 +39,13 @@
       "status": 401,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "a19355fe-beff-4350-9fd9-c243a2701d85"
+        "x-correlation-id": "05bc84db-2e01-4c1d-8c59-0ebe92f5247a"
       },
       "body": {
         "statusCode": 401,
         "error": "UNAUTHORIZED",
         "message": "E-mail or password is not correct",
-        "correlationId": "a19355fe-beff-4350-9fd9-c243a2701d85"
+        "correlationId": "05bc84db-2e01-4c1d-8c59-0ebe92f5247a"
       }
     }
   },
@@ -65,7 +65,7 @@
       "status": 400,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "9df39cfd-68dd-4e3e-9bdb-d6f93fc62662"
+        "x-correlation-id": "3c17e459-fa8a-4195-842a-ea32099fd939"
       },
       "body": {
         "statusCode": 400,
@@ -73,7 +73,7 @@
         "message": [
           "Enter a valid e-mail address"
         ],
-        "correlationId": "9df39cfd-68dd-4e3e-9bdb-d6f93fc62662"
+        "correlationId": "3c17e459-fa8a-4195-842a-ea32099fd939"
       }
     }
   }

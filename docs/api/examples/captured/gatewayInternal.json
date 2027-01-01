@@ -11,13 +11,13 @@
       "status": 404,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "9e88c130-e795-46ed-a5f6-e630445b973b"
+        "x-correlation-id": "e24c3bce-105f-4784-88d7-541428165163"
       },
       "body": {
         "statusCode": 404,
         "error": "NOT_FOUND",
         "message": "Not found",
-        "correlationId": "9e88c130-e795-46ed-a5f6-e630445b973b"
+        "correlationId": "e24c3bce-105f-4784-88d7-541428165163"
       }
     }
   }

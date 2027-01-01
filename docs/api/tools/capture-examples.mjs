@@ -41,9 +41,10 @@ async function call(operationId, name, summary, { method = 'GET', path, token, b
   if (token) headers.authorization = `Bearer ${token}`;
   if (body?.file) {
     const form = new FormData();
+    for (const [k, v] of Object.entries(body.fields ?? {})) form.append(k, v);
     form.append('file', new Blob([body.file.text], { type: 'text/csv' }), body.file.name);
     payload = form;
-    requestBody = { multipart: { file: { fileName: body.file.name, contentType: 'text/csv', text: body.file.text } } };
+    requestBody = { multipart: { ...body.fields, file: { fileName: body.file.name, contentType: 'text/csv', text: body.file.text } } };
   } else if (body !== undefined) {
     headers['content-type'] = 'application/json';
     payload = JSON.stringify(realBody ?? body); // realBody: sent, but not written into the example (a secret)
@@ -195,6 +196,27 @@ if (resetToken) {
   });
 } else console.warn('No mail catcher found: the successful password reset is not recorded.');
 
+// The example account deletes itself; the password depends on whether the reset above could be recorded.
+const leaving = await fetch(`${BASE}/api/identity/auth/login`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ email: newEmail, password: resetToken ? 'Correct-horse-8' : 'Correct-horse-7' }),
+}).then((r) => r.json());
+await call('deleteAccount', 'wrong-password', 'The password is not correct: nothing is deleted', {
+  method: 'POST',
+  path: '/api/identity/users/me/delete',
+  token: leaving.accessToken,
+  body: { password: 'Wrong-password-1' },
+  expect: 403,
+});
+await call('deleteAccount', 'deleted', 'The personal data of the account are erased', {
+  method: 'POST',
+  path: '/api/identity/users/me/delete',
+  token: leaving.accessToken,
+  body: { password: resetToken ? 'Correct-horse-8' : 'Correct-horse-7' },
+  expect: 200,
+});
+
 const tom = await signIn('tom.novak@example.org');
 const anna = await signIn('anna.weber@example.org');
 await call('getCurrentUser', 'ok', 'The signed-in user with the roles', { path: '/api/identity/users/me', token: tom, expect: 200 });
@@ -242,33 +264,42 @@ const csv = (seed) =>
   ['wavelength_um,depth,depth_err', ...grid.body.bins.map((b, i) => `${b.wavelengthUm},${(0.0145 + (i % 3) * 1e-6 + (seed % 1000000) * 1e-12).toFixed(12)},0.00004`)].join('\n') + '\n';
 const seed = Math.floor(Math.random() * 1e6);
 const fileText = csv(seed);
+// US-5.1: source and reduction pipeline are required, the target is optional.
+const fields = { source: 'Simulation, API example', reductionPipeline: 'none: forward model', targetName: 'Example planet b' };
 const spectrum = await call('uploadSpectrum', 'created', 'A file that matches the grid', {
   method: 'POST',
   path: '/api/retrieval/spectra',
   token: tom,
-  body: { file: { name: `example-${stamp}.csv`, text: fileText } },
+  body: { fields, file: { name: `example-${stamp}.csv`, text: fileText } },
   expect: 201,
 });
 await call('uploadSpectrum', 'duplicate', 'The same file again', {
   method: 'POST',
   path: '/api/retrieval/spectra',
   token: tom,
-  body: { file: { name: `example-${stamp}.csv`, text: fileText } },
+  body: { fields, file: { name: `example-${stamp}.csv`, text: fileText } },
   expect: 409,
 });
 await call('uploadSpectrum', 'wrong-format', 'A column is missing; the message says what to fix', {
   method: 'POST',
   path: '/api/retrieval/spectra',
   token: tom,
-  body: { file: { name: 'missing-column.csv', text: 'wavelength_um,depth\n1.0,0.0145\n' } },
+  body: { fields, file: { name: 'missing-column.csv', text: 'wavelength_um,depth\n1.0,0.0145\n' } },
   expect: 422,
 });
 await call('uploadSpectrum', 'wrong-role', 'A curator cannot upload', {
   method: 'POST',
   path: '/api/retrieval/spectra',
   token: anna,
-  body: { file: { name: 'planet.csv', text: fileText } },
+  body: { fields, file: { name: 'planet.csv', text: fileText } },
   expect: 403,
+});
+await call('uploadSpectrum', 'no-source', 'The source and the reduction pipeline are missing', {
+  method: 'POST',
+  path: '/api/retrieval/spectra',
+  token: tom,
+  body: { file: { name: 'planet.csv', text: fileText } },
+  expect: 400,
 });
 await call('listSpectra', 'ok', 'Own spectra, newest first', { path: '/api/retrieval/spectra', token: tom, expect: 200 });
 
@@ -337,6 +368,7 @@ for (const i of [1, 2]) {
     headers: { authorization: `Bearer ${tom}` },
     body: (() => {
       const f = new FormData();
+      for (const [k, v] of Object.entries(fields)) f.append(k, v);
       f.append('file', new Blob([csv((seed + i * 7919) % 1e6)], { type: 'text/csv' }), `batch-${stamp}-${i}.csv`);
       return f;
     })(),
@@ -403,6 +435,11 @@ await call('getPublicResult', 'unknown', 'No public result with this identifier'
 await call('searchRegistry', 'page', 'Shared results, first page of two', { path: '/api/registry/registry/results?limit=2', token: anna, expect: 200 });
 await call('searchRegistry', 'by-id', 'Search by the start of a result ID', {
   path: `/api/registry/registry/results?q=${result.id.slice(0, 8)}`,
+  token: anna,
+  expect: 200,
+});
+await call('searchRegistry', 'by-target', 'Search by the start of the target name (any letter case)', {
+  path: '/api/registry/registry/results?target=example%20pl&limit=2',
   token: anna,
   expect: 200,
 });

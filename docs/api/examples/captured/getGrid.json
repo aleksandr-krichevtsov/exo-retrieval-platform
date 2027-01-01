@@ -13,7 +13,7 @@
       "status": 200,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "247db445-abd8-4c55-91ee-b94f2badaf8f"
+        "x-correlation-id": "9eed7ef3-7023-4d8b-82f6-8caccf923176"
       },
       "body": {
         "code": "demo-8",
@@ -51,7 +51,7 @@
             "wavelengthUm": 7.3
           }
         ],
-        "maxFileBytes": 1048576
+        "maxFileBytes": 104857600
       }
     }
   }

@@ -9,10 +9,10 @@
         "authorization": "Bearer <access token>"
       },
       "body": {
-        "label": "Example batch 20261127050350",
+        "label": "Example batch 20270101204634",
         "spectrumIds": [
-          "fb66ee0d-20fd-44b1-ae52-d08fa735a290",
-          "a1eef13f-0feb-4c0d-a8f1-b0e43b2dc275"
+          "641638b6-5d35-4b8d-a002-d0724f739092",
+          "63bf833a-3e7b-4134-8118-cfe705a8ae8f"
         ],
         "modelVersionId": "00000000-0000-4000-8000-000000000211"
       }
@@ -21,12 +21,12 @@
       "status": 201,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "c4501c39-3179-44d3-ace6-7906be5a7720"
+        "x-correlation-id": "588b3101-9e06-4703-9e75-e98becf4c32f"
       },
       "body": {
-        "id": "490f09dc-438d-4279-843b-965e81a653db",
-        "label": "Example batch 20261127050350",
-        "submittedAt": "2026-11-27T05:04:14.184Z",
+        "id": "cc666db0-886b-4fe2-93cf-b87d35e7dd0c",
+        "label": "Example batch 20270101204634",
+        "submittedAt": "2027-01-01T20:46:59.320Z",
         "jobsTotal": 2,
         "jobsSucceeded": 0,
         "jobsFailed": 0,
@@ -53,7 +53,7 @@
       "status": 400,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "07cf7e6a-b412-43a5-a483-d15eed943525"
+        "x-correlation-id": "f1187938-0005-4d0c-91c2-b0587036ee30"
       },
       "body": {
         "statusCode": 400,
@@ -61,7 +61,7 @@
         "message": [
           "spectrumIds must contain at least 1 elements"
         ],
-        "correlationId": "07cf7e6a-b412-43a5-a483-d15eed943525"
+        "correlationId": "f1187938-0005-4d0c-91c2-b0587036ee30"
       }
     }
   }

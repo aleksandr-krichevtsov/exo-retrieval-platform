@@ -10,9 +10,9 @@ This document answers how every Minimum requirement, Maximum requirement, penalt
 |---|---|---|---|
 | 1 | Structured, documented automated setup validating core logic | ✅ | `services/`, `web/`, `services/{inference,assistant}/`, `ml/`, `integrity/`, `db/`, `infra/`, `scripts/` ([tools-and-environments.md](tools-and-environments.md)) |
 | 2 | ≥ 70 % coverage with standard tools + reports | ✅ | All 7 gated suites `78.5 %`–`97 %` (gates `75 %`–`94 %`, [coverage.md](coverage.md), [metrics.md](metrics.md)) |
-| 3 | Unit tests following FIRST principles (common + edge cases) | ✅ | `826` unit/component/property checks across TS/JS & Python; FIRST summary in [strategy.md](strategy.md) |
+| 3 | Unit tests following FIRST principles (common + edge cases) | ✅ | `830` unit/component/property checks across TS/JS & Python; FIRST summary in [strategy.md](strategy.md) |
 | 4 | Integration tests (API, DB, auth/RBAC, config) | ✅ | `*.int.test.ts` (17), `db/scripts/verify.sh` (40), `db/cloud` (17), `infra` (99), `contract-test.mjs` (103) |
-| 5 | Frontend UI automated tests (component + E2E) | ✅ | `127` Vitest tests (`95.8 %` all `web/src/`, `94.2 %` core) + `119` passing (`+3` viewport-skipped) Playwright + `68` `axe-core` checks |
+| 5 | Frontend UI automated tests (component + E2E) | ✅ | `131` Vitest tests (`95.8 %` all `web/src/`, `94.2 %` core) + `129` passing (`+3` viewport-skipped) Playwright + `68` `axe-core` checks |
 | 6 | Automated tests run in CI on clean infra with visible logs & artifacts | ✅ | `.github/workflows/ci.yml` (11 jobs) + `integrity.yml` (3 jobs); JUnit XML, coverage, Playwright report & traces ([ci-artifacts.md](ci-artifacts.md)) |
 | 7 | Strategy, test types, tools, local commands & justified coverage gaps | ✅ | [strategy.md](strategy.md), [coverage.md](coverage.md), [how-to-run.md](how-to-run.md), [limitations.md](limitations.md) |
 | 8 | Clear naming convention & directory structure | ✅ | [tools-and-environments.md](tools-and-environments.md) §3 (`*.test.ts`, `*.property.test.ts`, `*.int.test.ts`, `*.spec.ts`, `pages/*.page.ts`, `test_*.py`) |
@@ -21,7 +21,7 @@ This document answers how every Minimum requirement, Maximum requirement, penalt
 
 | # | Requirement | State | Evidence & Where to Check |
 |---|---|---|---|
-| 1 | Comprehensive multi-layer strategy (unit, integration, component, E2E) | ✅ | 5 layers (`1,101` checks in one run + `446` recorded stack results, [metrics.md](metrics.md) Figure 2, [strategy.md](strategy.md)) |
+| 1 | Comprehensive multi-layer strategy (unit, integration, component, E2E) | ✅ | 5 layers (`1,115` checks in one run + `457` recorded stack results, [metrics.md](metrics.md) Figure 2, [strategy.md](strategy.md)) |
 | 2 | Cover critical areas with mocking, doubles, fixtures & ephemeral infra | ✅ | `FakeClock`, silent SMTP, `StubBackend`, `FakeGeminiClient`, fake `az`, `web/e2e/mock-api.ts`, CI PG/MQ/Redis containers |
 | 3 | Complex distributed scenarios (migrations, outbox/inbox, DLQ, resilience) | ✅ | `scripts/e2e.sh` (28), `scripts/resilience.mjs` (11), `handlers.test.ts`, `outbox.test.ts`, `messaging.test.ts` ([state-transitions.md](state-transitions.md)) |
 | 4 | Additional quality techniques (property-based, mutation, contract) | ✅ | `fast-check` v4 + `Hypothesis` 6.179, `mutation-check.mjs` (`23/24`; StrykerJS 10.3.0 trial `139/199`), OpenAPI/AsyncAPI/Export/RFC 8032 ([advanced-checks.md](advanced-checks.md)) |
@@ -40,11 +40,11 @@ This document answers how every Minimum requirement, Maximum requirement, penalt
 |---|---|---|---|
 | 1 | Structured workflow with explicit qualitative + quantitative focus | ✅ | [strategy.md](strategy.md), [metrics.md](metrics.md), [qualitative-audit.md](qualitative-audit.md), 6 recorded cycles (`C1`–`C6`) |
 | 2 | Scope, goals, entry/exit criteria justified by risks | ✅ | [strategy.md](strategy.md) §1–§2 + [limitations.md](limitations.md) |
-| 3 | Requirements analysis / feature breakdown as basis for testing | ✅ | [test-cases.md](test-cases.md) §1 (30 requirements: 21 US, 8 NFR, AI-ASST; `17 PASS / 8 PARTIAL / 5 NOT EXECUTED`) |
+| 3 | Requirements analysis / feature breakdown as basis for testing | ✅ | [test-cases.md](test-cases.md) §1 (30 requirements: 21 US, 8 NFR, AI-ASST; `19 PASS / 6 PARTIAL / 5 NOT EXECUTED`) |
 | 4 | Manual test cases & checklists with preconditions, steps, expected results, priority | ✅ | [test-cases.md](test-cases.md) §2 (`TC-001`–`TC-042`) & §3 (4 checklists) |
 | 5 | Quantitative metrics defined & measured | ✅ | [metrics.md](metrics.md) + `scripts/collect-test-metrics.mjs` + `evidence/metrics-summary.json` |
 | 6 | Qualitative findings on usability, UX, flows & inconsistencies | ✅ | [qualitative-audit.md](qualitative-audit.md) (`ET-01`–`ET-05` + live 35-min `ET-06`, Nielsen 10, `CW-01`–`CW-03`) |
-| 7 | Structured test execution report with defects, environment & retesting | ✅ | [test-report.md](test-report.md) (`60` defects `DEF-001`–`DEF-060`, `59` closed, no Critical or High open) |
+| 7 | Structured test execution report with defects, environment & retesting | ✅ | [test-report.md](test-report.md) (`64` defects `DEF-001`–`DEF-064`, `63` closed, no Critical or High open) |
 | 8 | Professional testing tool configured & documented | ✅ | Postman v2.1 + live Newman (`11/11`, `21/21`), k6, Playwright + `axe-core`, Lighthouse, Ajv, `hadolint`, `shellcheck` |
 | 9 | Full project in Git with history & reproducible instructions | ✅ | Public GitHub repo + [how-to-run.md](how-to-run.md) |
 | 10 | Concise technical report summarizing system, strategy, metrics & conclusions | ✅ | Modular guide [README.md](README.md) + focused section documents |

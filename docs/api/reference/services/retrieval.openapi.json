@@ -3,7 +3,7 @@
   "paths": {
     "/spectra": {
       "post": {
-        "description": "Uploads one transit spectrum as a CSV file (`multipart/form-data`, field `file`). The file is checked against the active wavelength grid (`GET /api/retrieval/grid`) before anything is stored; a file that does not match is refused with 422 and a message that says what to fix. The same file cannot be uploaded twice by one user (409).",
+        "description": "Uploads one transit spectrum as a CSV file (`multipart/form-data`, field `file`) with its `source`, `reductionPipeline` and, optionally, `targetName`; these go into the provenance record of every result of the spectrum. The file is checked against the active wavelength grid (`GET /api/retrieval/grid`) before anything is stored; a file that does not match is refused with 422 and a message that says what to fix. The same file cannot be uploaded twice by one user (409).",
         "operationId": "uploadSpectrum",
         "parameters": [],
         "requestBody": {
@@ -16,10 +16,27 @@
                   "file": {
                     "type": "string",
                     "format": "binary"
+                  },
+                  "source": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Where the spectrum comes from."
+                  },
+                  "reductionPipeline": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "How the spectrum was produced."
+                  },
+                  "targetName": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "Planet or object name (optional)."
                   }
                 },
                 "required": [
-                  "file"
+                  "file",
+                  "source",
+                  "reductionPipeline"
                 ]
               }
             }
@@ -418,6 +435,18 @@
             "format": "date-time",
             "type": "string",
             "description": "When the file was uploaded (ISO 8601, UTC)."
+          },
+          "source": {
+            "type": "string",
+            "description": "Source of the spectrum, as stated at upload; `not recorded` for older uploads."
+          },
+          "reductionPipeline": {
+            "type": "string",
+            "description": "Reduction pipeline, as stated at upload; `not recorded` for older uploads."
+          },
+          "targetName": {
+            "type": "string",
+            "description": "Target (planet) name, if one was given."
           }
         },
         "required": [
@@ -426,7 +455,9 @@
           "checksumSha256",
           "grid",
           "bins",
-          "uploadedAt"
+          "uploadedAt",
+          "source",
+          "reductionPipeline"
         ]
       },
       "GridBinDto": {
@@ -465,7 +496,7 @@
           },
           "maxFileBytes": {
             "type": "number",
-            "example": 1048576,
+            "example": 104857600,
             "description": "Largest accepted file, bytes"
           }
         },
@@ -612,6 +643,18 @@
             "type": "string",
             "description": "When the file was uploaded (ISO 8601, UTC)."
           },
+          "source": {
+            "type": "string",
+            "description": "Source of the spectrum, as stated at upload; `not recorded` for older uploads."
+          },
+          "reductionPipeline": {
+            "type": "string",
+            "description": "Reduction pipeline, as stated at upload; `not recorded` for older uploads."
+          },
+          "targetName": {
+            "type": "string",
+            "description": "Target (planet) name, if one was given."
+          },
           "points": {
             "description": "Points of the spectrum, by wavelength",
             "type": "array",
@@ -627,6 +670,8 @@
           "grid",
           "bins",
           "uploadedAt",
+          "source",
+          "reductionPipeline",
           "points"
         ]
       },

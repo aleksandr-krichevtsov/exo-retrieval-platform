@@ -13,99 +13,105 @@
       "status": 200,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "92b14897-568d-40ed-9b8b-8197b1194cac"
+        "x-correlation-id": "5f91507a-0185-44e8-a5dd-cd6e55dfb6b1"
       },
       "body": {
-        "total": 87,
+        "total": 5,
         "items": [
           {
-            "id": "1f5c20ae-5cfc-485b-873b-4033b3c61a2d",
-            "jobId": "4e1085ad-96ef-4536-8f72-239782bf4315",
+            "id": "d3cf78f5-f790-4af7-889e-9be565e42228",
+            "jobId": "b29a2cbd-e0c9-4961-a5e0-184095f3bae5",
             "modelVersionId": "00000000-0000-4000-8000-000000000211",
             "isInDistribution": true,
             "oodScore": 0.8,
             "oodThreshold": 3,
             "visibility": "private",
-            "createdAt": "2026-11-27T05:04:14.234Z",
+            "createdAt": "2027-01-01T20:46:59.391Z",
             "parameters": [
               {
                 "parameterId": 1,
-                "median": 1208.1,
-                "ci68Low": 1118.1,
-                "ci68High": 1298.1,
-                "ci95Low": 1028.1,
-                "ci95High": 1388.1
+                "median": 1199.1,
+                "ci68Low": 1109.1,
+                "ci68High": 1289.1,
+                "ci95Low": 1019.1,
+                "ci95High": 1379.1
               },
               {
                 "parameterId": 2,
-                "median": -3.624,
-                "ci68Low": -4.024,
-                "ci68High": -3.224,
-                "ci95Low": -4.424,
-                "ci95High": -2.824
+                "median": -3.476,
+                "ci68Low": -3.876,
+                "ci68High": -3.076,
+                "ci95Low": -4.276,
+                "ci95High": -2.676
               },
               {
                 "parameterId": 3,
-                "median": -6.06,
-                "ci68Low": -6.86,
-                "ci68High": -5.26,
-                "ci95Low": -7.66,
-                "ci95High": -4.46
+                "median": -6.22,
+                "ci68Low": -7.02,
+                "ci68High": -5.42,
+                "ci95Low": -7.82,
+                "ci95High": -4.62
               }
             ],
             "provenance": {
-              "spectrumSha256": "279d3d4a35e3dd83371ceea7e30c7a76e42a82b8ecfab1c8c8ded9ac1a57c618",
+              "spectrumSha256": "99dd4b16765d4138aa42815a312b525c9d690e59c3c8372919035f7f22c4a2bb",
+              "spectrumSource": "Simulation, API example",
+              "reductionPipeline": "none: forward model",
+              "targetName": "Example planet b",
               "modelArtifactSha256": "4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603",
               "datasetVersionId": "00000000-0000-4000-8000-000000000111",
               "softwareVersion": "stub-0.1.0",
-              "activityStartedAt": "2026-11-27T05:04:14.224Z",
-              "activityEndedAt": "2026-11-27T05:04:14.231Z",
+              "activityStartedAt": "2027-01-01T20:46:59.334Z",
+              "activityEndedAt": "2027-01-01T20:46:59.335Z",
               "agentUserId": "00000000-0000-4000-8000-000000000001",
               "agentService": "retrieval-service"
             }
           },
           {
-            "id": "59ac26fa-e3c1-4f11-8320-7ee02eba1a18",
-            "jobId": "62659c09-f916-4ee9-988f-6aa5b60ba17d",
+            "id": "41d30d10-0b57-4f8c-a107-d890439e7127",
+            "jobId": "a60c3e81-a576-4157-958d-e2cfd8fb36e8",
             "modelVersionId": "00000000-0000-4000-8000-000000000211",
             "isInDistribution": true,
             "oodScore": 0.8,
             "oodThreshold": 3,
             "visibility": "private",
-            "createdAt": "2026-11-27T05:04:14.215Z",
+            "createdAt": "2027-01-01T20:46:59.382Z",
             "parameters": [
               {
                 "parameterId": 1,
-                "median": 1207.2,
-                "ci68Low": 1117.2,
-                "ci68High": 1297.2,
-                "ci95Low": 1027.2,
-                "ci95High": 1387.2
+                "median": 1226.1,
+                "ci68Low": 1136.1,
+                "ci68High": 1316.1,
+                "ci95Low": 1046.1,
+                "ci95High": 1406.1
               },
               {
                 "parameterId": 2,
-                "median": -3.424,
-                "ci68Low": -3.824,
-                "ci68High": -3.024,
-                "ci95Low": -4.224,
-                "ci95High": -2.624
+                "median": -3.712,
+                "ci68Low": -4.112,
+                "ci68High": -3.312,
+                "ci95Low": -4.512,
+                "ci95High": -2.912
               },
               {
                 "parameterId": 3,
-                "median": -6.108,
-                "ci68Low": -6.908,
-                "ci68High": -5.308,
-                "ci95Low": -7.708,
-                "ci95High": -4.508
+                "median": -5.98,
+                "ci68Low": -6.78,
+                "ci68High": -5.18,
+                "ci95Low": -7.58,
+                "ci95High": -4.38
               }
             ],
             "provenance": {
-              "spectrumSha256": "3fb9d948a1af9a19e931cb4b409dbc30974fd14355d19003093e783dc62552d2",
+              "spectrumSha256": "8e9a6d25f19fa8d51b50f4d1e5b12835708292b868e12ae15fbe230500d9c74e",
+              "spectrumSource": "Simulation, API example",
+              "reductionPipeline": "none: forward model",
+              "targetName": "Example planet b",
               "modelArtifactSha256": "4fa2901a066e4422d37c7f7d9ae23f3e53f2adeac151b9c37aec458b21e93603",
               "datasetVersionId": "00000000-0000-4000-8000-000000000111",
               "softwareVersion": "stub-0.1.0",
-              "activityStartedAt": "2026-11-27T05:04:14.202Z",
-              "activityEndedAt": "2026-11-27T05:04:14.211Z",
+              "activityStartedAt": "2027-01-01T20:46:59.329Z",
+              "activityEndedAt": "2027-01-01T20:46:59.332Z",
               "agentUserId": "00000000-0000-4000-8000-000000000001",
               "agentService": "retrieval-service"
             }
@@ -128,7 +134,7 @@
       "status": 400,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "15850884-ad3d-40cb-a72d-9b0f2a712241"
+        "x-correlation-id": "e4cabe2a-77f3-4f0f-9285-407ad0fa95e5"
       },
       "body": {
         "statusCode": 400,
@@ -136,7 +142,7 @@
         "message": [
           "limit must not be greater than 100"
         ],
-        "correlationId": "15850884-ad3d-40cb-a72d-9b0f2a712241"
+        "correlationId": "e4cabe2a-77f3-4f0f-9285-407ad0fa95e5"
       }
     }
   }

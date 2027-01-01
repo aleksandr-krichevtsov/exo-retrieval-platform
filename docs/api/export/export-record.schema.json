@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "properties": {
     "resultId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "Stable identifier of the result (US-5.3)." },
-    "publicIdentifier": { "type": "string", "minLength": 1, "description": "Identifier of the public result page; present only on public results." },
+    "publicIdentifier": { "type": "string", "minLength": 1, "description": "Identifier of the public result page (US-6.3). The export makes every included result public, so each exported record has one." },
     "method": { "type": "string", "minLength": 1, "description": "How the values were obtained; every value is marked as model-derived (BA R9)." },
     "reliability": {
       "type": "object",
@@ -43,10 +43,13 @@
       "properties": {
         "entity": {
           "type": "object",
-          "required": ["spectrumSha256", "model", "modelSha256", "calibrationReport", "trainingDataset", "licence", "datasetVersionId"],
+          "required": ["spectrumSha256", "source", "reductionPipeline", "model", "modelSha256", "calibrationReport", "trainingDataset", "licence", "datasetVersionId"],
           "additionalProperties": false,
           "properties": {
             "spectrumSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "source": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Source of the input spectrum, as stated by the uploader (US-5.1); `not recorded` for spectra uploaded before version 2.0.0 of the API." },
+            "reductionPipeline": { "type": "string", "minLength": 1, "maxLength": 200, "description": "How the input spectrum was produced, as stated by the uploader (US-5.1); `not recorded` for spectra uploaded before version 2.0.0 of the API." },
+            "target": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Name of the planet or object, when the uploader gave one (US-5.2)." },
             "model": { "type": "string", "minLength": 1 },
             "modelSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
             "calibrationReport": { "type": "string", "enum": ["passed", "not passed"] },

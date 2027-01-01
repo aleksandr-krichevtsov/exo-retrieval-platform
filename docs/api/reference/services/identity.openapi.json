@@ -176,6 +176,47 @@
           "identity"
         ]
       }
+    },
+    "/users/me/delete": {
+      "post": {
+        "description": "Erases the name, e-mail address and password of the signed-in account at once (BA 2.8 asks for at most 30 days). It cannot be undone. Results already shared with the registry stay, without any personal data. A token issued before the deletion stays valid until it expires (at most one hour).",
+        "operationId": "deleteAccount",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The personal data of the account are erased",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The password is not correct"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete my account",
+        "tags": [
+          "identity"
+        ]
+      }
     }
   },
   "info": {
@@ -348,6 +389,18 @@
         },
         "required": [
           "token",
+          "password"
+        ]
+      },
+      "DeleteAccountDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Password of the account, to confirm the deletion."
+          }
+        },
+        "required": [
           "password"
         ]
       }

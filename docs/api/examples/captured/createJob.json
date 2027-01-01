@@ -9,7 +9,7 @@
         "authorization": "Bearer <access token>"
       },
       "body": {
-        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "spectrumId": "95c9b413-bd27-4eab-a552-9a9f4bd13020",
         "modelVersionId": "00000000-0000-4000-8000-000000000211"
       }
     },
@@ -17,14 +17,14 @@
       "status": 201,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "9615a061-b42a-4729-a074-3f446e5c0ab4"
+        "x-correlation-id": "a52a3a45-c0b6-4439-a7c7-5b1ad5bc73da"
       },
       "body": {
-        "id": "a09d599f-1048-4e4e-8ab9-a84c1d35325d",
-        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "id": "edcbc86e-4f4b-46ad-a9fe-a6aece124d91",
+        "spectrumId": "95c9b413-bd27-4eab-a552-9a9f4bd13020",
         "modelVersionId": "00000000-0000-4000-8000-000000000211",
         "status": "queued",
-        "submittedAt": "2026-11-27T05:04:08.637Z"
+        "submittedAt": "2027-01-01T20:46:53.831Z"
       }
     }
   },
@@ -38,7 +38,7 @@
         "authorization": "Bearer <access token>"
       },
       "body": {
-        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "spectrumId": "95c9b413-bd27-4eab-a552-9a9f4bd13020",
         "modelVersionId": "00000000-0000-4000-8000-000000000211"
       }
     },
@@ -46,16 +46,16 @@
       "status": 201,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "6c82f48f-ab69-4701-b393-d02274ec505a"
+        "x-correlation-id": "7e04216d-c137-4507-8736-3390a1e2b37e"
       },
       "body": {
-        "id": "a09d599f-1048-4e4e-8ab9-a84c1d35325d",
-        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "id": "edcbc86e-4f4b-46ad-a9fe-a6aece124d91",
+        "spectrumId": "95c9b413-bd27-4eab-a552-9a9f4bd13020",
         "modelVersionId": "00000000-0000-4000-8000-000000000211",
         "status": "succeeded",
-        "submittedAt": "2026-11-27T05:04:08.637Z",
-        "startedAt": "2026-11-27T05:04:08.645Z",
-        "finishedAt": "2026-11-27T05:04:08.696Z"
+        "submittedAt": "2027-01-01T20:46:53.831Z",
+        "startedAt": "2027-01-01T20:46:53.840Z",
+        "finishedAt": "2027-01-01T20:46:53.938Z"
       }
     }
   },
@@ -77,13 +77,13 @@
       "status": 404,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "d83fc9d0-5227-4cff-bba1-0645b76bf7eb"
+        "x-correlation-id": "582da0c7-6582-40cc-b989-4f13f793bd4c"
       },
       "body": {
         "statusCode": 404,
         "error": "NOT_FOUND",
         "message": "One or more spectra do not exist or are not yours",
-        "correlationId": "d83fc9d0-5227-4cff-bba1-0645b76bf7eb"
+        "correlationId": "582da0c7-6582-40cc-b989-4f13f793bd4c"
       }
     }
   },
@@ -97,7 +97,7 @@
         "authorization": "Bearer <access token>"
       },
       "body": {
-        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "spectrumId": "95c9b413-bd27-4eab-a552-9a9f4bd13020",
         "modelVersionId": "00000000-0000-4000-8000-000000000212"
       }
     },
@@ -105,13 +105,13 @@
       "status": 422,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "7aa7ddde-b5a3-415b-b588-e2998df14189"
+        "x-correlation-id": "85944e3b-4018-4c7b-bef8-a7dd1f839c36"
       },
       "body": {
         "statusCode": 422,
         "error": "UNPROCESSABLE_ENTITY",
         "message": "This model version has not passed its calibration report and cannot be used.",
-        "correlationId": "7aa7ddde-b5a3-415b-b588-e2998df14189"
+        "correlationId": "85944e3b-4018-4c7b-bef8-a7dd1f839c36"
       }
     }
   },
@@ -125,7 +125,7 @@
         "authorization": "Bearer <access token>"
       },
       "body": {
-        "spectrumId": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
+        "spectrumId": "95c9b413-bd27-4eab-a552-9a9f4bd13020",
         "modelVersionId": "00000000-0000-4000-8000-000000000213"
       }
     },
@@ -133,13 +133,13 @@
       "status": 422,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "4a6f7801-0e2d-454e-9a9e-29fb5738fc3d"
+        "x-correlation-id": "72ef1080-b509-4b2c-9307-85ee21222d9c"
       },
       "body": {
         "statusCode": 422,
         "error": "UNPROCESSABLE_ENTITY",
         "message": "This model version is not an atmospheric retrieval model and cannot be used here.",
-        "correlationId": "4a6f7801-0e2d-454e-9a9e-29fb5738fc3d"
+        "correlationId": "72ef1080-b509-4b2c-9307-85ee21222d9c"
       }
     }
   },
@@ -161,7 +161,7 @@
       "status": 400,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "eff7f0c6-b188-4107-bdcc-9f5f6836d2a8"
+        "x-correlation-id": "86bc5c96-5829-400b-80df-e04871119dad"
       },
       "body": {
         "statusCode": 400,
@@ -169,7 +169,7 @@
         "message": [
           "spectrumId must be a UUID"
         ],
-        "correlationId": "eff7f0c6-b188-4107-bdcc-9f5f6836d2a8"
+        "correlationId": "86bc5c96-5829-400b-80df-e04871119dad"
       }
     }
   }

@@ -6,7 +6,7 @@
 
 info:
   title: Exo Retrieval API
-  version: 1.0.0
+  version: 2.0.0
   contact:
     name: Aleksandr Krichevtsov (diploma project, EHU)
     url: https://github.com/aleksandr-krichevtsov/exo-retrieval-platform
@@ -95,6 +95,15 @@ operations:
       401: No token, an invalid or expired token, or the account no longer exists.
     codeExamples:
       401: The account no longer exists
+  deleteAccount:
+    access: any
+    errors:
+      400: The password is missing.
+      401: No token, an invalid or expired token, or the account was already deleted.
+      403: The password is not correct; nothing was deleted.
+    codeExamples:
+      400: ['Enter your password']
+      401: The account no longer exists
   listDatasets:
     access: any
   listParameters:
@@ -117,7 +126,7 @@ operations:
   uploadSpectrum:
     access: [researcher]
     errors:
-      400: No file was sent in the field `file`.
+      400: No file was sent in the field `file`, or the source or the reduction pipeline is missing or too long.
       409: You have already uploaded this file (same SHA-256); the message names the stored spectrum.
       413: The file is larger than 2 MB (cut off while it is received). Through the web container (port 8081) nginx refuses bodies over 2 MB with an HTML page instead.
       422: The file name does not end in .csv, the file is larger than 1 MB, or it does not match the grid; `message` says what to fix.

@@ -140,7 +140,7 @@ scripts/e2e.sh, scripts/resilience.mjs   end-to-end and failure checks
 | Service | Port in Compose | Public routes (via gateway) | Internal interfaces | Data |
 |---|---|---|---|---|
 | `gateway` | 8080 (host) | `/api/<service>/...`, `/health/live`, `/health/ready` | metrics 9464 | none |
-| `identity` | 3000 | `POST /auth/register`, `POST /auth/login`, `POST /auth/password-reset`, `POST /auth/password-reset/confirm`, `GET /users/me` | metrics 9464; SMTP to the mail server | schema `identity`, role `identity_app` |
+| `identity` | 3000 | `POST /auth/register`, `POST /auth/login`, `POST /auth/password-reset`, `POST /auth/password-reset/confirm`, `GET /users/me`, `POST /users/me/delete` | metrics 9464; SMTP to the mail server | schema `identity`, role `identity_app` |
 | `catalog` | 3000 | `GET /datasets`, `GET /parameters`, `GET /model-versions`, `GET /model-versions/{id}` | used by retrieval and registry; metrics 9464 | schema `catalog`, role `catalog_app` |
 | `retrieval` | 3000 | `GET /grid`, `POST /spectra`, `GET /spectra`, `POST /jobs`, `GET /jobs/{id}`, `GET /jobs/{id}/spectrum`, `GET /batches`, `POST /batches`, `GET /batches/{id}` | publishes `InferenceRequested`, `ResultProduced`; consumes `retrieval.inference-events`, `retrieval.registry-events`; metrics 9464 | schema `retrieval` (incl. outbox, inbox), role `retrieval_app` |
 | `registry` | 3000 | `GET /results`, `GET /results/{id}`, `POST /results/{id}/share`, `GET /registry/results`, `POST /exports`, `GET /public/results/{publicId}` | consumes `registry.result-events`, publishes `ResultStored` / `ResultRejected`; `POST /internal/results` (kept for tools; the platform uses the event), `GET /internal/results/by-job/{jobId}/visibility`; metrics 9464 | schema `registry` (incl. outbox, inbox), role `registry_app` |
@@ -161,10 +161,14 @@ scripts/e2e.sh, scripts/resilience.mjs   end-to-end and failure checks
   schema files are used at run time: a producer refuses to send, and a consumer dead-letters, a body that breaks its
   schema. `cd docs/api/tools && npm run asyncapi` validates the document and checks that it names exactly the
   message types of the code.
-- **Versioning:** HTTP contracts are version 1.0.0; a breaking change gets a new path prefix (`/api/v2/<service>/...`)
-  while the old one stays for at least one semester ([versioning guide](../api/guides/versioning.md)). A breaking
+- **Versioning:** the public HTTP contract is version 2.0.0; once it has clients outside this repository, a breaking change gets
+  a new path prefix (`/api/v2/<service>/...`) while the old one stays for at least one semester
+  ([versioning guide](../api/guides/versioning.md)). A breaking
   change of a message gets a new message type (e.g. `InferenceRequestedV2`) consumed next to the old one until all
-  producers have moved; additive optional fields keep the type.
+  producers have moved; additive optional fields keep the type. One exception: on 2 January 2027 `ResultProduced` got the
+  required fields `spectrumSource` and `reductionPipeline` without a second type, because a result without them must be
+  refused (US-5.1). A job whose result is on its way while the two versions are exchanged fails with a reason; Retry runs it
+  again.
 - **Error format** of every service and of the gateway:
   `{ "statusCode": 422, "error": "UNPROCESSABLE_ENTITY", "message": "...", "correlationId": "..." }`.
 
@@ -268,9 +272,9 @@ see the root README.
 | Integration (Node) | 16 tests in 4 files: the real Nest application of identity, catalog, registry and retrieval (with the services it calls) in the test process against PostgreSQL, RabbitMQ and Redis | `cd services && npm run coverage:all` (environment: `scripts/check-all.sh`) |
 | Unit (Python) | 65 tests (10 December): HTTP API (FastAPI test client), model backend and its output rules, the ABC surrogate backend (bundle loading, wavelength order, out-of-distribution flag), a log line for every model run, `NAME_FILE` secrets, business layer, logs and Loki push, entry point, worker messages and every rule of the command schema, delivery rules of the worker with a fake channel | `cd services/inference && pip install -r requirements.txt -r requirements-dev.txt && python -m unittest` |
 | Contract between services | Messages built by retrieval, registry and the Python worker validated against the JSON Schemas (`services/retrieval/src/messages.test.ts`); AsyncAPI document validated and compared with the code; public HTTP API: 103 checks against `docs/api/reference/openapi.yaml` | `npm test` (services); `cd docs/api/tools && npm ci && npm run asyncapi && npm run contract` |
-| End-to-end | 28 checks through the gateway: sign-up and sign-in, token and role checks, internal route blocked, upload with validation errors, duplicate upload, job with an uncalibrated model refused, job run through RabbitMQ and result, sharing, curator search, export | `bash scripts/e2e.sh http://localhost:8080` |
+| End-to-end | 37 checks through the gateway: sign-up and sign-in, token and role checks, internal route blocked, upload with validation errors, duplicate upload, job with an uncalibrated model refused, job run through RabbitMQ and result, sharing, curator search, export | `bash scripts/e2e.sh http://localhost:8080` |
 | Resilience | 11 checks: worker, registry, retrieval and RabbitMQ stopped in turn — the job is kept and finishes when the part is back; readiness reports the broker; an invalid command lands in the dead-letter queue; an invalid answer fails its job with a reason | `node scripts/resilience.mjs` (needs `RABBITMQ_PASSWORD` from `.env`) |
-| Database | 40 checks of roles, constraints and triggers | `db/scripts/verify.sh` |
+| Database | 44 checks of roles, constraints and triggers | `db/scripts/verify.sh` |
 
 ## Changes after the Stage 2 submission
 

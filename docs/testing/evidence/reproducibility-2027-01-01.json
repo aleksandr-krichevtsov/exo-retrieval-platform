@@ -1,0 +1,29 @@
+{
+  "check": "NFR-3 / US-5.1 repetition",
+  "startedAt": "2027-01-01T20:49:28.688Z",
+  "gatewayHost": "127.0.0.1:8080",
+  "platformCommit": null,
+  "environment": {
+    "node": "v22.24.0",
+    "platform": "linux"
+  },
+  "dataset": "abc-heldout",
+  "seed": 20270101,
+  "storedResults": 200,
+  "spectra": 100,
+  "modelVersionId": "00000000-0000-4000-8000-000000000211",
+  "modelSha256": "abf5d7d31195eb137c40ce127b4cca723c79aa51a29f4bfa6477623efeec1618",
+  "softwareVersion": "surrogate-maf5-0.1.0",
+  "parameters": 6,
+  "mediansCompared": 600,
+  "mediansIdentical": 600,
+  "mediansMissing": 0,
+  "mediansOverLimit": 0,
+  "limitPct": 1,
+  "largestDifferencePct": 0,
+  "mandatoryFieldsChecked": 10,
+  "missingProvenanceFields": [],
+  "differentModel": 0,
+  "differentReliabilityFlag": 0,
+  "pass": true
+}

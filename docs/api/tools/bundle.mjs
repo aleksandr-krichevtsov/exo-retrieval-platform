@@ -75,7 +75,11 @@ function curl(op, path, method, sample) {
   const lines = [`curl -X ${method.toUpperCase()} '${url}'`];
   if (sample?.request.headers.authorization) lines.push(`  -H "Authorization: Bearer $TOKEN"`);
   const body = sample?.request.body;
-  if (body?.multipart) lines.push(`  -F "file=@${body.multipart.file.fileName}"`);
+  if (body?.multipart) {
+    const { file, ...fields } = body.multipart;
+    for (const [k, v] of Object.entries(fields)) lines.push(`  -F "${k}=${v}"`);
+    lines.push(`  -F "file=@${file.fileName}"`);
+  }
   else if (body !== undefined) {
     lines.push(`  -H 'Content-Type: application/json'`);
     lines.push(`  -d '${JSON.stringify(body)}'`);

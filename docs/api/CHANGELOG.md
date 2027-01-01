@@ -5,22 +5,40 @@ All changes of the public API contract ([reference/openapi.yaml](reference/opena
 
 ## [Unreleased]
 
-To be released as 1.0.1, a patch ([Versioning](guides/versioning.md)): wording and the reference page only; nothing a
-client sends or receives has changed.
+### Planned (not promised)
+
+- Cursor pagination (`after=<id>`) for the result lists, if they grow large ([Pagination](guides/pagination.md)).
+- `Idempotency-Key` header for operations without a natural key, if any are added ([Idempotency](guides/idempotency.md)).
+- Endpoints of the evaluation service (calibration reports with coverage per parameter), when it is built.
+
+## [2.0.0] - 2027-01-02
+
+A major version, because an upload without the two new fields is refused. No client outside this repository is known, so
+the old version is not served next to it ([Versioning](guides/versioning.md)).
+
+**Migration:** send `source` and `reductionPipeline` with every `POST /api/retrieval/spectra`.
+
+### Added
+
+- `POST /api/retrieval/spectra`: the fields `source` and `reductionPipeline` (required) and `targetName` (optional). They are
+  returned with the spectrum, in `provenance` of every result (`spectrumSource`, `reductionPipeline`, `targetName`) and in both
+  export formats (US-5.1). Spectra and results stored before answer `not recorded`, except files
+  whose origin is known (database migration `0013`).
+- `GET /api/registry/registry/results`: the filter `target`, the start of the target name in any letter case (US-5.2).
+- `POST /api/identity/users/me/delete`: a user deletes the own account, confirmed with the password.
 
 ### Changed
+
+- `POST /api/registry/exports` makes every exported result public, with the identifier `exo.<result ID>` and a page that
+  needs no sign-in (US-6.3). Before, the export did not change the visibility; results exported earlier become
+  public when they are exported again. This cannot be undone.
+- CSV export: three columns at the end (`target`, `spectrum_source`, `reduction_pipeline`).
 
 - The reference is published with GitHub Pages: https://aleksandr-krichevtsov.github.io/exo-retrieval-platform/api/reference/.
 - Links to the guides and the changelog in the descriptions (API overview, `bearerAuth` scheme, `ErrorBody`) now point
   to GitHub, so they work from the published page too.
 - The reference page no longer sends usage telemetry of the Redoc viewer to Redocly.
 - `info.license`: MIT, the licence of the project (30 November 2026).
-
-### Planned (not promised)
-
-- Cursor pagination (`after=<id>`) for the result lists, if they grow large ([Pagination](guides/pagination.md)).
-- `Idempotency-Key` header for operations without a natural key, if any are added ([Idempotency](guides/idempotency.md)).
-- Endpoints of the evaluation service (calibration reports with coverage per parameter), when it is built.
 
 ## [1.0.0] - 2026-11-27
 

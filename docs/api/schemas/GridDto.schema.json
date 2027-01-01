@@ -18,7 +18,7 @@
     },
     "maxFileBytes": {
       "type": "number",
-      "example": 1048576,
+      "example": 104857600,
       "description": "Largest accepted file, bytes"
     }
   },

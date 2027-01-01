@@ -1,8 +1,8 @@
 {
-  "generatedAtUtc": "2027-01-01T11:51:53.462Z",
+  "generatedAtUtc": "2027-01-01T19:18:41.819Z",
   "environment": {
     "os": "linux 6.18.44-fc-v5796",
-    "cpuModel": "Cortex-A78",
+    "cpuModel": "Intel(R) Xeon(R) Processor",
     "cpuCores": 2,
     "memoryGiB": 7.8,
     "nodeVersion": "v22.24.0"
@@ -10,18 +10,18 @@
   "totals": {
     "localExecuted": {
       "suites": 12,
-      "passed": 1101,
+      "passed": 1115,
       "failed": 0,
       "skipped": 3,
       "passRatePct": 100,
-      "durationSec": 338
+      "durationSec": 359.4
     },
     "ciAndStackReference": {
       "suites": 13,
-      "passed": 446,
+      "passed": 457,
       "failed": 0
     },
-    "recordedChecks": 1547
+    "recordedChecks": 1572
   },
   "suites": [
     {
@@ -32,7 +32,7 @@
       "passed": 155,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 40206,
+      "durationMs": 34975,
       "exitCode": 0,
       "coverage": {
         "linesPct": 78.5,
@@ -50,7 +50,7 @@
       "passed": 94,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 26401,
+      "durationMs": 15621,
       "exitCode": 0,
       "coverage": {
         "totalPct": 93,
@@ -66,7 +66,7 @@
       "passed": 161,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 59139,
+      "durationMs": 51718,
       "exitCode": 0,
       "coverage": {
         "totalPct": 91,
@@ -82,7 +82,7 @@
       "passed": 20,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 19574,
+      "durationMs": 17113,
       "exitCode": 0,
       "coverage": {
         "totalPct": 92,
@@ -98,7 +98,7 @@
       "passed": 205,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 10070,
+      "durationMs": 10917,
       "exitCode": 0,
       "coverage": {
         "totalPct": 97,
@@ -114,7 +114,7 @@
       "passed": 5,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 243,
+      "durationMs": 206,
       "exitCode": 0,
       "coverage": null,
       "notes": "Cross-language parity with Python RFC 8032 / DSSE PAE / canonical JSON vectors."
@@ -124,29 +124,30 @@
       "name": "Web frontend (unit & component + V8 coverage)",
       "level": "Component",
       "tool": "Vitest + Testing Library + @vitest/coverage-v8",
-      "passed": 127,
+      "passed": 131,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 29515,
+      "durationMs": 24795,
       "exitCode": 0,
       "coverage": {
         "linesPct": 95.8,
         "branchesPct": 86.3,
-        "functionsPct": 85.2,
+        "functionsPct": 85,
         "coreLinesPct": 94.2,
         "gatePct": 88
       },
-      "notes": "21 test files covering all 17 route pages, AppShell/UI primitives, API client/endpoints, auth guards/schemas, CSV/batch/retrieval state machine, results/provenance/CSV export, analytics SSE, assistant images/citations, display settings, stores and hooks. All web/src/: 95.8% lines (gate >= 88%); core (api+features+lib+stores): 94.2% lines (gate >= 88%)."
+      "notes": "22 test files covering the route pages, AppShell/UI primitives, API client/endpoints, auth guards/schemas, CSV/batch/retrieval state machine, results/provenance/CSV export, analytics SSE, assistant images/citations, display settings, stores and hooks. All web/src/: 95.8% lines (gate >= 88%); core (api+features+lib+stores): 94.2% lines (gate >= 88%)."
     },
     {
       "id": "web-playwright",
       "name": "Web E2E, Adaptive UI & WCAG 2.1 AA (axe-core)",
       "level": "E2E & Accessibility",
       "tool": "Playwright + @axe-core/playwright",
-      "passed": 119,
+      "passed": 129,
+      "flaky": 0,
       "failed": 0,
       "skipped": 3,
-      "durationMs": 143380,
+      "durationMs": 195006,
       "exitCode": 0,
       "coverage": null,
       "notes": "Desktop Chrome + Pixel 7 mobile: Page Object flows (UC-1, UC-2, Assistant, Adaptive UI) + 68 axe-core WCAG 2.1 A/AA checks (17 pages x 2 themes x 2 viewports); 2 touch-only checks skipped on desktop + 1 desktop-fit check skipped on mobile."
@@ -159,7 +160,7 @@
       "passed": 5,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 127,
+      "durationMs": 91,
       "exitCode": 0,
       "coverage": null,
       "notes": "CI job db-cloud additionally runs 17 live checks against a non-superuser PostgreSQL 16 container."
@@ -172,7 +173,7 @@
       "passed": 59,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 7042,
+      "durationMs": 6812,
       "exitCode": 0,
       "coverage": null,
       "notes": "KPI measurement, availability report, usability-test summary and task times, the CI/CD diagram check, the PACKAGES/workspaces guard (coverage.test.mjs) and the Python JUnit XML runner (test_unittest_junit.py)."
@@ -185,7 +186,7 @@
       "passed": 149,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 2228,
+      "durationMs": 2129,
       "exitCode": 0,
       "coverage": null,
       "notes": "148 Dockerfile/.dockerignore/Compose/observability/Trivy security rules + 24/24 @sha256 digest pin verification."
@@ -198,7 +199,7 @@
       "passed": 2,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 40,
+      "durationMs": 29,
       "exitCode": 0,
       "coverage": null,
       "notes": "Validates compiled registry toJson() output against docs/api/export/export-record.schema.json."
@@ -222,7 +223,7 @@
       "name": "PostgreSQL roles, constraints & triggers",
       "level": "Integration",
       "tool": "db/scripts/verify.sh",
-      "passed": 39,
+      "passed": 40,
       "failed": 0,
       "recorded": "2027-01-01",
       "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration"
@@ -314,18 +315,18 @@
       "tool": "scripts/scan-images.sh (Trivy 0.77.0)",
       "passed": 11,
       "failed": 0,
-      "recorded": "2026-12-30",
-      "evidence": "docs/containerization/evidence/trivy-scan-2026-12-30.md + CI job images"
+      "recorded": "2027-01-01",
+      "evidence": "docs/containerization/evidence/trivy-scan-2027-01-01.md + CI job images"
     },
     {
       "id": "container-runtime",
       "name": "Docker build, size, start, memory & stop metrics",
       "level": "Runtime / Container",
       "tool": "scripts/container-metrics.mjs",
-      "passed": 69,
+      "passed": 79,
       "failed": 0,
-      "recorded": "2026-12-05",
-      "evidence": "docs/containerization/evidence/container-metrics-2026-12-05.md (9 images of that day)"
+      "recorded": "2027-01-01",
+      "evidence": "docs/containerization/evidence/container-metrics-2027-01-01.md (11 images)"
     },
     {
       "id": "assistant-dialogs-live",
@@ -340,14 +341,14 @@
   ],
   "locBySubsystem": {
     "db": {
-      "prodFiles": 18,
-      "prodLoc": 1765,
+      "prodFiles": 19,
+      "prodLoc": 1832,
       "testFiles": 3,
-      "testLoc": 215
+      "testLoc": 217
     },
     "tooling-and-load": {
-      "prodFiles": 31,
-      "prodLoc": 4979,
+      "prodFiles": 32,
+      "prodLoc": 5132,
       "testFiles": 12,
       "testLoc": 1913
     },
@@ -389,9 +390,9 @@
     },
     "web": {
       "prodFiles": 107,
-      "prodLoc": 10012,
-      "testFiles": 35,
-      "testLoc": 4638
+      "prodLoc": 10097,
+      "testFiles": 37,
+      "testLoc": 4924
     }
   }
 }

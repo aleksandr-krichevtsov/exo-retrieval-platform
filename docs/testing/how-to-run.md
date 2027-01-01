@@ -56,6 +56,15 @@ node scripts/prove-coverage-scaling.mjs --write
 # Targeted mutation testing (24 mutants across spectrum-csv, rate-limiter, export-format):
 node scripts/mutation-check.mjs --write
 
+# NFR-3 / US-5.1: 100 of 200 stored results run again from their records by a second account, medians compared
+# (identical medians are expected: the model seeds its sampling from the spectrum). Running platform with the
+# trained model; spectra written by ml/scripts/export_heldout_csv.py):
+node scripts/reproducibility-check.mjs --base http://localhost:8080 --spectra <folder> --out docs/testing/evidence
+
+# US-5.2 / NFR-2: every registry search over 10,000 results answers in at most 2 s (local database with the test data):
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/test-data/on-demand/registry_10000.sql
+node scripts/registry-search-check.mjs --base http://localhost:8080 --out docs/testing/evidence
+
 # Local Express Gateway + FastAPI Inference (Stub & 52-bin Surrogate) load & rate-limit benchmark:
 node scripts/load-test-platform.mjs --write
 

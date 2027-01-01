@@ -103,7 +103,7 @@ fixes (the batch pages are opened as their owner; on a watch, a long public iden
 loading placeholder widened the page, and a status chip could run into the edge of a card): **NO ISSUES** at both
 text sizes; end-to-end, axe-core and unit tests were run again with the same results: end-to-end **98 passed,
 2 skipped** (the touch-only scenarios on the desktop profile); axe-core **0 violations** on 15 pages × 2 themes ×
-2 devices; unit tests **44 passed**.
+2 devices; unit tests **44 passed**. These results are from before the Live analytics page (added on 16 December); the list of the audit script does not include it.
 
 ## Requirements Checklist
 

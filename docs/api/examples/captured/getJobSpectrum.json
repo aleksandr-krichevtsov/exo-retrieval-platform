@@ -4,7 +4,7 @@
     "summary": "The input spectrum of the job",
     "request": {
       "method": "GET",
-      "path": "/api/retrieval/jobs/a09d599f-1048-4e4e-8ab9-a84c1d35325d/spectrum",
+      "path": "/api/retrieval/jobs/edcbc86e-4f4b-46ad-a9fe-a6aece124d91/spectrum",
       "headers": {
         "authorization": "Bearer <access token>"
       }
@@ -13,54 +13,57 @@
       "status": 200,
       "headers": {
         "content-type": "application/json; charset=utf-8",
-        "x-correlation-id": "755fbf86-540b-4c2d-a255-0bd064c57619"
+        "x-correlation-id": "6c877f0d-1cb8-4047-9ce7-9d8058d970d1"
       },
       "body": {
-        "id": "4cc2d043-2e01-41b3-9b1f-5f376875dcc4",
-        "fileName": "example-20261127050350.csv",
-        "checksumSha256": "ef778e496abaed2db82857c96f7dcac9992eb1eb668cd378ad7b321bd8f1b8cf",
+        "id": "95c9b413-bd27-4eab-a552-9a9f4bd13020",
+        "fileName": "example-20270101204634.csv",
+        "checksumSha256": "75988b955f3ef2734f0c1a6605a19e5aeda31013bcc3d6dd9cd0ed1467a13d85",
         "grid": "demo-8",
         "bins": 8,
-        "uploadedAt": "2026-11-27T05:04:05.525Z",
+        "uploadedAt": "2027-01-01T20:46:50.181Z",
+        "source": "Simulation, API example",
+        "reductionPipeline": "none: forward model",
+        "targetName": "Example planet b",
         "points": [
           {
             "wavelengthUm": 1,
-            "depth": 0.014500121577,
+            "depth": 0.014500973427,
             "depthErr": 0.00004
           },
           {
             "wavelengthUm": 1.9,
-            "depth": 0.014501121577,
+            "depth": 0.014501973427,
             "depthErr": 0.00004
           },
           {
             "wavelengthUm": 2.8,
-            "depth": 0.014502121577,
+            "depth": 0.014502973427,
             "depthErr": 0.00004
           },
           {
             "wavelengthUm": 3.7,
-            "depth": 0.014500121577,
+            "depth": 0.014500973427,
             "depthErr": 0.00004
           },
           {
             "wavelengthUm": 4.6,
-            "depth": 0.014501121577,
+            "depth": 0.014501973427,
             "depthErr": 0.00004
           },
           {
             "wavelengthUm": 5.5,
-            "depth": 0.014502121577,
+            "depth": 0.014502973427,
             "depthErr": 0.00004
           },
           {
             "wavelengthUm": 6.4,
-            "depth": 0.014500121577,
+            "depth": 0.014500973427,
             "depthErr": 0.00004
           },
           {
             "wavelengthUm": 7.3,
-            "depth": 0.014501121577,
+            "depth": 0.014501973427,
             "depthErr": 0.00004
           }
         ]

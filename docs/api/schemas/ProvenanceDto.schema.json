@@ -8,6 +8,18 @@
       "type": "string",
       "description": "SHA-256 of the input spectrum file."
     },
+    "spectrumSource": {
+      "type": "string",
+      "description": "Source of the input spectrum, as stated at upload (US-5.1)."
+    },
+    "reductionPipeline": {
+      "type": "string",
+      "description": "Reduction pipeline of the input spectrum, as stated at upload (US-5.1)."
+    },
+    "targetName": {
+      "type": "string",
+      "description": "Target (planet) name of the input spectrum, if given."
+    },
     "modelArtifactSha256": {
       "type": "string",
       "description": "SHA-256 of the model file used."
@@ -41,6 +53,8 @@
   },
   "required": [
     "spectrumSha256",
+    "spectrumSource",
+    "reductionPipeline",
     "modelArtifactSha256",
     "datasetVersionId",
     "softwareVersion",

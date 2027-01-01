@@ -5,7 +5,10 @@
 //   node docs/ux/spec/screens.mjs http://localhost:8081
 // Needs: the stack with MODEL_BACKEND=surrogate, the seed db/scripts/load-abc-model.sh on a fresh database, npm ci in web/, and Chromium
 // of Playwright (or PLAYWRIGHT_CHROMIUM_PATH). It signs in as the invented users of the seed and shares two results.
-import { mkdirSync } from 'node:fs';
+// With BATCH_DIR set to a folder of at least 240 spectrum files (ml/scripts/export_heldout_csv.py writes them), it also takes
+// batch.jpg (a running batch) and analytics.jpg (Live analytics during a batch). The picture of the assistant is not made here:
+// an answer needs a language model.
+import { mkdirSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -112,6 +115,44 @@ await signIn(light, 'anna.weber@example.org');
 await light.getByLabel(/ from$/).fill('5000');
 await light.getByText('No shared results match these filters').waitFor();
 await shot(light, 'registry-empty');
+
+// A running batch and Live analytics while a batch runs (theme Science).
+if (process.env.BATCH_DIR) {
+  const files = readdirSync(process.env.BATCH_DIR)
+    .filter((f) => f.endsWith('.csv'))
+    .sort()
+    .slice(0, 240)
+    .map((f) => `${process.env.BATCH_DIR}/${f}`);
+  if (files.length < 240) throw new Error('BATCH_DIR needs at least 240 .csv files');
+  const page = await open('light');
+  await signIn(page, 'tom.novak@example.org');
+  const submit = async (part, label) => {
+    await page.goto(`${BASE}/batches/new`);
+    await page.getByLabel(/name|label/i).first().fill(label);
+    await page.getByLabel('Spectrum files').setInputFiles(part);
+    await page.getByText(`${part.length} files ready`).waitFor();
+    await page.getByRole('button', { name: /Run|Start|Submit/ }).click();
+    await page.waitForURL(/batches\/[0-9a-f-]{36}$/);
+  };
+  // Waits until between a third and two thirds of the shown batch are done, so that the picture shows real progress.
+  await submit(files.slice(0, 120), 'Survey batch 1');
+  await page.waitForFunction(
+    () => {
+      const bar = document.querySelector('[role=progressbar]');
+      const done = Number(bar?.getAttribute('aria-valuenow'));
+      return done >= 40 && done < 110;
+    },
+    undefined,
+    { timeout: 120_000, polling: 200 },
+  );
+  await shot(page, 'batch');
+  await page.getByText('Batch finished').waitFor({ timeout: 180_000 });
+  await submit(files.slice(120), 'Survey batch 2');
+  await page.goto(`${BASE}/analytics`);
+  await page.getByRole('heading', { name: 'Live analytics' }).waitFor();
+  await page.waitForTimeout(8000);
+  await shot(page, 'analytics');
+}
 
 // Component library: buttons, controls, messages and navigation on the page /design-system of the application.
 for (const [theme, name] of [['dark', 'components-space'], ['light', 'components-science']]) {

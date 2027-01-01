@@ -124,11 +124,12 @@ a{color:#5236D9}
 <p><b>Start.</b> The researcher is signed in, sees My results and presses Upload a spectrum (or New retrieval in the sidebar).</p>
 <table>
 <tr><th>#</th><th>User does</th><th>System responds</th><th>Screen</th><th>Why this step</th></tr>
-<tr><td>1</td><td>Drops a CSV file on the dropzone or presses Choose a file</td><td>Shows the file name and size; starts validation at once</td><td>New retrieval</td><td>The file is the only required input, so it comes first</td></tr>
+<tr><td>1</td><td>Drops a CSV file on the dropzone or presses Choose a file</td><td>Shows the file name and size; starts validation at once</td><td>New retrieval</td><td>The file is checked first, so an error is found before anything is typed</td></tr>
 <tr><td>2</td><td>Waits (well under a second)</td><td>Checks columns, number of bins, wavelength grid and value ranges; the stepper marks Validate as done</td><td>New retrieval</td><td>Errors are found before any computation and before anything is stored</td></tr>
-<tr><td>3</td><td>Leaves the preselected model version or picks another</td><td>Lists only versions that passed their calibration report</td><td>New retrieval</td><td>The safe choice is the default</td></tr>
-<tr><td>4</td><td>Presses Run retrieval</td><td>Button shows Running; the result page opens by itself</td><td>New retrieval</td><td>One explicit action starts the computation</td></tr>
-<tr><td>5</td><td>Reads the result</td><td>Shows each value with 68% and 95% intervals, the spectrum, the reliability chip and the provenance</td><td>Result page</td><td>Value, uncertainty and trust are visible together</td></tr>
+<tr><td>3</td><td>Enters the source and the reduction pipeline of the spectrum, and the target if it is known</td><td>Run retrieval stays disabled until both required fields are filled in; the page says what is missing</td><td>New retrieval</td><td>Every result names them in its provenance (US-5.1); curators search by the target (US-5.2)</td></tr>
+<tr><td>4</td><td>Leaves the preselected model version or picks another</td><td>Lists only versions that passed their calibration report</td><td>New retrieval</td><td>The safe choice is the default</td></tr>
+<tr><td>5</td><td>Presses Run retrieval</td><td>Button shows Running; the result page opens by itself</td><td>New retrieval</td><td>One explicit action starts the computation</td></tr>
+<tr><td>6</td><td>Reads the result</td><td>Shows each value with 68% and 95% intervals, the spectrum, the reliability chip and the provenance</td><td>Result page</td><td>Value, uncertainty and trust are visible together</td></tr>
 </table>
 <ul>
 <li><b>A1. Invalid file.</b> The dropzone says what is wrong and what is expected (Figure 6). Nothing is stored. Another file or a sample file can be chosen.</li>
@@ -147,9 +148,9 @@ a{color:#5236D9}
 <p><b>Start.</b> The curator signs in; the start page is the Registry.</p>
 <table>
 <tr><th>#</th><th>User does</th><th>System responds</th><th>Screen</th><th>Why this step</th></tr>
-<tr><td>1</td><td>Types a result ID or sets filters (model, reliability, parameter range)</td><td>Updates the table and the counter while typing</td><td>Registry</td><td>Curators look for a set of results, not for one page</td></tr>
+<tr><td>1</td><td>Types a result ID or sets filters (target, model, reliability, parameter range)</td><td>Updates the table and the counter while typing</td><td>Registry</td><td>Curators look for a set of results, not for one page</td></tr>
 <tr><td>2</td><td>Ticks the results to export</td><td>Shows how many are selected and enables Export selected</td><td>Registry</td><td>The selection is visible before any dialog opens</td></tr>
-<tr><td>3</td><td>Presses Export selected</td><td>Opens the dialog with the results, their training data and whether the terms allow the export</td><td>Export dialog</td><td>The curator sees what leaves the platform and under which terms</td></tr>
+<tr><td>3</td><td>Presses Export selected</td><td>Opens the dialog with the results, their training data and whether the terms allow the export; it says that exported results become public</td><td>Export dialog</td><td>The curator sees what leaves the platform and under which terms</td></tr>
 <tr><td>4</td><td>Chooses the file format and confirms</td><td>Starts the download: CSV with values, JSON with values and provenance, or both</td><td>Export dialog</td><td>One confirmation, with the number of results on the button</td></tr>
 <tr><td>5</td><td>Gets the file</td><td>Confirms the download with a short message</td><td>Registry</td><td>The curator stays where the next selection starts</td></tr>
 </table>
@@ -171,7 +172,7 @@ a{color:#5236D9}
 <tr><th>#</th><th>User does</th><th>System responds</th><th>Screen</th><th>Why this step</th></tr>
 <tr><td>1</td><td>Enters e-mail and password, presses Sign in</td><td>Checks the credentials and opens My results</td><td>Sign in</td><td>Uploads and results are private, so the account comes first</td></tr>
 <tr><td>2</td><td>Opens a result from the list</td><td>Shows the result page; the visibility chip says Private</td><td>My results, Result page</td><td>The state of the result is visible before the action</td></tr>
-<tr><td>3</td><td>Presses Share with registry</td><td>Opens a dialog: curators will see the result; a shared result cannot be changed or deleted</td><td>Share dialog</td><td>Sharing cannot be undone, so the consequence is stated before the confirmation</td></tr>
+<tr><td>3</td><td>Presses Share with registry</td><td>Opens a dialog: curators will see the result and can export it, which gives it a public page; a shared result cannot be changed or deleted</td><td>Share dialog</td><td>Sharing cannot be undone, so the consequence is stated before the confirmation</td></tr>
 <tr><td>4</td><td>Confirms</td><td>Changes the chip to Shared with the date, and shows a success message</td><td>Result page</td><td>The same word is used on the button, the chip and the message</td></tr>
 </table>
 <ul>
@@ -201,7 +202,7 @@ a{color:#5236D9}
 <li><b>Main way to move:</b> a persistent sidebar; the active section is marked by a bar and a different surface tone, not by colour alone. On phones a bottom tab bar.</li>
 <li><b>Depth:</b> at most three levels (section → list → item), with breadcrumbs.</li>
 <li><b>Dialogs</b> only for decisions that end a task (Share, Export), for signing in again and for settings.</li>
-<li><b>Actions for the key tasks:</b> S1 two on one page (choose a file, Run retrieval); S2 three (select, Export selected, confirm); sharing two.</li>
+<li><b>Actions for the key tasks:</b> S1 on one page (choose a file, fill in the source and the reduction pipeline, Run retrieval); S2 three (select, Export selected, confirm); sharing two.</li>
 <li><b>Page states:</b> loading (skeleton in the shape of the content), empty (reason and next action), error (what failed and a way out, the menu keeps working), success (short confirmation that names the action).</li>
 </ul>
 </div></div>

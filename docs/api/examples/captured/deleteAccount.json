@@ -1,0 +1,53 @@
+[
+  {
+    "name": "wrong-password",
+    "summary": "The password is not correct: nothing is deleted",
+    "request": {
+      "method": "POST",
+      "path": "/api/identity/users/me/delete",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "password": "Wrong-password-1"
+      }
+    },
+    "response": {
+      "status": 403,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "7c1f4515-3035-4c96-8efc-9cf192744f53"
+      },
+      "body": {
+        "statusCode": 403,
+        "error": "FORBIDDEN",
+        "message": "The password is not correct",
+        "correlationId": "7c1f4515-3035-4c96-8efc-9cf192744f53"
+      }
+    }
+  },
+  {
+    "name": "deleted",
+    "summary": "The personal data of the account are erased",
+    "request": {
+      "method": "POST",
+      "path": "/api/identity/users/me/delete",
+      "headers": {
+        "authorization": "Bearer <access token>"
+      },
+      "body": {
+        "password": "Correct-horse-8"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-correlation-id": "b12adbaf-3f66-4a66-930b-ba77dc9af518"
+      },
+      "body": {
+        "message": "Your account has been deleted."
+      }
+    }
+  }
+]

@@ -7,9 +7,9 @@ This guide indexes the testing documentation for **Exo Retrieval Platform** (Cri
 
 ## Five Key Numbers (1 January 2027)
 
-1. **1,101 checks passed, 0 failed** in one run of 12 suites (3 skipped: they apply to the other device). Another 446 results come from suites that need a database, a broker, Docker or a Gemini key.
+1. **1,115 checks passed, 0 failed** in one run of 12 suites (3 skipped: they apply to the other device). Another 457 results come from suites that need a database, a broker, Docker or a Gemini key.
 2. **78.5 % to 97 % coverage** in the seven gated suites, measured with the versions of the CI (Node 22, Python 3.12). Every gate is above the 70 % of the application.
-3. **59 of 60 recorded defects are fixed**; no Critical or High defect is open. The open one is `DEF-031` (Medium, latency on the free Gemini tier).
+3. **63 of 64 recorded defects are fixed**; no Critical or High defect is open. The open one is `DEF-031` (Medium, latency on the free Gemini tier).
 4. **23 of 24 injected faults are found** by the tests (95.8 %); the last one does not change the behaviour.
 5. **0 accessibility violations** in 68 `axe-core` checks (17 pages, 2 themes, 2 devices).
 
@@ -27,9 +27,9 @@ All other numbers, the six charts and the comparison of the six cycles are in **
 | 6 | **[state-transitions.md](state-transitions.md)** | UML job state machine (`event [guard] / action`), SQL status guards vs inbox dedup, code line → test table, and diagram tools |
 | 7 | **[advanced-checks.md](advanced-checks.md)** | Contract, `fast-check` & `Hypothesis` property tests, mutation testing + StrykerJS trial, fault-injection resilience, load/stress, and Postman/Newman |
 | 8 | **[metrics.md](metrics.md)** | Consolidated headline dashboard, `fig1`–`fig6`, Cycles `C1`–`C6` trends, and defect-discovery case studies |
-| 9 | **[test-cases.md](test-cases.md)** | Requirements Traceability Matrix (`17 PASS / 8 PARTIAL / 5 NOT EXECUTED`), 42 structured test cases (`TC-001`–`TC-042`), and 4 checklists |
+| 9 | **[test-cases.md](test-cases.md)** | Requirements Traceability Matrix (`19 PASS / 6 PARTIAL / 5 NOT EXECUTED`), 42 structured test cases (`TC-001`–`TC-042`), and 4 checklists |
 | 10 | **[qualitative-audit.md](qualitative-audit.md)** | Exploratory charters (`ET-01`–`ET-05` + live 35-min `ET-06`), Nielsen's 10 Usability Heuristics, and 3 cognitive walkthroughs |
-| 11 | **[test-report.md](test-report.md)** | Execution report (1 January 2027) and the register of 60 defects (`DEF-001`–`DEF-060`) with root causes and fix commits |
+| 11 | **[test-report.md](test-report.md)** | Execution report (1 January 2027) and the register of 64 defects (`DEF-001`–`DEF-064`) with root causes and fix commits |
 | 12 | **[how-to-run.md](how-to-run.md)** | Copy-paste commands to reproduce every suite, scaling proof, mutation check, load benchmark, chart, and link check |
 | 13 | **[limitations.md](limitations.md)** | Honest scope exclusions (NFR-6 not verified, NFR-5 active window, `web/` npm audit, Chromium-only, H1 temp), references, and AI disclosure |
 | 14 | **[rubric-checklist.md](rubric-checklist.md)** | Full Criterion 16 & Criterion 17 Minimum, Maximum, Penalties, and Application Commitment mapping |

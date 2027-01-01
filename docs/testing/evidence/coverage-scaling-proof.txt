@@ -1,6 +1,6 @@
 # Coverage Scaling Proof (`scripts/prove-coverage-scaling.mjs`)
 
-Executed on 2027-01-01T11:09:36.925Z (linux, Node v22.24.0) in isolated temporary copies.
+Executed on 2027-01-01T19:08:28.754Z (linux, Node v22.24.0) in isolated temporary copies.
 Repository working tree was not modified.
 
 Formula under test: adding `new` untested executable lines/units to a component with `covered / total`
@@ -10,11 +10,11 @@ source files in the denominator at 0 %.
 
 ## 1. Node services (`services/scripts/coverage.mjs`, gate >= 75 % lines)
 
-- Baseline:           5561 / 7087 lines = 78.47 % (exit 0 -> PASS)
-- Added untested file: `catalog/src/untested-scaling-demo.ts` (531 non-comment lines, 0 tests)
-- Formula prediction:  5561 / (7087 + 531) = 73.00 %
-- Measured after add:  5561 / 7618 lines = 73.00 % (exit 1 -> FAIL)
-- Difference (meas - pred): 0.0000 pp
+- Baseline:           5560 / 7087 lines = 78.45 % (exit 0 -> PASS)
+- Added untested file: `catalog/src/untested-scaling-demo.ts` (530 non-comment lines, 0 tests)
+- Formula prediction:  5560 / (7087 + 530) = 72.99 %
+- Measured after add:  5561 / 7617 lines = 73.01 % (exit 1 -> FAIL)
+- Difference (meas - pred): 0.0131 pp
 - Summary row:         catalog/src/untested-scaling-demo.ts          0.0    100.0     100.0  (not loaded by any test)
 - Gate message:        Coverage below the threshold: lines 73.0 % < 75 %
 
@@ -30,9 +30,9 @@ source files in the denominator at 0 %.
 
 ## 3. Web frontend (`web/scripts/coverage.mjs`, Vitest + V8 `all: true`, gate >= 88 % lines)
 
-- Baseline core:       2880 / 3057 lines = 94.21 %; all web/src/: 6781 / 7079 = 95.79 % (exit 0 -> PASS)
-- Added untested file: `src/lib/untested-scaling-demo.ts` (292 V8-counted executable lines, 0 covered = 0 %)
-- Formula prediction:  core 2880 / (3057 + 292) = 86.00 %; all 6781 / (7079 + 292) = 92.00 %
-- Measured after add:  core 2880 / 3349 = 86.00 %; all 6781 / 7371 = 92.00 % (exit 1 -> FAIL)
+- Baseline core:       2909 / 3087 lines = 94.23 %; all web/src/: 6818 / 7117 = 95.80 % (exit 0 -> PASS)
+- Added untested file: `src/lib/untested-scaling-demo.ts` (296 V8-counted executable lines, 0 covered = 0 %)
+- Formula prediction:  core 2909 / (3087 + 296) = 85.99 %; all 6818 / (7117 + 296) = 91.97 %
+- Measured after add:  core 2909 / 3383 = 85.99 %; all 6818 / 7413 = 91.97 % (exit 1 -> FAIL)
 - Difference (meas - pred): core 0.0000 pp, all 0.0000 pp
 - Gate message:        Web coverage below threshold: core lines 86.0 % < 88 %

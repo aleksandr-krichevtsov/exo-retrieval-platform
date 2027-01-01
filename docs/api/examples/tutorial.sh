@@ -33,6 +33,7 @@ echo "   model version $MODEL"
 
 echo "3. Upload the example spectrum (409 if you uploaded this exact file before: then the stored copy is used)"
 UPLOAD=$(curl -sS -w '\n%{http_code}' -X POST "$BASE/api/retrieval/spectra" -H "Authorization: Bearer $TOKEN" \
+  -F "source=Simulation, example file" -F "reductionPipeline=none: forward model" -F "targetName=Example planet b" \
   -F "file=@spectrum-example.csv")
 STATUS=$(echo "$UPLOAD" | tail -n1); BODY=$(echo "$UPLOAD" | sed '$d')
 if [ "$STATUS" = "201" ]; then

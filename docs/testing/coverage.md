@@ -30,11 +30,11 @@ $$\text{coverage}_{\text{new}} = \frac{\text{covered}}{\text{total} + \text{new}
 
 | Component | Before | Added, untested | Formula | Measured | Gate |
 |---|---:|---:|---:|---:|---|
-| Node services (lines) | 5,561 / 7,087 = 78.47 % | 531 lines | 73.00 % | 73.00 % | `≥ 75 %` → **fails** |
+| Node services (lines) | 5,560 / 7,087 = 78.45 % | 530 lines | 72.99 % | 73.01 % | `≥ 75 %` → **fails** |
 | Inference (statements + branches) | 1,133 / 1,222 = 92.72 % | 96 statements | 85.96 % | 85.96 % | `≥ 88 %` → **fails** |
-| Web core (lines) | 2,880 / 3,057 = 94.21 % | 292 lines | 86.00 % | 86.00 % | `≥ 88 %` → **fails** |
+| Web core (lines) | 2,909 / 3,087 = 94.23 % | 296 lines | 85.99 % | 85.99 % | `≥ 88 %` → **fails** |
 
-The Node value moves by about 0.1 points between runs (5,559 to 5,563 lines), because a few paths depend on timing. The same 292 lines lower all of `web/src/` only from 95.79 % to 92.00 %, which still passes: this is why the core has its own gate.
+The Node value moves by about 0.1 points between runs (5,559 to 5,563 lines), because a few paths depend on timing. The same 296 lines lower all of `web/src/` only from 95.80 % to 91.97 %, which still passes: this is why the core has its own gate.
 
 **The Node.js version changes the number, not the tests.** For one commit, Node 22 reports 78.4–78.5 % of lines and Node 24 reports 82.3 % in the unit tests: the two versions map the V8 data to source lines differently, for example `analytics/src/types.ts` counts 17.0 % on Node 22 and 97.8 % on Node 24. The CI runs Node 22, so all gates and all numbers in these documents are from Node 22; `coverage.mjs` prints its version and a note when it is another one.
 
