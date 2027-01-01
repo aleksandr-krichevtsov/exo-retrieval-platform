@@ -113,23 +113,23 @@
       "id": "C6",
       "label": "Cycle 6 (16 Dec - 1 Jan)",
       "milestone": "Analytics, Azure deployment, preparation for the pre-defence",
-      "commit": "0132053 (tag predefense-freeze)",
+      "commit": "bfe9343 (tag predefense-freeze-2)",
       "date": "2027-01-01",
       "ciJobs": 14,
-      "automatedChecksTotal": 1572,
+      "automatedChecksTotal": 1610,
       "defectsFound": 25,
       "defectsFixed": 30,
       "coverage": {
-        "servicesNodeUnit": 78.5,
-        "servicesNodeAll": 87.5,
-        "webAllSrc": 95.8,
-        "webCore": 94.2,
+        "servicesNodeUnit": 78.4,
+        "servicesNodeAll": 87.8,
+        "webAllSrc": 95.9,
+        "webCore": 94.5,
         "inferencePython": 93.0,
         "mlPython": 92.0,
         "integrityPython": 97.0,
         "assistantPython": 91.0
       },
-      "notes": "1,572 recorded passing checks: 1,115 of one run of 12 suites on 1 January (0 failed, 3 skipped) and 457 results of 13 suites that need a running system or Docker, recorded from 25 December to 1 January; no common pass rate is given. All measured on the code of the tag predefense-freeze, except the 17 live Gemini checks of 25 and 30 December. Coverage on Node 22 and Python 3.12, gates 75/84/88/88/86/88/94 %. 25 defects found in this cycle and 30 fixed (5 of them from ET-06 in cycle 5); DEF-031 stays open. Azure deployment on 19 December, K1 4.3 min and K4 95.5 % on 24 December."
+      "notes": "1,610 recorded passing checks: 1,133 of one run of 12 suites on 1 January (0 failed, 3 skipped) and 477 results of 13 suites that need a running system or Docker, recorded from 25 December to 2 January; no common pass rate is given. All measured on the code of the tag predefense-freeze-2, except the 17 live Gemini checks of 25 and 30 December. Coverage on Node 22 and Python 3.12, gates 75/84/88/88/86/88/94 %. 25 defects found in this cycle and 30 fixed (5 of them from ET-06 in cycle 5); DEF-031 stays open. Azure deployment on 19 December, K1 4.3 min and K4 95.5 % on 24 December."
     }
   ],
   "defects": [

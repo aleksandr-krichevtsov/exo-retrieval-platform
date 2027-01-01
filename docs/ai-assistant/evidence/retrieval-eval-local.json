@@ -1,23 +1,22 @@
 {
   "embedder": "local-lsa",
-  "documents": 89,
-  "chunks": 2153,
-  "pages": 624,
+  "documents": 90,
+  "chunks": 2176,
+  "pages": 631,
   "questions": 60,
   "modes": {
     "bm25": {
       "recall@1": 0.417,
       "recall@3": 0.617,
       "recall@5": 0.667,
-      "recall@10": 0.817,
-      "mrr": 0.539,
+      "recall@10": 0.833,
+      "mrr": 0.54,
       "precision@1": 0.417,
       "precision@3": 0.289,
-      "precision@5": 0.207,
-      "precision@10": 0.15,
+      "precision@5": 0.21,
+      "precision@10": 0.152,
       "misses": [
         "q02",
-        "q08",
         "q20",
         "q24",
         "q25",
@@ -32,7 +31,7 @@
         "en": {
           "n": 51,
           "recall@5": 0.627,
-          "mrr": 0.513
+          "mrr": 0.514
         },
         "ru": {
           "n": 9,
@@ -43,14 +42,14 @@
     },
     "dense": {
       "recall@1": 0.2,
-      "recall@3": 0.467,
-      "recall@5": 0.533,
-      "recall@10": 0.6,
-      "mrr": 0.336,
+      "recall@3": 0.45,
+      "recall@5": 0.55,
+      "recall@10": 0.617,
+      "mrr": 0.331,
       "precision@1": 0.2,
-      "precision@3": 0.206,
-      "precision@5": 0.153,
-      "precision@10": 0.113,
+      "precision@3": 0.211,
+      "precision@5": 0.157,
+      "precision@10": 0.115,
       "misses": [
         "q02",
         "q06",
@@ -61,7 +60,6 @@
         "q19",
         "q20",
         "q24",
-        "q25",
         "q27",
         "q29",
         "q32",
@@ -80,8 +78,8 @@
       "by_language": {
         "en": {
           "n": 51,
-          "recall@5": 0.49,
-          "mrr": 0.301
+          "recall@5": 0.51,
+          "mrr": 0.295
         },
         "ru": {
           "n": 9,
@@ -91,20 +89,19 @@
       }
     },
     "hybrid": {
-      "recall@1": 0.317,
-      "recall@3": 0.5,
-      "recall@5": 0.617,
-      "recall@10": 0.767,
-      "mrr": 0.441,
-      "precision@1": 0.317,
-      "precision@3": 0.222,
-      "precision@5": 0.183,
-      "precision@10": 0.14,
+      "recall@1": 0.3,
+      "recall@3": 0.533,
+      "recall@5": 0.633,
+      "recall@10": 0.8,
+      "mrr": 0.442,
+      "precision@1": 0.3,
+      "precision@3": 0.233,
+      "precision@5": 0.19,
+      "precision@10": 0.143,
       "misses": [
         "q02",
         "q06",
-        "q08",
-        "q19",
+        "q10",
         "q20",
         "q24",
         "q25",
@@ -113,19 +110,18 @@
         "q48",
         "q49",
         "q50",
-        "q56",
-        "q59"
+        "q56"
       ],
       "by_language": {
         "en": {
           "n": 51,
-          "recall@5": 0.588,
-          "mrr": 0.421
+          "recall@5": 0.608,
+          "mrr": 0.423
         },
         "ru": {
           "n": 9,
           "recall@5": 0.778,
-          "mrr": 0.551
+          "mrr": 0.549
         }
       }
     }
@@ -138,7 +134,7 @@
     },
     "q02": {
       "rank": null,
-      "top_relevance": 0.86,
+      "top_relevance": 0.859,
       "relevance_of_first_relevant": null
     },
     "q03": {
@@ -148,83 +144,83 @@
     },
     "q04": {
       "rank": 1,
-      "top_relevance": 0.735,
-      "relevance_of_first_relevant": 0.735
+      "top_relevance": 0.72,
+      "relevance_of_first_relevant": 0.72
     },
     "q05": {
       "rank": 1,
-      "top_relevance": 0.736,
-      "relevance_of_first_relevant": 0.736
+      "top_relevance": 0.734,
+      "relevance_of_first_relevant": 0.734
     },
     "q06": {
       "rank": null,
-      "top_relevance": 0.668,
+      "top_relevance": 0.667,
       "relevance_of_first_relevant": null
     },
     "q07": {
       "rank": 1,
-      "top_relevance": 0.713,
-      "relevance_of_first_relevant": 0.713
+      "top_relevance": 0.712,
+      "relevance_of_first_relevant": 0.712
     },
     "q08": {
-      "rank": null,
-      "top_relevance": 0.56,
-      "relevance_of_first_relevant": null
+      "rank": 9,
+      "top_relevance": 0.554,
+      "relevance_of_first_relevant": 0.462
     },
     "q09": {
       "rank": 3,
-      "top_relevance": 0.52,
-      "relevance_of_first_relevant": 0.675
+      "top_relevance": 0.521,
+      "relevance_of_first_relevant": 0.67
     },
     "q10": {
-      "rank": 10,
-      "top_relevance": 0.305,
-      "relevance_of_first_relevant": 0.284
+      "rank": null,
+      "top_relevance": 0.343,
+      "relevance_of_first_relevant": null
     },
     "q11": {
       "rank": 1,
-      "top_relevance": 0.877,
-      "relevance_of_first_relevant": 0.877
+      "top_relevance": 0.879,
+      "relevance_of_first_relevant": 0.879
     },
     "q12": {
       "rank": 2,
-      "top_relevance": 0.661,
-      "relevance_of_first_relevant": 0.579
+      "top_relevance": 0.663,
+      "relevance_of_first_relevant": 0.58
     },
     "q13": {
       "rank": 1,
-      "top_relevance": 0.85,
-      "relevance_of_first_relevant": 0.85
+      "top_relevance": 0.851,
+      "relevance_of_first_relevant": 0.851
     },
     "q14": {
       "rank": 5,
-      "top_relevance": 0.493,
-      "relevance_of_first_relevant": 0.606
+      "top_relevance": 0.495,
+      "relevance_of_first_relevant": 0.607
     },
     "q15": {
-      "rank": 6,
+      "rank": 5,
       "top_relevance": 0.565,
-      "relevance_of_first_relevant": 0.602
+      "relevance_of_first_relevant": 0.604
     },
     "q16": {
-      "rank": 10,
-      "top_relevance": 0.415,
-      "relevance_of_first_relevant": 0.781
+      "rank": 9,
+      "top_relevance": 0.417,
+      "relevance_of_first_relevant": 0.784
     },
     "q17": {
       "rank": 1,
-      "top_relevance": 0.67,
-      "relevance_of_first_relevant": 0.67
+      "top_relevance": 0.671,
+      "relevance_of_first_relevant": 0.671
     },
     "q18": {
       "rank": 1,
-      "top_relevance": 0.482,
-      "relevance_of_first_relevant": 0.482
+      "top_relevance": 0.478,
+      "relevance_of_first_relevant": 0.478
     },
     "q19": {
-      "rank": null,
-      "top_relevance": 0.697,
-      "relevance_of_first_relevant": null
+      "rank": 10,
+      "top_relevance": 0.7,
+      "relevance_of_first_relevant": 0.646
     },
     "q20": {
       "rank": null,
@@ -233,7 +229,7 @@
     },
     "q21": {
       "rank": 2,
-      "top_relevance": 0.599,
+      "top_relevance": 0.6,
       "relevance_of_first_relevant": 0.573
     },
     "q22": {
@@ -243,33 +239,33 @@
     },
     "q23": {
       "rank": 3,
-      "top_relevance": 0.783,
-      "relevance_of_first_relevant": 0.723
+      "top_relevance": 0.784,
+      "relevance_of_first_relevant": 0.727
     },
     "q24": {
       "rank": null,
-      "top_relevance": 0.684,
+      "top_relevance": 0.683,
       "relevance_of_first_relevant": null
     },
     "q25": {
       "rank": null,
-      "top_relevance": 0.66,
+      "top_relevance": 0.662,
       "relevance_of_first_relevant": null
     },
     "q26": {
       "rank": 1,
-      "top_relevance": 0.782,
-      "relevance_of_first_relevant": 0.782
+      "top_relevance": 0.78,
+      "relevance_of_first_relevant": 0.78
     },
     "q27": {
       "rank": 8,
-      "top_relevance": 0.632,
-      "relevance_of_first_relevant": 0.718
+      "top_relevance": 0.633,
+      "relevance_of_first_relevant": 0.72
     },
     "q28": {
       "rank": 4,
-      "top_relevance": 0.894,
-      "relevance_of_first_relevant": 0.863
+      "top_relevance": 0.895,
+      "relevance_of_first_relevant": 0.861
     },
     "q29": {
       "rank": null,
@@ -278,27 +274,27 @@
     },
     "q30": {
       "rank": 3,
-      "top_relevance": 0.685,
-      "relevance_of_first_relevant": 0.573
+      "top_relevance": 0.684,
+      "relevance_of_first_relevant": 0.572
     },
     "q31": {
       "rank": 2,
-      "top_relevance": 0.907,
-      "relevance_of_first_relevant": 0.864
+      "top_relevance": 0.899,
+      "relevance_of_first_relevant": 0.862
     },
     "q32": {
       "rank": null,
-      "top_relevance": 0.529,
+      "top_relevance": 0.528,
       "relevance_of_first_relevant": null
     },
     "q33": {
-      "rank": 10,
-      "top_relevance": 0.905,
-      "relevance_of_first_relevant": 0.591
+      "rank": 8,
+      "top_relevance": 0.904,
+      "relevance_of_first_relevant": 0.597
     },
     "q34": {
       "rank": 2,
-      "top_relevance": 0.868,
+      "top_relevance": 0.869,
       "relevance_of_first_relevant": 0.856
     },
     "q35": {
@@ -308,38 +304,38 @@
     },
     "q36": {
       "rank": 2,
-      "top_relevance": 0.656,
-      "relevance_of_first_relevant": 0.823
+      "top_relevance": 0.658,
+      "relevance_of_first_relevant": 0.82
     },
     "q37": {
       "rank": 1,
-      "top_relevance": 0.86,
-      "relevance_of_first_relevant": 0.86
+      "top_relevance": 0.863,
+      "relevance_of_first_relevant": 0.863
     },
     "q38": {
       "rank": 1,
-      "top_relevance": 0.897,
-      "relevance_of_first_relevant": 0.897
+      "top_relevance": 0.896,
+      "relevance_of_first_relevant": 0.896
     },
     "q39": {
       "rank": 4,
-      "top_relevance": 0.849,
-      "relevance_of_first_relevant": 0.715
+      "top_relevance": 0.848,
+      "relevance_of_first_relevant": 0.719
     },
     "q40": {
       "rank": 4,
-      "top_relevance": 0.634,
-      "relevance_of_first_relevant": 0.54
+      "top_relevance": 0.632,
+      "relevance_of_first_relevant": 0.539
     },
     "q41": {
       "rank": 3,
-      "top_relevance": 0.513,
-      "relevance_of_first_relevant": 0.478
+      "top_relevance": 0.514,
+      "relevance_of_first_relevant": 0.477
     },
     "q42": {
       "rank": 1,
-      "top_relevance": 0.463,
-      "relevance_of_first_relevant": 0.463
+      "top_relevance": 0.464,
+      "relevance_of_first_relevant": 0.464
     },
     "q43": {
       "rank": 1,
@@ -347,24 +343,24 @@
       "relevance_of_first_relevant": 0.916
     },
     "q44": {
-      "rank": 8,
-      "top_relevance": 0.915,
+      "rank": 10,
+      "top_relevance": 0.918,
       "relevance_of_first_relevant": 0.835
     },
     "q45": {
-      "rank": 1,
-      "top_relevance": 0.767,
+      "rank": 2,
+      "top_relevance": 0.635,
       "relevance_of_first_relevant": 0.767
     },
     "q46": {
-      "rank": 4,
-      "top_relevance": 0.366,
-      "relevance_of_first_relevant": 0.628
+      "rank": 2,
+      "top_relevance": 0.367,
+      "relevance_of_first_relevant": 0.629
     },
     "q47": {
       "rank": 1,
-      "top_relevance": 0.668,
-      "relevance_of_first_relevant": 0.668
+      "top_relevance": 0.67,
+      "relevance_of_first_relevant": 0.67
     },
     "q48": {
       "rank": null,
@@ -373,7 +369,7 @@
     },
     "q49": {
       "rank": null,
-      "top_relevance": 0.542,
+      "top_relevance": 0.54,
       "relevance_of_first_relevant": null
     },
     "q50": {
@@ -382,54 +378,54 @@
       "relevance_of_first_relevant": null
     },
     "q51": {
-      "rank": 4,
-      "top_relevance": 0.888,
-      "relevance_of_first_relevant": 0.675
+      "rank": 3,
+      "top_relevance": 0.886,
+      "relevance_of_first_relevant": 0.674
     },
     "q52": {
       "rank": 3,
       "top_relevance": 0.721,
-      "relevance_of_first_relevant": 0.721
+      "relevance_of_first_relevant": 0.722
     },
     "q53": {
       "rank": 7,
-      "top_relevance": 0.567,
-      "relevance_of_first_relevant": 0.515
+      "top_relevance": 0.568,
+      "relevance_of_first_relevant": 0.516
     },
     "q54": {
       "rank": 7,
       "top_relevance": 0.772,
-      "relevance_of_first_relevant": 0.498
+      "relevance_of_first_relevant": 0.499
     },
     "q55": {
       "rank": 5,
-      "top_relevance": 0.508,
-      "relevance_of_first_relevant": 0.73
+      "top_relevance": 0.512,
+      "relevance_of_first_relevant": 0.735
     },
     "q56": {
       "rank": null,
-      "top_relevance": 0.578,
+      "top_relevance": 0.579,
       "relevance_of_first_relevant": null
     },
     "q57": {
-      "rank": 8,
-      "top_relevance": 0.499,
-      "relevance_of_first_relevant": 0.807
+      "rank": 9,
+      "top_relevance": 0.591,
+      "relevance_of_first_relevant": 0.808
     },
     "q58": {
       "rank": 1,
-      "top_relevance": 0.717,
-      "relevance_of_first_relevant": 0.717
+      "top_relevance": 0.927,
+      "relevance_of_first_relevant": 0.927
     },
     "q59": {
-      "rank": null,
-      "top_relevance": 0.496,
-      "relevance_of_first_relevant": null
+      "rank": 10,
+      "top_relevance": 0.487,
+      "relevance_of_first_relevant": 0.439
     },
     "q60": {
       "rank": 1,
-      "top_relevance": 0.726,
-      "relevance_of_first_relevant": 0.726
+      "top_relevance": 0.722,
+      "relevance_of_first_relevant": 0.722
     }
   },
   "threshold": {
@@ -440,18 +436,18 @@
     },
     "rule": "the lowest threshold that rejects at least 95 % of the off-topic questions and keeps the most in-scope questions",
     "offtopic_top_relevance": [
-      0.901,
+      0.9,
       0.0,
-      0.15,
-      0.202,
-      0.158,
-      0.281,
-      0.439,
+      0.148,
+      0.201,
+      0.171,
+      0.283,
+      0.437,
       0.0,
-      0.247,
-      0.223,
-      0.202,
-      0.185,
+      0.25,
+      0.228,
+      0.203,
+      0.19,
       0.0,
       0.0,
       0.21,
@@ -475,7 +471,7 @@
       {
         "threshold": 0.15,
         "in_scope_answered": 1.0,
-        "offtopic_rejected": 0.45
+        "offtopic_rejected": 0.5
       },
       {
         "threshold": 0.2,
@@ -485,7 +481,7 @@
       {
         "threshold": 0.25,
         "in_scope_answered": 1.0,
-        "offtopic_rejected": 0.85
+        "offtopic_rejected": 0.8
       },
       {
         "threshold": 0.3,
@@ -509,24 +505,24 @@
       },
       {
         "threshold": 0.5,
-        "in_scope_answered": 0.833,
+        "in_scope_answered": 0.85,
         "offtopic_rejected": 0.95
       },
       {
         "threshold": 0.6,
-        "in_scope_answered": 0.633,
+        "in_scope_answered": 0.65,
         "offtopic_rejected": 0.95
       },
       {
         "threshold": 0.65,
-        "in_scope_answered": 0.583,
+        "in_scope_answered": 0.567,
         "offtopic_rejected": 0.95
       }
     ]
   },
   "gates": {
-    "hybrid_recall@5": 0.617,
-    "hybrid_mrr": 0.441,
+    "hybrid_recall@5": 0.633,
+    "hybrid_mrr": 0.442,
     "offtopic_rejected": 0.95,
     "threshold_used": 0.44
   }

@@ -9,10 +9,10 @@ This document answers how every Minimum requirement, Maximum requirement, penalt
 | # | Requirement | State | Evidence & Where to Check |
 |---|---|---|---|
 | 1 | Structured, documented automated setup validating core logic | ✅ | `services/`, `web/`, `services/{inference,assistant}/`, `ml/`, `integrity/`, `db/`, `infra/`, `scripts/` ([tools-and-environments.md](tools-and-environments.md)) |
-| 2 | ≥ 70 % coverage with standard tools + reports | ✅ | All 7 gated suites `78.5 %`–`97 %` (gates `75 %`–`94 %`, [coverage.md](coverage.md), [metrics.md](metrics.md)) |
-| 3 | Unit tests following FIRST principles (common + edge cases) | ✅ | `830` unit/component/property checks across TS/JS & Python; FIRST summary in [strategy.md](strategy.md) |
-| 4 | Integration tests (API, DB, auth/RBAC, config) | ✅ | `*.int.test.ts` (17), `db/scripts/verify.sh` (40), `db/cloud` (17), `infra` (99), `contract-test.mjs` (103) |
-| 5 | Frontend UI automated tests (component + E2E) | ✅ | `131` Vitest tests (`95.8 %` all `web/src/`, `94.2 %` core) + `129` passing (`+3` viewport-skipped) Playwright + `68` `axe-core` checks |
+| 2 | ≥ 70 % coverage with standard tools + reports | ✅ | All 7 gated suites `78.4 %`–`97 %` (gates `75 %`–`94 %`, [coverage.md](coverage.md), [metrics.md](metrics.md)) |
+| 3 | Unit tests following FIRST principles (common + edge cases) | ✅ | `846` unit/component/property checks across TS/JS & Python; FIRST summary in [strategy.md](strategy.md) |
+| 4 | Integration tests (API, DB, auth/RBAC, config) | ✅ | `*.int.test.ts` (19), `db/scripts/verify.sh` (44), `db/cloud` (17), `infra` (99), `contract-test.mjs` (108) |
+| 5 | Frontend UI automated tests (component + E2E) | ✅ | `139` Vitest tests (`95.9 %` all `web/src/`, `94.5 %` core) + `131` passing (`+3` viewport-skipped) Playwright + `68` `axe-core` checks |
 | 6 | Automated tests run in CI on clean infra with visible logs & artifacts | ✅ | `.github/workflows/ci.yml` (11 jobs) + `integrity.yml` (3 jobs); JUnit XML, coverage, Playwright report & traces ([ci-artifacts.md](ci-artifacts.md)) |
 | 7 | Strategy, test types, tools, local commands & justified coverage gaps | ✅ | [strategy.md](strategy.md), [coverage.md](coverage.md), [how-to-run.md](how-to-run.md), [limitations.md](limitations.md) |
 | 8 | Clear naming convention & directory structure | ✅ | [tools-and-environments.md](tools-and-environments.md) §3 (`*.test.ts`, `*.property.test.ts`, `*.int.test.ts`, `*.spec.ts`, `pages/*.page.ts`, `test_*.py`) |
@@ -21,16 +21,16 @@ This document answers how every Minimum requirement, Maximum requirement, penalt
 
 | # | Requirement | State | Evidence & Where to Check |
 |---|---|---|---|
-| 1 | Comprehensive multi-layer strategy (unit, integration, component, E2E) | ✅ | 5 layers (`1,115` checks in one run + `457` recorded stack results, [metrics.md](metrics.md) Figure 2, [strategy.md](strategy.md)) |
+| 1 | Comprehensive multi-layer strategy (unit, integration, component, E2E) | ✅ | 5 layers (`1,133` checks in one run + `477` recorded stack results, [metrics.md](metrics.md) Figure 2, [strategy.md](strategy.md)) |
 | 2 | Cover critical areas with mocking, doubles, fixtures & ephemeral infra | ✅ | `FakeClock`, silent SMTP, `StubBackend`, `FakeGeminiClient`, fake `az`, `web/e2e/mock-api.ts`, CI PG/MQ/Redis containers |
-| 3 | Complex distributed scenarios (migrations, outbox/inbox, DLQ, resilience) | ✅ | `scripts/e2e.sh` (28), `scripts/resilience.mjs` (11), `handlers.test.ts`, `outbox.test.ts`, `messaging.test.ts` ([state-transitions.md](state-transitions.md)) |
+| 3 | Complex distributed scenarios (migrations, outbox/inbox, DLQ, resilience) | ✅ | `scripts/e2e.sh` (37), `scripts/resilience.mjs` (11), `handlers.test.ts`, `outbox.test.ts`, `messaging.test.ts` ([state-transitions.md](state-transitions.md)) |
 | 4 | Additional quality techniques (property-based, mutation, contract) | ✅ | `fast-check` v4 + `Hypothesis` 6.179, `mutation-check.mjs` (`23/24`; StrykerJS 10.3.0 trial `139/199`), OpenAPI/AsyncAPI/Export/RFC 8032 ([advanced-checks.md](advanced-checks.md)) |
 | 5 | Full CI/CD pipeline with quality gates (coverage, lint, static, audits) | ✅ | Coverage gates (`75 %`–`94 %`), workspace-sync guard, ESLint, Prettier, `pyflakes`, `hadolint`, `shellcheck`, `npm`/`pip` audit, Trivy `11/11` CVE gate |
 | 6 | Document architecture rationale, defects caught & future recommendations | ✅ | 8 decision cards ([strategy.md](strategy.md)), 5 case studies ([metrics.md](metrics.md)), roadmap ([limitations.md](limitations.md)) |
 | 7 | Performance / load / stress testing under concurrency | ✅ | `tests/load/gateway-load.k6.js` + `scripts/load-test-platform.mjs` ([advanced-checks.md](advanced-checks.md), [metrics.md](metrics.md) Figure 5) |
 
 **Criterion 16 penalties audit:** Coverage ✅ · Test quality ✅ · CI/CD ✅ · Documentation ✅ · Stability ✅ (fixed seeds, `retries: 2` + retried traces on CI) · Architecture ✅ · Logic ✅ · Code use ✅.
-**Application commitment 16:** **Met** — unit (FIRST), integration, component, E2E, `≥ 70 %` coverage with tool reports across all 7 gated suites (`78.5 %`–`97 %`), clean CI execution, strategy and coverage gaps documented.
+**Application commitment 16:** **Met** — unit (FIRST), integration, component, E2E, `≥ 70 %` coverage with tool reports across all 7 gated suites (`78.4 %`–`97 %`), clean CI execution, strategy and coverage gaps documented.
 
 ## 2. Criterion 17 — Qualitative / Quantitative Testing
 

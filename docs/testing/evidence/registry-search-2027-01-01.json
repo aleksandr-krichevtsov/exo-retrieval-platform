@@ -1,66 +1,66 @@
 {
   "check": "US-5.2 / NFR-2: registry search",
-  "measuredAt": "2027-01-01T20:48:47.925Z",
+  "measuredAt": "2027-01-01T22:09:26.190Z",
   "gatewayHost": "127.0.0.1:8080",
   "node": "v22.24.0",
   "searchableResults": 10000,
   "runsPerSearch": 20,
   "limitMs": 2000,
-  "slowestMs": 28.2,
+  "slowestMs": 24.5,
   "searches": [
     {
       "search": "no filter, first page",
       "found": 10000,
-      "medianMs": 6.5,
-      "maxMs": 19.7
+      "medianMs": 5.6,
+      "maxMs": 8.7
     },
     {
       "search": "no filter, last page",
       "found": 10000,
-      "medianMs": 8.1,
-      "maxMs": 11
+      "medianMs": 8.5,
+      "maxMs": 10.7
     },
     {
       "search": "model version and flag (acceptance criterion of US-5.2)",
       "found": 1000,
-      "medianMs": 4.7,
-      "maxMs": 12.6
+      "medianMs": 4.9,
+      "maxMs": 24.5
     },
     {
       "search": "target",
-      "found": 5467,
-      "medianMs": 19.2,
-      "maxMs": 23.5
+      "found": 5500,
+      "medianMs": 12.8,
+      "maxMs": 16.6
     },
     {
       "search": "start of a result ID",
       "found": 1,
-      "medianMs": 7.1,
-      "maxMs": 13.9
+      "medianMs": 7.3,
+      "maxMs": 9
     },
     {
       "search": "start of a spectrum checksum",
       "found": 1,
-      "medianMs": 8.1,
-      "maxMs": 12.5
+      "medianMs": 8.7,
+      "maxMs": 11.5
     },
     {
       "search": "parameter range",
-      "found": 1007,
-      "medianMs": 5.8,
-      "maxMs": 8.8
+      "found": 1005,
+      "medianMs": 6.2,
+      "maxMs": 9.1
     },
     {
       "search": "target, model version, flag and parameter range",
       "found": 4500,
-      "medianMs": 24.9,
-      "maxMs": 28.2
+      "medianMs": 16.6,
+      "maxMs": 19.5
     },
     {
       "search": "nothing found",
       "found": 0,
-      "medianMs": 2.7,
-      "maxMs": 4.7
+      "medianMs": 2.8,
+      "maxMs": 4.9
     }
   ],
   "pass": true

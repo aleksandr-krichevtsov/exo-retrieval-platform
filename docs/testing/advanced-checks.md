@@ -4,7 +4,7 @@ This document answers which advanced verification techniques complement standard
 
 ## 1. Contract & Schema Testing *(CI: `node`, `integration`, `integrity`)*
 
-Contract tests verify that independent services, HTTP clients, message consumers, and cross-language verifiers agree on exact wire schemas without drifting apart. We enforce four contracts automatically: OpenAPI 3.0 HTTP responses via Ajv (`docs/api/tools/contract-test.mjs`, `103` checks: `57` recorded answers, `19` live GET calls, `17×401`, `10×403`), AsyncAPI 3.0 RabbitMQ payloads (`docs/api/tools/asyncapi-validate.mjs`, `6` channels / `9` messages), W3C PROV export JSON Schema (`scripts/check-export-schema.mjs`, `2/2` compiled `toJson()` records), and Python ↔ Node.js cryptographic golden vectors (`integrity/verify/verify.test.mjs`, `5` tests).
+Contract tests verify that independent services, HTTP clients, message consumers, and cross-language verifiers agree on exact wire schemas without drifting apart. We enforce four contracts automatically: OpenAPI 3.0 HTTP responses via Ajv (`docs/api/tools/contract-test.mjs`, `108` checks: `61` recorded answers, `19` live GET calls, `18×401`, `10×403`), AsyncAPI 3.0 RabbitMQ payloads (`docs/api/tools/asyncapi-validate.mjs`, `6` channels / `9` messages), W3C PROV export JSON Schema (`scripts/check-export-schema.mjs`, `2/2` compiled `toJson()` records), and Python ↔ Node.js cryptographic golden vectors (`integrity/verify/verify.test.mjs`, `5` tests).
 
 *Example:* `contract-test.mjs` caught `DEF-007` when `getBatch` failed on a fresh database because the fixture assumed prior state instead of seeded batches.
 
@@ -16,7 +16,7 @@ Property-based testing generates hundreds of randomized inputs from structural s
 
 ## 3. Mutation Testing *(Local / on-demand)*
 
-Mutation testing injects controlled faults into production code and measures whether tests fail ("kill" the mutant), exposing weak assertions that line coverage alone cannot see. Our zero-dependency script `scripts/mutation-check.mjs` is a **targeted string-replacement mutator** (not an AST mutator) that runs `24` domain mutants against isolated compiled copies of `spectrum-csv.js`, `rate-limiter.js`, and `export-format.js` in `3.3 s`, killing **`23 / 24` (`95.8 %` raw / `100.0 %` of 23 non-equivalent mutants; `M02` BOM strip is equivalent because `.trim()` strips `\uFEFF`)** ([`evidence/mutation-results.md`](evidence/mutation-results.md)).
+Mutation testing injects controlled faults into production code and measures whether tests fail ("kill" the mutant), exposing weak assertions that line coverage alone cannot see. Our zero-dependency script `scripts/mutation-check.mjs` is a **targeted string-replacement mutator** (not an AST mutator) that runs `24` domain mutants against isolated compiled copies of `spectrum-csv.js`, `rate-limiter.js`, and `export-format.js` in `2.4 s`, killing **`23 / 24` (`95.8 %` raw / `100.0 %` of 23 non-equivalent mutants; `M02` BOM strip is equivalent because `.trim()` strips `\uFEFF`)** ([`evidence/mutation-results.md`](evidence/mutation-results.md)).
 
 *Example:* `rate-limiter.ts` already had `100 %` line and branch coverage, yet mutant `M15` (`Math.ceil → Math.floor` on `Retry-After`) survived until we added a fractional-second refill test (`DEF-033`), raising the raw score from `87.5 %` to `95.8 %`.
 

@@ -310,7 +310,7 @@ reported by a user can be found in the service logs.
 
 ```bash
 cd web
-npm test            # unit and component tests (Vitest + Testing Library): 131 tests in 22 files
+npm test            # unit and component tests (Vitest + Testing Library): 139 tests in 23 files
 npm run test:e2e    # Playwright: 66 scenarios on desktop Chrome and Pixel 7 = 132 runs (3 belong to the other device); mocked API
 npm run lint        # ESLint; npx prettier --check . for the formatting
 ```
@@ -468,7 +468,7 @@ registry.
 | 23 | Clear messages (toast / dialog) | ✅ | toasts, alerts, session dialog |
 | 24 | 401 / 403 / 404 / 500 handled | ✅ | Section "Error handling" |
 | 25 | Skeletons / loading states for async operations | ✅ | page, table and field skeletons; button spinners; progress |
-| 26 | Unit tests for at least 3 key components or services | ✅ | 22 files, 131 tests |
+| 26 | Unit tests for at least 3 key components or services | ✅ | 23 files, 139 tests |
 | 27 | Integration / e2e tests (1–2) | ✅ | 50 scenarios |
 | 28 | No unjustified inline styles; CSS architecture | ✅ | Tailwind with tokens; inline `style` only for computed values (interval-bar positions, progress width, number of tab-bar columns), each explained in a comment |
 | 29 | No tokens or passwords in code | ✅ | token in `sessionStorage`; `.env` not in Git |

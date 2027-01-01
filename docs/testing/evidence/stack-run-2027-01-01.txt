@@ -1,29 +1,29 @@
 Stack run of 1 January 2027: the suites that need a database, a broker or a running platform
 
-Code: 0132053 (tag predefense-freeze). Native processes, no Docker: Ubuntu 24.04, Node v22.24.0, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), RabbitMQ 3.12.1-1ubuntu1.7, Redis 7.0.15
+Code: bfe9343 (tag predefense-freeze-2), 22:03-22:20 UTC. Native processes, no Docker: Ubuntu 24.04, Node v22.24.0, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), RabbitMQ 3.12.1-1ubuntu1.7, Redis 7.0.15
 (the CI uses RabbitMQ 3.13.7 and Redis 8.2.12). Each block shows the command and the end of its output.
 The inference service runs the stub model, as in the CI.
 
 ## bash db/scripts/verify.sh
 
-Passed: 40   Failed: 0
+Passed: 44   Failed: 0
 
 ## node scripts/coverage.mjs --integration --min-lines 84 --min-branches 85 --min-functions 84   (in services/)
 
-ℹ tests 172
-ℹ pass 172
+ℹ tests 181
+ℹ pass 181
 ℹ fail 0
 ℹ skipped 0
-Coverage: lines 87.5 % (6207/7091), branches 91.2 %, functions 90.8 % (thresholds 84/85/84); files not loaded by any test: 1. Reports: coverage/summary.txt, coverage/lcov.info, coverage/junit.xml
+Coverage: lines 87.8 % (6466/7363), branches 91.5 %, functions 90.8 % (thresholds 84/85/84); files not loaded by any test: 1. Reports: coverage/summary.txt, coverage/lcov.info, coverage/junit.xml
 
 ## bash scripts/start-services.sh; bash scripts/e2e.sh http://localhost:8080
 
 services ready (logs in logs/services)
-Passed: 28   Failed: 0
+Passed: 37   Failed: 0
 
 ## npm run -s contract; npm run -s asyncapi   (in docs/api/tools/)
 
-Contract test passed: 103 checks match reference/openapi.yaml: 57 recorded answers; 19 live calls of the GET operations (all 17 of them, plus two list pages); 17 protected operations refused without a token; 10 operations refused to a user without the role
+Contract test passed: 108 checks match reference/openapi.yaml: 61 recorded answers; 19 live calls of the GET operations (all 17 of them, plus two list pages); 18 protected operations refused without a token; 10 operations refused to a user without the role
 asyncapi.yaml valid: 6 channels, 12 operations, 9 messages, all with the schemas of the code
 
 ## node scripts/resilience.mjs   (parts of the stack stopped and started as processes instead of docker compose)

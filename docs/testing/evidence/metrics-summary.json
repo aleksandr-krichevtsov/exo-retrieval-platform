@@ -1,5 +1,5 @@
 {
-  "generatedAtUtc": "2027-01-01T19:18:41.819Z",
+  "generatedAtUtc": "2027-01-01T22:39:00.802Z",
   "environment": {
     "os": "linux 6.18.44-fc-v5796",
     "cpuModel": "Intel(R) Xeon(R) Processor",
@@ -10,18 +10,18 @@
   "totals": {
     "localExecuted": {
       "suites": 12,
-      "passed": 1115,
+      "passed": 1133,
       "failed": 0,
       "skipped": 3,
       "passRatePct": 100,
-      "durationSec": 359.4
+      "durationSec": 342.7
     },
     "ciAndStackReference": {
       "suites": 13,
-      "passed": 457,
+      "passed": 477,
       "failed": 0
     },
-    "recordedChecks": 1572
+    "recordedChecks": 1610
   },
   "suites": [
     {
@@ -29,15 +29,15 @@
       "name": "Node services (unit + fast-check property)",
       "level": "Unit & Property",
       "tool": "node:test + fast-check + V8 LCOV",
-      "passed": 155,
+      "passed": 162,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 34975,
+      "durationMs": 34870,
       "exitCode": 0,
       "coverage": {
-        "linesPct": 78.5,
+        "linesPct": 78.4,
         "branchesPct": 90.4,
-        "functionsPct": 83.9,
+        "functionsPct": 84.1,
         "gatePct": 75
       },
       "notes": "Line coverage depends on the Node.js major version (78.5 % on 22, 82.3 % on 24 for one commit); the CI and the gate use 22. One test needs python3 and is skipped where it is missing (Windows)."
@@ -50,7 +50,7 @@
       "passed": 94,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 15621,
+      "durationMs": 14943,
       "exitCode": 0,
       "coverage": {
         "totalPct": 93,
@@ -63,10 +63,10 @@
       "name": "AI assistant (unit + API + prompt-injection)",
       "level": "Unit & API",
       "tool": "unittest + coverage.py",
-      "passed": 161,
+      "passed": 162,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 51718,
+      "durationMs": 52057,
       "exitCode": 0,
       "coverage": {
         "totalPct": 91,
@@ -82,7 +82,7 @@
       "passed": 20,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 17113,
+      "durationMs": 15376,
       "exitCode": 0,
       "coverage": {
         "totalPct": 92,
@@ -98,7 +98,7 @@
       "passed": 205,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 10917,
+      "durationMs": 10755,
       "exitCode": 0,
       "coverage": {
         "totalPct": 97,
@@ -114,7 +114,7 @@
       "passed": 5,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 206,
+      "durationMs": 209,
       "exitCode": 0,
       "coverage": null,
       "notes": "Cross-language parity with Python RFC 8032 / DSSE PAE / canonical JSON vectors."
@@ -124,30 +124,30 @@
       "name": "Web frontend (unit & component + V8 coverage)",
       "level": "Component",
       "tool": "Vitest + Testing Library + @vitest/coverage-v8",
-      "passed": 131,
+      "passed": 139,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 24795,
+      "durationMs": 24855,
       "exitCode": 0,
       "coverage": {
-        "linesPct": 95.8,
-        "branchesPct": 86.3,
-        "functionsPct": 85,
-        "coreLinesPct": 94.2,
+        "linesPct": 95.9,
+        "branchesPct": 86.2,
+        "functionsPct": 84.6,
+        "coreLinesPct": 94.5,
         "gatePct": 88
       },
-      "notes": "22 test files covering the route pages, AppShell/UI primitives, API client/endpoints, auth guards/schemas, CSV/batch/retrieval state machine, results/provenance/CSV export, analytics SSE, assistant images/citations, display settings, stores and hooks. All web/src/: 95.8% lines (gate >= 88%); core (api+features+lib+stores): 94.2% lines (gate >= 88%)."
+      "notes": "23 test files covering the route pages, AppShell/UI primitives, API client/endpoints, auth guards/schemas, CSV/batch/retrieval state machine, results/provenance/CSV export, analytics SSE, assistant images/citations, display settings, stores and hooks. All web/src/: 95.9% lines (gate >= 88%); core (api+features+lib+stores): 94.5% lines (gate >= 88%)."
     },
     {
       "id": "web-playwright",
       "name": "Web E2E, Adaptive UI & WCAG 2.1 AA (axe-core)",
       "level": "E2E & Accessibility",
       "tool": "Playwright + @axe-core/playwright",
-      "passed": 129,
+      "passed": 131,
       "flaky": 0,
       "failed": 0,
       "skipped": 3,
-      "durationMs": 195006,
+      "durationMs": 180859,
       "exitCode": 0,
       "coverage": null,
       "notes": "Desktop Chrome + Pixel 7 mobile: Page Object flows (UC-1, UC-2, Assistant, Adaptive UI) + 68 axe-core WCAG 2.1 A/AA checks (17 pages x 2 themes x 2 viewports); 2 touch-only checks skipped on desktop + 1 desktop-fit check skipped on mobile."
@@ -160,7 +160,7 @@
       "passed": 5,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 91,
+      "durationMs": 78,
       "exitCode": 0,
       "coverage": null,
       "notes": "CI job db-cloud additionally runs 17 live checks against a non-superuser PostgreSQL 16 container."
@@ -173,7 +173,7 @@
       "passed": 59,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 6812,
+      "durationMs": 6771,
       "exitCode": 0,
       "coverage": null,
       "notes": "KPI measurement, availability report, usability-test summary and task times, the CI/CD diagram check, the PACKAGES/workspaces guard (coverage.test.mjs) and the Python JUnit XML runner (test_unittest_junit.py)."
@@ -186,7 +186,7 @@
       "passed": 149,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 2129,
+      "durationMs": 1861,
       "exitCode": 0,
       "coverage": null,
       "notes": "148 Dockerfile/.dockerignore/Compose/observability/Trivy security rules + 24/24 @sha256 digest pin verification."
@@ -199,7 +199,7 @@
       "passed": 2,
       "failed": 0,
       "skipped": 0,
-      "durationMs": 29,
+      "durationMs": 27,
       "exitCode": 0,
       "coverage": null,
       "notes": "Validates compiled registry toJson() output against docs/api/export/export-record.schema.json."
@@ -211,9 +211,9 @@
       "name": "Node services integration (real PG/MQ/Redis)",
       "level": "Integration",
       "tool": "node:test + V8 LCOV",
-      "passed": 17,
+      "passed": 19,
       "failed": 0,
-      "coverageLinesPct": 87.5,
+      "coverageLinesPct": 87.8,
       "gatePct": 84,
       "recorded": "2027-01-01",
       "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration"
@@ -223,7 +223,7 @@
       "name": "PostgreSQL roles, constraints & triggers",
       "level": "Integration",
       "tool": "db/scripts/verify.sh",
-      "passed": 40,
+      "passed": 44,
       "failed": 0,
       "recorded": "2027-01-01",
       "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration"
@@ -233,7 +233,7 @@
       "name": "Full-stack gateway end-to-end flow",
       "level": "E2E",
       "tool": "scripts/e2e.sh",
-      "passed": 28,
+      "passed": 37,
       "failed": 0,
       "recorded": "2027-01-01",
       "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration"
@@ -243,7 +243,7 @@
       "name": "HTTP OpenAPI 3.0 contract verification",
       "level": "Contract",
       "tool": "docs/api/tools/contract-test.mjs (Ajv)",
-      "passed": 103,
+      "passed": 108,
       "failed": 0,
       "recorded": "2027-01-01",
       "evidence": "docs/testing/evidence/stack-run-2027-01-01.txt + CI job integration"
@@ -315,8 +315,8 @@
       "tool": "scripts/scan-images.sh (Trivy 0.77.0)",
       "passed": 11,
       "failed": 0,
-      "recorded": "2027-01-01",
-      "evidence": "docs/containerization/evidence/trivy-scan-2027-01-01.md + CI job images"
+      "recorded": "2027-01-02",
+      "evidence": "docs/containerization/evidence/trivy-scan-2027-01-02.md + CI job images"
     },
     {
       "id": "container-runtime",
@@ -325,8 +325,8 @@
       "tool": "scripts/container-metrics.mjs",
       "passed": 79,
       "failed": 0,
-      "recorded": "2027-01-01",
-      "evidence": "docs/containerization/evidence/container-metrics-2027-01-01.md (11 images)"
+      "recorded": "2027-01-02",
+      "evidence": "docs/containerization/evidence/container-metrics-2027-01-02.md (11 images)"
     },
     {
       "id": "assistant-dialogs-live",
@@ -341,16 +341,16 @@
   ],
   "locBySubsystem": {
     "db": {
-      "prodFiles": 19,
-      "prodLoc": 1832,
+      "prodFiles": 22,
+      "prodLoc": 2944,
       "testFiles": 3,
-      "testLoc": 217
+      "testLoc": 225
     },
     "tooling-and-load": {
-      "prodFiles": 32,
-      "prodLoc": 5132,
+      "prodFiles": 33,
+      "prodLoc": 5293,
       "testFiles": 12,
-      "testLoc": 1913
+      "testLoc": 1928
     },
     "infra": {
       "prodFiles": 17,
@@ -362,7 +362,7 @@
       "prodFiles": 22,
       "prodLoc": 1820,
       "testFiles": 11,
-      "testLoc": 1551
+      "testLoc": 1552
     },
     "ml": {
       "prodFiles": 26,
@@ -372,15 +372,15 @@
     },
     "services-node": {
       "prodFiles": 70,
-      "prodLoc": 6874,
+      "prodLoc": 7132,
       "testFiles": 36,
-      "testLoc": 5129
+      "testLoc": 5354
     },
     "assistant": {
       "prodFiles": 22,
-      "prodLoc": 4182,
+      "prodLoc": 4185,
       "testFiles": 11,
-      "testLoc": 2238
+      "testLoc": 2244
     },
     "inference": {
       "prodFiles": 10,
@@ -389,10 +389,10 @@
       "testLoc": 1080
     },
     "web": {
-      "prodFiles": 107,
-      "prodLoc": 10097,
-      "testFiles": 37,
-      "testLoc": 4924
+      "prodFiles": 113,
+      "prodLoc": 10568,
+      "testFiles": 38,
+      "testLoc": 5179
     }
   }
 }

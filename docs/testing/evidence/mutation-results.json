@@ -1,5 +1,5 @@
 {
-  "generatedAtUtc": "2027-01-01T19:36:14.715Z",
+  "generatedAtUtc": "2027-01-01T22:16:04.709Z",
   "nodeVersion": "v22.24.0",
   "platform": "linux",
   "totalMutants": 24,
@@ -9,7 +9,7 @@
   "killed": 23,
   "survived": 1,
   "mutationScorePct": 95.8,
-  "totalDurationMs": 2606,
+  "totalDurationMs": 2354,
   "byModule": {
     "spectrum-csv": {
       "sourceFile": "services/retrieval/src/spectrum-csv.ts",
@@ -41,7 +41,7 @@
       "category": "guard-removal",
       "description": "Disable empty-file check (lines.length === 0 -> < 0)",
       "outcome": "KILLED",
-      "durationMs": 149
+      "durationMs": 140
     },
     {
       "id": "M02",
@@ -50,7 +50,7 @@
       "category": "input-normalisation",
       "description": "Disable UTF-8 BOM stripping at start of CSV",
       "outcome": "SURVIVED",
-      "durationMs": 153
+      "durationMs": 134
     },
     {
       "id": "M03",
@@ -59,7 +59,7 @@
       "category": "guard-removal",
       "description": "Disable missing-column validation check",
       "outcome": "KILLED",
-      "durationMs": 162
+      "durationMs": 142
     },
     {
       "id": "M04",
@@ -68,7 +68,7 @@
       "category": "boundary",
       "description": "Relax exact bin count check (!== -> >)",
       "outcome": "KILLED",
-      "durationMs": 164
+      "durationMs": 147
     },
     {
       "id": "M05",
@@ -77,7 +77,7 @@
       "category": "guard-removal",
       "description": "Disable Number.isFinite check on numeric cells",
       "outcome": "KILLED",
-      "durationMs": 157
+      "durationMs": 141
     },
     {
       "id": "M06",
@@ -86,7 +86,7 @@
       "category": "boundary",
       "description": "Allow transit depth === 0 (d > 0 -> d >= 0)",
       "outcome": "KILLED",
-      "durationMs": 155
+      "durationMs": 146
     },
     {
       "id": "M07",
@@ -95,7 +95,7 @@
       "category": "boundary",
       "description": "Allow transit depth === 1 (d < 1 -> d <= 1)",
       "outcome": "KILLED",
-      "durationMs": 150
+      "durationMs": 137
     },
     {
       "id": "M08",
@@ -104,7 +104,7 @@
       "category": "boundary",
       "description": "Allow zero uncertainty (e > 0 -> e >= 0)",
       "outcome": "KILLED",
-      "durationMs": 156
+      "durationMs": 143
     },
     {
       "id": "M09",
@@ -113,7 +113,7 @@
       "category": "operator-flip",
       "description": "Reverse parsed spectrum wavelength sort order",
       "outcome": "KILLED",
-      "durationMs": 134
+      "durationMs": 122
     },
     {
       "id": "M10",
@@ -122,7 +122,7 @@
       "category": "constant-shift",
       "description": "Loosen wavelength grid tolerance 10x (1e-3 -> 1e-2)",
       "outcome": "KILLED",
-      "durationMs": 163
+      "durationMs": 145
     },
     {
       "id": "M11",
@@ -131,7 +131,7 @@
       "category": "value-corruption",
       "description": "Corrupt mapped binIndex (+1 offset)",
       "outcome": "KILLED",
-      "durationMs": 142
+      "durationMs": 124
     },
     {
       "id": "M12",
@@ -140,7 +140,7 @@
       "category": "operator-flip",
       "description": "Replace Math.min cap with Math.max in token refill",
       "outcome": "KILLED",
-      "durationMs": 74
+      "durationMs": 67
     },
     {
       "id": "M13",
@@ -149,7 +149,7 @@
       "category": "boundary",
       "description": "Change token pass threshold (>= 1 -> > 1)",
       "outcome": "KILLED",
-      "durationMs": 74
+      "durationMs": 66
     },
     {
       "id": "M14",
@@ -158,7 +158,7 @@
       "category": "state-update",
       "description": "Skip decrementing token count on allowed request",
       "outcome": "KILLED",
-      "durationMs": 72
+      "durationMs": 67
     },
     {
       "id": "M15",
@@ -167,7 +167,7 @@
       "category": "rounding",
       "description": "Round Retry-After down instead of up (Math.ceil -> Math.floor)",
       "outcome": "KILLED",
-      "durationMs": 66
+      "durationMs": 61
     },
     {
       "id": "M16",
@@ -176,7 +176,7 @@
       "category": "constant-shift",
       "description": "Slow token refill rate 10x (60_000 -> 600_000)",
       "outcome": "KILLED",
-      "durationMs": 71
+      "durationMs": 60
     },
     {
       "id": "M17",
@@ -185,7 +185,7 @@
       "category": "operator-flip",
       "description": "Invert sweep eviction condition (>= capacity -> < capacity)",
       "outcome": "KILLED",
-      "durationMs": 68
+      "durationMs": 59
     },
     {
       "id": "M18",
@@ -194,7 +194,7 @@
       "category": "guard-removal",
       "description": "Disable sweep bucket deletion",
       "outcome": "KILLED",
-      "durationMs": 68
+      "durationMs": 60
     },
     {
       "id": "M19",
@@ -203,7 +203,7 @@
       "category": "guard-removal",
       "description": "Disable CSV quoting of commas, quotes and newlines",
       "outcome": "KILLED",
-      "durationMs": 69
+      "durationMs": 63
     },
     {
       "id": "M20",
@@ -212,7 +212,7 @@
       "category": "escaping",
       "description": "Do not double embedded quotes inside quoted CSV cell",
       "outcome": "KILLED",
-      "durationMs": 68
+      "durationMs": 61
     },
     {
       "id": "M21",
@@ -221,7 +221,7 @@
       "category": "format",
       "description": "Use locale String(v) instead of UTC toISOString() for Date cells",
       "outcome": "KILLED",
-      "durationMs": 69
+      "durationMs": 64
     },
     {
       "id": "M22",
@@ -239,7 +239,7 @@
       "category": "provenance",
       "description": "Blank out modelSha256 in W3C PROV JSON export",
       "outcome": "KILLED",
-      "durationMs": 67
+      "durationMs": 62
     },
     {
       "id": "M24",
@@ -248,7 +248,7 @@
       "category": "disclosure",
       "description": "Alter mandatory model-derived method label in CSV",
       "outcome": "KILLED",
-      "durationMs": 72
+      "durationMs": 66
     }
   ]
 }

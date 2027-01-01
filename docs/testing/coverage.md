@@ -30,17 +30,17 @@ $$\text{coverage}_{\text{new}} = \frac{\text{covered}}{\text{total} + \text{new}
 
 | Component | Before | Added, untested | Formula | Measured | Gate |
 |---|---:|---:|---:|---:|---|
-| Node services (lines) | 5,560 / 7,087 = 78.45 % | 530 lines | 72.99 % | 73.01 % | `≥ 75 %` → **fails** |
+| Node services (lines) | 5,775 / 7,359 = 78.48 % | 552 lines | 73.00 % | 72.96 % | `≥ 75 %` → **fails** |
 | Inference (statements + branches) | 1,133 / 1,222 = 92.72 % | 96 statements | 85.96 % | 85.96 % | `≥ 88 %` → **fails** |
-| Web core (lines) | 2,909 / 3,087 = 94.23 % | 296 lines | 85.99 % | 85.99 % | `≥ 88 %` → **fails** |
+| Web core (lines) | 3,182 / 3,368 = 94.48 % | 332 lines | 86.00 % | 86.00 % | `≥ 88 %` → **fails** |
 
-The Node value moves by about 0.1 points between runs (5,559 to 5,563 lines), because a few paths depend on timing. The same 296 lines lower all of `web/src/` only from 95.80 % to 91.97 %, which still passes: this is why the core has its own gate.
+The Node value moves by about 0.1 points between runs (5,772 to 5,777 lines), because a few paths depend on timing. The same 332 lines lower all of `web/src/` only from 95.86 % to 91.77 %, which still passes: this is why the core has its own gate.
 
 **The Node.js version changes the number, not the tests.** For one commit, Node 22 reports 78.4–78.5 % of lines and Node 24 reports 82.3 % in the unit tests: the two versions map the V8 data to source lines differently, for example `analytics/src/types.ts` counts 17.0 % on Node 22 and 97.8 % on Node 24. The CI runs Node 22, so all gates and all numbers in these documents are from Node 22; `coverage.mjs` prints its version and a note when it is another one.
 
 ## 4. Why the Gates Have These Values
 
-A gate has two jobs: to keep every component above the 70 % that the application promises, and to stop a change that brings untested code. For the second job it must lie close to the measured value, but not on it: a gate without a margin fails on a harmless change or on the timing noise of §3, and people learn to ignore it. Rule for every component: **the gate for lines (Python: for the total) is 2–8 points below the value measured with the versions of the CI**; the gates for branches and functions follow at 5–10 points. For the Node unit tests the margin of 3.5 points means that about 330 untested lines, one small module, make the CI fail.
+A gate has two jobs: to keep every component above the 70 % that the application promises, and to stop a change that brings untested code. For the second job it must lie close to the measured value, but not on it: a gate without a margin fails on a harmless change or on the timing noise of §3, and people learn to ignore it. Rule for every component: **the gate for lines (Python: for the total) is 2–8 points below the value measured with the versions of the CI**; the gates for branches and functions follow at 5–10 points. For the Node unit tests the margin of 3.5 points means that about 340 untested lines, one small module, make the CI fail.
 
 **The Node gate was 75 %, then 73 %, and is 75 % again.** It had been set from a measurement on Node 24 and left only 0.1 points on Node 22, the version of the CI (`DEF-058`). Lowering it to 73 % on 31 December restored the margin, but it only adjusted the limit to the tests. On 1 January the other side was corrected: the coverage report was read line by line for *rules* that no unit test had checked, and 25 tests were written for them. Lines rose from 75.1 % to 78.5 %, branches from 88.0 % to 90.4 %, functions from 80.1 % to 83.9 %, and the three gates were raised (75 / 84 / 78 %, before 73 / 80 / 72 %).
 
@@ -55,7 +55,7 @@ A gate has two jobs: to keep every component above the 70 % that the application
 
 To see whether these tests find faults and do not only run the lines, 23 faults were put into the tested code by hand, one at a time ([list and result](evidence/hand-made-faults-2027-01-01.txt)). The first version of the tests missed three of them; after these tests were made stricter, all 23 are found.
 
-**What stays below:** the SQL of the repositories (`registry.repository.ts` 20.7 %, `retrieval.repository.ts` 52.8 %) and the connection to RabbitMQ (`messaging.ts` 54.4 %) are low in the unit tests on purpose. A fake database can show that a statement is sent, not that it is right, so they are tested against real servers in the job `integration` (87.5 % together, its own gate of 84 %). The other low files hold almost only declarations (`entities.ts`, `dto.ts`, `types.ts`, `metrics.ts`): Node 22 counts many such lines as not run although they have no logic (§3).
+**What stays below:** the SQL of the repositories (`registry.repository.ts` 19.4 %, `retrieval.repository.ts` 52.3 %) and the connection to RabbitMQ (`messaging.ts` 54.4 %) are low in the unit tests on purpose. A fake database can show that a statement is sent, not that it is right, so they are tested against real servers in the job `integration` (87.8 % together, its own gate of 84 %). The other low files hold almost only declarations (`entities.ts`, `dto.ts`, `types.ts`, `metrics.ts`): Node 22 counts many such lines as not run although they have no logic (§3).
 
 ## 5. Two Coverage Gaps Closed on 30–31 December 2026
 

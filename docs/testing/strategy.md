@@ -42,7 +42,7 @@ Each card says how the alternative was compared: **(tried)** = it was run in thi
    *Problem:* in-memory fakes cannot verify SQL constraints, immutability triggers, `unnest` queries, AMQP redelivery, or Redis fail-open.
    *Choice:* use in-memory fakes in unit suites, and run `*.int.test.ts`, `verify.sh`, `e2e.sh`, and `contract-test.mjs` against real PostgreSQL 16, RabbitMQ 3.13.7, and Redis 8.2.12 containers in CI `integration`.
    *Compared with (tried):* unit tests with in-memory fakes only, which was the state before the integration suite.
-   *Why:* caught real DB/AMQP defects (`DEF-007`, `DEF-012`–`DEF-014`) and raises Node line coverage from 78.5 % to 87.5 %.
+   *Why:* caught real DB/AMQP defects (`DEF-007`, `DEF-012`–`DEF-014`) and raises Node line coverage from 78.4 % to 87.8 %.
    *Cost:* slower CI job (~3–4 min) and Docker dependency for local full-stack runs.
 
 3. **Mocked `/api/*` in Playwright vs full-stack `scripts/e2e.sh`.**

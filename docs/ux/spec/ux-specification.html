@@ -35,14 +35,14 @@ a{color:#5236D9}
 <tr><td>Student</td><td>Aleksandr Krichevtsov, group LR-22</td></tr>
 <tr><td>Project topic</td><td>Neural Surrogate Models for Exoplanet Atmospheric Retrieval from Transit Spectra: A Comparison with Classical Bayesian Inference</td></tr>
 <tr><td>Supervisor</td><td>Vasili Braga</td></tr>
-<tr><td>Version, date</td><td>0.2, 1 January 2027 (0.1: 15 November 2026)</td></tr>
+<tr><td>Version, date</td><td>0.2, 2 January 2027 (0.1: 15 November 2026)</td></tr>
 <tr><td>Repository</td><td>https://github.com/aleksandr-krichevtsov/exo-retrieval-platform</td></tr>
 </table>
 </section>
 
 <h2>1. Purpose, scope and state of the work</h2>
 <p>The platform takes a transit spectrum of an exoplanet and returns its atmospheric parameters with credible intervals, a reliability flag and a provenance record. Results can be shared with a registry and exported for publication. This document fixes how people use it. Identifiers such as UC-1, US-2.1 and NFR-7 refer to the business analysis (BA) of the project.</p>
-<div class="note"><b>State of the work on 1 January 2027.</b> The interface is built and deployed. The screens of Section 7 are screenshots of the running application with the trained model, not mockups; their numbers are its real answers for the test files. A light usability test with three participants was held on 26 December 2026 (Section 10). <b>BA NFR-6 is not verified</b> by the rule fixed before the test (2 valid attempts of the 3 needed); counted by the sentence of the BA alone, all three are within 3:00, a reading added after the result was known. The full test and the interviews were not held.</div>
+<div class="note"><b>State of the work on 2 January 2027.</b> The interface is built and deployed. The screens of Section 7 are screenshots of the running application with the trained model, not mockups; their numbers are its real answers for the test files. A light usability test with three participants was held on 26 December 2026 (Section 10). <b>BA NFR-6 is not verified</b> by the rule fixed before the test (2 valid attempts of the 3 needed); counted by the sentence of the BA alone, all three are within 3:00, a reading added after the result was known. The full test and the interviews were not held.</div>
 <div class="two"><div>
 <h3>What changed since version 0.1</h3>
 <table>
@@ -267,14 +267,14 @@ a{color:#5236D9}
 <figure><img src="screens/registry-empty.jpg" alt="Registry, nothing found"><figcaption><b>Figure 11. Registry, nothing found</b> (S2, A1). The empty state repeats the filters and offers the way out.</figcaption></figure>
 </div>
 <div class="three" style="break-before:page">
-<figure><img src="screens/export-dialog.jpg" alt="Export dialog"><figcaption><b>Figure 12. Export dialog</b> (S2, step 3). Each result with its training data and whether the terms allow the export; the button says how many results will be exported.</figcaption></figure>
+<figure><img src="screens/export-dialog.jpg" alt="Export dialog"><figcaption><b>Figure 12. Export dialog</b> (S2, step 3). Each result with its training data and whether the terms allow the export; the notice says that an exported result becomes public; the button says how many results will be exported.</figcaption></figure>
 <figure><img src="screens/components-space.jpg" alt="Buttons, controls, messages and navigation in theme Space"><figcaption><b>Figure 13.</b> Part of the page /design-system, theme Space.</figcaption></figure>
 <figure><img src="screens/components-science.jpg" alt="The same components in theme Science"><figcaption><b>Figure 14.</b> The same part, theme Science.</figcaption></figure>
 </div>
 <h3 style="break-before:page">Screens that are new or changed after the usability test</h3>
 <div class="two">
 <figure><img src="screens/start-page.jpg" alt="My results without results"><figcaption><b>Figure 15. My results on the first visit</b> (S1, start). Both buttons say Upload (before, only the central one); filters appear when there is something to filter (UP-01).</figcaption></figure>
-<figure><img src="screens/new-retrieval.jpg" alt="New retrieval"><figcaption><b>Figure 16. New retrieval</b> (S1, step 1). The dropzone has a real button; the panel on the right says that nothing has to be filled in and shows an example (UP-03).</figcaption></figure>
+<figure><img src="screens/new-retrieval.jpg" alt="New retrieval"><figcaption><b>Figure 16. New retrieval</b> (S1, step 1). The dropzone has a real button; the panel on the right says that nothing has to be filled in there and shows an example (UP-03). The fields for the source, the reduction pipeline and the target (US-5.1, US-5.2) were added after the usability test.</figcaption></figure>
 <figure><img class="crop" src="screens/page-error.jpg" alt="Error inside the page"><figcaption><b>Figure 17. A page that cannot be loaded</b> (S1, E3; shown for Reports). The error stays inside the page; menu and session remain (UP-02).</figcaption></figure>
 </div>
 

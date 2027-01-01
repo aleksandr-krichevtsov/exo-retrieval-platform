@@ -7,8 +7,8 @@ This guide indexes the testing documentation for **Exo Retrieval Platform** (Cri
 
 ## Five Key Numbers (1 January 2027)
 
-1. **1,115 checks passed, 0 failed** in one run of 12 suites (3 skipped: they apply to the other device). Another 457 results come from suites that need a database, a broker, Docker or a Gemini key.
-2. **78.5 % to 97 % coverage** in the seven gated suites, measured with the versions of the CI (Node 22, Python 3.12). Every gate is above the 70 % of the application.
+1. **1,133 checks passed, 0 failed** in one run of 12 suites (3 skipped: they apply to the other device). Another 477 results come from suites that need a database, a broker, Docker or a Gemini key.
+2. **78.4 % to 97 % coverage** in the seven gated suites, measured with the versions of the CI (Node 22, Python 3.12). Every gate is above the 70 % of the application.
 3. **63 of 64 recorded defects are fixed**; no Critical or High defect is open. The open one is `DEF-031` (Medium, latency on the free Gemini tier).
 4. **23 of 24 injected faults are found** by the tests (95.8 %); the last one does not change the behaviour.
 5. **0 accessibility violations** in 68 `axe-core` checks (17 pages, 2 themes, 2 devices).
