@@ -13,7 +13,7 @@ Identity service: user accounts, roles, erasure requests and the log of user act
 
 Record of user actions (uploads, exports, sign-ins); kept 12 months (BA 2.8).
 
-Rows in the test data: 4.
+Rows in the test data: 7.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -138,7 +138,7 @@ Privileges: `app_read`: SELECT; `identity_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Which roles a user has (many-to-many).
 
-Rows in the test data: 6.
+Rows in the test data: 10.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -164,7 +164,7 @@ Privileges: `app_read`: SELECT; `identity_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 User accounts. The only personal data in the platform (BA 2.8).
 
-Rows in the test data: 5.
+Rows in the test data: 9.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -223,7 +223,7 @@ Catalog service: datasets, licences, fixed data splits, models and model version
 
 Fixed splits of a dataset version: one row per split type.
 
-Rows in the test data: 5.
+Rows in the test data: 3.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -247,7 +247,7 @@ Privileges: `app_read`: SELECT; `catalog_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Immutable versions of a dataset, identified by checksum (US-1.1).
 
-Rows in the test data: 2.
+Rows in the test data: 1.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -273,7 +273,7 @@ Privileges: `app_read`: SELECT; `catalog_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Datasets known to the platform, each with its source and terms of use (US-1.3).
 
-Rows in the test data: 2.
+Rows in the test data: 1.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -370,7 +370,7 @@ Privileges: `app_read`: SELECT; `catalog_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Trained versions of a model, tied to the data they were trained on.
 
-Rows in the test data: 3.
+Rows in the test data: 1.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -404,7 +404,7 @@ Privileges: `app_read`: SELECT; `catalog_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Models of the pipeline: stage 1 extracts the spectrum, stage 2 retrieves the parameters.
 
-Rows in the test data: 2.
+Rows in the test data: 1.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -427,7 +427,7 @@ Privileges: `app_read`: SELECT; `catalog_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Reference table: atmospheric parameters that models can retrieve.
 
-Rows in the test data: 3.
+Rows in the test data: 6.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -449,7 +449,7 @@ Privileges: `app_read`: SELECT; `catalog_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Which split each instance belongs to. The primary key makes it impossible for an instance to be in two splits (US-1.1).
 
-Rows in the test data: 12.
+Rows in the test data: 0.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -521,7 +521,7 @@ Privileges: `app_read`: SELECT; `retrieval_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Bins of a wavelength grid.
 
-Rows in the test data: 8.
+Rows in the test data: 52.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -543,7 +543,7 @@ Privileges: `app_read`: SELECT; `retrieval_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Messages the retrieval service has already handled (idempotent consumers).
 
-Rows in the test data: 0.
+Rows in the test data: 903.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -583,7 +583,7 @@ Privileges: `app_read`: SELECT; `retrieval_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 One retrieval run: a spectrum processed by one model version.
 
-Rows in the test data: 203.
+Rows in the test data: 301.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -620,7 +620,7 @@ Privileges: `app_read`: SELECT; `retrieval_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Messages of the retrieval service waiting to be published to RabbitMQ (transactional outbox).
 
-Rows in the test data: 0.
+Rows in the test data: 903.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -654,7 +654,7 @@ Privileges: `app_read`: SELECT; `retrieval_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Spectra uploaded by users. A spectrum is private to its owner (US-5.4).
 
-Rows in the test data: 203.
+Rows in the test data: 301.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -664,6 +664,9 @@ Rows in the test data: 203.
 | `original_filename` | text | no |  |  | Name of the uploaded file. |
 | `checksum_sha256` | character(64) | no |  | UQ | SHA-256 of the uploaded file; the same user cannot upload the same file twice. |
 | `uploaded_at` | timestamp with time zone | no | now() |  | When the file was uploaded. |
+| `source` | text | no | 'not recorded'::text |  | Where the spectrum comes from (observatory and instrument, archive or simulation), as stated by the uploader. |
+| `reduction_pipeline` | text | no | 'not recorded'::text |  | Software and steps that produced the spectrum from the observation or simulation, as stated by the uploader. |
+| `target_name` | text | yes |  |  | Name of the observed planet or object; optional. |
 
 Constraints:
 
@@ -673,6 +676,9 @@ Constraints:
 - `spectra_spectrum_id_grid_id_key`: `UNIQUE (spectrum_id, grid_id)`
 - `spectra_checksum_sha256_check`: `CHECK ((checksum_sha256 ~ '^[0-9a-f]{64}$'::text))`
 - `spectra_original_filename_check`: `CHECK (((length(original_filename) >= 1) AND (length(original_filename) <= 255)))`
+- `spectra_reduction_pipeline_check`: `CHECK (((length(btrim(reduction_pipeline)) >= 1) AND (length(btrim(reduction_pipeline)) <= 200)))`
+- `spectra_source_check`: `CHECK (((length(btrim(source)) >= 1) AND (length(btrim(source)) <= 200)))`
+- `spectra_target_name_check`: `CHECK (((length(btrim(target_name)) >= 1) AND (length(btrim(target_name)) <= 100)))`
 
 Indexes (besides those of the keys):
 
@@ -684,7 +690,7 @@ Privileges: `app_read`: SELECT; `retrieval_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Values of a spectrum, one row per wavelength bin. The keys guarantee that every point lies on the grid of its spectrum.
 
-Rows in the test data: 1624.
+Rows in the test data: 15652.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -772,7 +778,7 @@ Privileges: `app_read`: SELECT; `registry_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Results included in an export (many-to-many).
 
-Rows in the test data: 20.
+Rows in the test data: 0.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -795,7 +801,7 @@ Privileges: `app_read`: SELECT; `registry_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Export requests. A request is refused when a result derives from data whose terms forbid it (US-1.3, UC-2 A1).
 
-Rows in the test data: 2.
+Rows in the test data: 0.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -822,7 +828,7 @@ Privileges: `app_read`: SELECT; `registry_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Messages the registry service has already handled (idempotent consumers).
 
-Rows in the test data: 0.
+Rows in the test data: 301.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -841,7 +847,7 @@ Privileges: `app_read`: SELECT; `registry_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Messages of the registry service waiting to be published to RabbitMQ (transactional outbox).
 
-Rows in the test data: 0.
+Rows in the test data: 301.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -875,7 +881,7 @@ Privileges: `app_read`: SELECT; `registry_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Provenance of a result after W3C PROV: entities (spectrum, model, data), the activity (the run) and the agents (user, service). Exactly one per result (NFR-3).
 
-Rows in the test data: 182.
+Rows in the test data: 301.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -888,6 +894,9 @@ Rows in the test data: 182.
 | `activity_ended_at` | timestamp with time zone | no |  |  | Activity: end of the retrieval run. |
 | `agent_user_id` | uuid | no |  |  | Agent: user who started the run (identity; no foreign key). |
 | `agent_service` | text | no |  |  | Agent: service that executed the run. |
+| `spectrum_source` | text | no | 'not recorded'::text |  | Entity: source of the input spectrum. |
+| `reduction_pipeline` | text | no | 'not recorded'::text |  | Entity: reduction pipeline of the input spectrum. |
+| `target_name` | text | yes |  |  | Entity: target of the input spectrum (US-5.2 search); NULL when not given. |
 
 Constraints:
 
@@ -896,12 +905,16 @@ Constraints:
 - `provenance_records_agent_service_check`: `CHECK (((length(agent_service) >= 1) AND (length(agent_service) <= 60)))`
 - `provenance_records_check`: `CHECK ((activity_ended_at >= activity_started_at))`
 - `provenance_records_model_artifact_sha256_check`: `CHECK ((model_artifact_sha256 ~ '^[0-9a-f]{64}$'::text))`
+- `provenance_records_reduction_pipeline_check`: `CHECK (((length(btrim(reduction_pipeline)) >= 1) AND (length(btrim(reduction_pipeline)) <= 200)))`
 - `provenance_records_software_version_check`: `CHECK (((length(software_version) >= 1) AND (length(software_version) <= 60)))`
 - `provenance_records_spectrum_sha256_check`: `CHECK ((spectrum_sha256 ~ '^[0-9a-f]{64}$'::text))`
+- `provenance_records_spectrum_source_check`: `CHECK (((length(btrim(spectrum_source)) >= 1) AND (length(btrim(spectrum_source)) <= 200)))`
+- `provenance_records_target_name_check`: `CHECK (((length(btrim(target_name)) >= 1) AND (length(btrim(target_name)) <= 100)))`
 
 Indexes (besides those of the keys):
 
 - `provenance_dataset_version_idx`: `btree (dataset_version_id)`
+- `provenance_target_idx`: `btree (lower(target_name) text_pattern_ops)`
 
 Triggers:
 
@@ -913,7 +926,7 @@ Privileges: `app_read`: SELECT; `registry_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 Posterior summary of a result: one row per atmospheric parameter.
 
-Rows in the test data: 546.
+Rows in the test data: 1806.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|
@@ -945,7 +958,7 @@ Privileges: `app_read`: SELECT; `registry_rw`: DELETE, INSERT, SELECT, UPDATE.
 
 One stored retrieval result. Private until the owner shares it with the registry (US-5.4).
 
-Rows in the test data: 182.
+Rows in the test data: 301.
 
 | Column | Type | Null | Default | Key | Description |
 |---|---|---|---|---|---|

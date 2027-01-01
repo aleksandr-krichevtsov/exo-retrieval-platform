@@ -32,6 +32,9 @@ describe('registry service (integration)', { skip: SKIP }, () => {
     parameters: [{ parameterId: 1, median: 1200, ci68Low: 1100, ci68High: 1300, ci95Low: 1000, ci95High: 1400 }],
     provenance: {
       spectrumSha256: createHash('sha256').update(jobId).digest('hex'),
+      spectrumSource: 'Simulation, integration test',
+      reductionPipeline: 'none: forward model',
+      targetName: 'Int-Test 1 b',
       modelArtifactSha256: 'a'.repeat(64),
       datasetVersionId: '00000000-0000-4000-8000-000000000111',
       softwareVersion: 'stub-0.1.0',
@@ -125,6 +128,39 @@ describe('registry service (integration)', { skip: SKIP }, () => {
     );
     assert.equal((await call(`${registry.url}/registry/results`, { token: tokenFor(USERS.tom) })).status, 403);
     assert.equal((await call(`${registry.url}/registry/results?limit=0`, { token: tokenFor(USERS.anna) })).status, 400);
+  });
+
+  test('search by target; export gives a public page that needs no sign-in (US-5.2, US-6.3)', async () => {
+    const tom = tokenFor(USERS.tom);
+    const anna = tokenFor(USERS.anna);
+    const {
+      body: { id },
+    } = await call(`${registry.url}/internal/results`, {
+      body: result(randomUUID(), USERS.tom.id),
+      headers: internal(),
+    });
+    await call(`${registry.url}/results/${id}/share`, { method: 'POST', token: tom });
+    const find = async (target: string) =>
+      (
+        await call(`${registry.url}/registry/results?limit=100&target=${encodeURIComponent(target)}`, { token: anna })
+      ).body.items.map((r: { id: string }) => r.id);
+    assert.ok((await find('int-test')).includes(id), 'prefix, any letter case');
+    assert.deepEqual(await find('no such target'), []);
+    assert.deepEqual(await find('%'), [], '% is not a wildcard');
+    const out = await call(`${registry.url}/exports`, { token: anna, body: { resultIds: [id], format: 'json' } });
+    assert.equal(out.status, 201);
+    assert.deepEqual(out.body.included, [id]);
+    const pid = JSON.parse(out.body.content)[0].publicIdentifier;
+    assert.equal(pid, `exo.${id}`);
+    const page = await call(`${registry.url}/public/results/${pid}`);
+    assert.equal(page.status, 200);
+    assert.equal(page.body.visibility, 'public');
+    assert.equal(page.body.provenance.targetName, 'Int-Test 1 b');
+    assert.equal(page.body.provenance.spectrumSource, 'Simulation, integration test');
+    assert.equal(page.body.provenance.agentUserId, undefined);
+    // a second export keeps the identifier
+    const again = await call(`${registry.url}/exports`, { token: anna, body: { resultIds: [id], format: 'json' } });
+    assert.equal(JSON.parse(again.body.content)[0].publicIdentifier, pid);
   });
 
   test('export of shared results as CSV and JSON; private or unknown IDs are refused with one answer', async () => {

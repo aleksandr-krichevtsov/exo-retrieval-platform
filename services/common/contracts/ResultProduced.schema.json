@@ -70,6 +70,8 @@
       "additionalProperties": false,
       "required": [
         "spectrumSha256",
+        "spectrumSource",
+        "reductionPipeline",
         "modelArtifactSha256",
         "datasetVersionId",
         "softwareVersion",
@@ -82,6 +84,21 @@
         "spectrumSha256": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
+        },
+        "spectrumSource": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "reductionPipeline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "targetName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
         },
         "modelArtifactSha256": {
           "type": "string",

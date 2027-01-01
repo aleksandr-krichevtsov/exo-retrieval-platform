@@ -41,6 +41,8 @@ function result(id: string, owner: string, visibility: string, mv = 'mv-open') {
     parameters: [{ parameterId: 1, median: 1, ci68Low: 0, ci68High: 2, ci95Low: -1, ci95High: 3 }],
     provenance: {
       spectrumSha256: 'a',
+      spectrumSource: 'Simulation',
+      reductionPipeline: 'none',
       modelArtifactSha256: 'b',
       datasetVersionId: 'd',
       softwareVersion: 'stub-0.1.0',
@@ -82,6 +84,11 @@ function setup(opts: { catalogDown?: boolean; store?: ReturnType<typeof memorySt
     },
     recordExport: async (...a: unknown[]) => {
       exports.push(a);
+      // as the SQL does: included shared results become public and get an identifier
+      for (const id of a[2] as string[]) {
+        const r = rows.get(id)!;
+        if (r.visibility === 'shared') Object.assign(r, { visibility: 'public', publicIdentifier: `exo.${id}` });
+      }
       return 'export-1';
     },
   };
@@ -184,6 +191,17 @@ test('export: private and unknown IDs get the same 404; a catalog outage exports
     setup({ catalogDown: true }).controller.export(ANNA, { resultIds: ['r-shared'], format: 'csv' }),
     ServiceUnavailableException,
   );
+});
+
+test('export makes each exported result public with an identifier; refused results stay as they were (US-6.3)', async () => {
+  const { controller, rows, invalidated } = setup();
+  await assert.rejects(controller.getPublic('exo.r-shared'), NotFoundException);
+  const out = await controller.export(ANNA, { resultIds: ['r-shared', 'r-closed'], format: 'json' });
+  const [doc] = JSON.parse(out.content!);
+  assert.equal(doc.publicIdentifier, 'exo.r-shared');
+  assert.equal((await controller.getPublic('exo.r-shared')).id, 'r-shared');
+  assert.equal(rows.get('r-closed')!.visibility, 'shared');
+  assert.deepEqual(invalidated, ['visibility:job-r-shared']);
 });
 
 test('with a cache: the public page is read from the database once; "not found" is not cached', async () => {

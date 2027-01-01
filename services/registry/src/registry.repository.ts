@@ -35,6 +35,9 @@ interface ResultParamRow {
 interface ProvenanceRow {
   result_id: string;
   spectrum_sha256: string;
+  spectrum_source: string;
+  reduction_pipeline: string;
+  target_name: string | null;
   model_artifact_sha256: string;
   dataset_version_id: string;
   software_version: string;
@@ -97,7 +100,8 @@ export class RegistryRepository {
     const v = dto.provenance;
     await tx.query(
       `INSERT INTO registry.provenance_records (result_id, spectrum_sha256, model_artifact_sha256, dataset_version_id, software_version,
-         activity_started_at, activity_ended_at, agent_user_id, agent_service) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+         activity_started_at, activity_ended_at, agent_user_id, agent_service, spectrum_source, reduction_pipeline, target_name)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
       [
         r.result_id,
         v.spectrumSha256,
@@ -108,6 +112,9 @@ export class RegistryRepository {
         v.activityEndedAt,
         v.agentUserId,
         v.agentService,
+        v.spectrumSource,
+        v.reductionPipeline,
+        v.targetName ?? null,
       ],
     );
     return r.result_id as string;
@@ -156,6 +163,9 @@ export class RegistryRepository {
             })),
           provenance: {
             spectrumSha256: p.spectrum_sha256,
+            spectrumSource: p.spectrum_source,
+            reductionPipeline: p.reduction_pipeline,
+            targetName: p.target_name ?? undefined,
             modelArtifactSha256: p.model_artifact_sha256,
             datasetVersionId: p.dataset_version_id,
             softwareVersion: p.software_version,
@@ -196,6 +206,7 @@ export class RegistryRepository {
   /** Search over shared and public results only (US-5.2). */
   async searchShared(f: {
     q?: string;
+    target?: string;
     modelVersionId?: string;
     inDistribution?: boolean;
     parameterId?: number;
@@ -221,6 +232,16 @@ export class RegistryRepository {
       const n = `$${args.length}`;
       where.push(`(r.result_id::text LIKE ${n} OR lower(r.public_identifier) LIKE ${n}
         OR EXISTS (SELECT 1 FROM registry.provenance_records v WHERE v.result_id = r.result_id AND v.spectrum_sha256 LIKE ${n}))`);
+    }
+    if (f.target) {
+      // Prefix search on the target name (US-5.2); % and _ typed by the user are not wildcards.
+      add(
+        'EXISTS (SELECT 1 FROM registry.provenance_records v WHERE v.result_id = r.result_id AND lower(v.target_name) LIKE ?)',
+        `${f.target
+          .trim()
+          .toLowerCase()
+          .replace(/[%_\\]/g, '\\$&')}%`,
+      );
     }
     if (f.modelVersionId) add('r.model_version_id = ?', f.modelVersionId);
     if (f.inDistribution !== undefined) add('r.is_in_distribution = ?', f.inDistribution);
@@ -254,6 +275,18 @@ export class RegistryRepository {
     await this.results.update({ id, visibilityId: VIS.private }, { visibilityId: VIS.shared });
   }
 
+  /**
+   * US-6.3: exported results get a public page. Only shared results change (the trigger allows shared → public and
+   * setting the identifier once); a result that is already public keeps its identifier.
+   */
+  private async publish(tx: EntityManager, ids: string[]): Promise<void> {
+    await tx.query(
+      `UPDATE registry.results SET visibility_id = $2, public_identifier = COALESCE(public_identifier, 'exo.' || result_id::text)
+       WHERE result_id = ANY($1) AND visibility_id = $3`,
+      [ids, VIS.public, VIS.shared],
+    );
+  }
+
   async idByPublicIdentifier(pid: string): Promise<string | undefined> {
     const r = await this.results.findOne({
       where: { publicIdentifier: pid, visibilityId: VIS.public },
@@ -269,11 +302,13 @@ export class RegistryRepository {
          VALUES ($1, (SELECT export_format_id FROM registry.export_formats WHERE code = $2), $3, $4) RETURNING export_id`,
         [userId, format, !included.length, included.length ? null : (refusal ?? 'No result may be exported')],
       );
-      if (included.length)
+      if (included.length) {
         await tx.query('INSERT INTO registry.export_items (export_id, result_id) SELECT $1, unnest($2::uuid[])', [
           e.export_id,
           included,
         ]);
+        await this.publish(tx, included);
+      }
       return e.export_id as string;
     });
   }

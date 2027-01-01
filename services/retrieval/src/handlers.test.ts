@@ -43,6 +43,9 @@ function setup(status: Status, startedAt: string | null = null) {
           model_version_id: '00000000-0000-4000-8000-000000000211',
           owner_user_id: '00000000-0000-4000-8000-000000000101',
           checksum_sha256: 'c'.repeat(64),
+          source: 'Simulation',
+          reduction_pipeline: 'none',
+          target_name: null,
         },
       ];
     }

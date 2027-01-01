@@ -121,26 +121,31 @@ INSERT INTO retrieval.grid_bins (grid_id, bin_index, wavelength_um)
 SELECT 1, i, round((1.0 + i * 0.9)::numeric, 6) FROM generate_series(0, 7) AS i;
 
 -- Three single uploads of Tom + 200 spectra of one batch.
-INSERT INTO retrieval.spectra (spectrum_id, owner_user_id, grid_id, original_filename, checksum_sha256, uploaded_at) VALUES
+INSERT INTO retrieval.spectra (spectrum_id, owner_user_id, grid_id, original_filename, checksum_sha256, uploaded_at,
+                              source, reduction_pipeline, target_name) VALUES
     ('00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000000001', 1, 'planet_a.csv',
-     encode(sha256('planet_a'), 'hex'), now() - interval '110 minutes'),
+     encode(sha256('planet_a'), 'hex'), now() - interval '110 minutes', 'Illustrative test data', 'none', 'Test planet a'),
     ('00000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000001', 1, 'planet_b_noisy.csv',
-     encode(sha256('planet_b'), 'hex'), now() - interval '100 minutes'),
+     encode(sha256('planet_b'), 'hex'), now() - interval '100 minutes', 'Illustrative test data', 'none', 'Test planet b'),
     ('00000000-0000-4000-8000-000000000303', '00000000-0000-4000-8000-000000000001', 1, 'planet_c.csv',
-     encode(sha256('planet_c'), 'hex'), now() - interval '90 minutes');
-INSERT INTO retrieval.spectra (spectrum_id, owner_user_id, grid_id, original_filename, checksum_sha256, uploaded_at)
+     encode(sha256('planet_c'), 'hex'), now() - interval '90 minutes', 'Illustrative test data', 'none', NULL);
+INSERT INTO retrieval.spectra (spectrum_id, owner_user_id, grid_id, original_filename, checksum_sha256, uploaded_at,
+                              source, reduction_pipeline)
 SELECT ('00000000-0000-4000-8000-0000000010' || lpad(i::text, 2, '0'))::uuid,
        '00000000-0000-4000-8000-000000000004', 1,
        'survey_' || lpad(i::text, 3, '0') || '.csv',
        encode(sha256(('survey ' || i)::bytea), 'hex'),
-       now() - interval '60 minutes'
+       now() - interval '60 minutes',
+       'Illustrative test data', 'none'
 FROM generate_series(0, 99) AS i;
-INSERT INTO retrieval.spectra (spectrum_id, owner_user_id, grid_id, original_filename, checksum_sha256, uploaded_at)
+INSERT INTO retrieval.spectra (spectrum_id, owner_user_id, grid_id, original_filename, checksum_sha256, uploaded_at,
+                              source, reduction_pipeline)
 SELECT ('00000000-0000-4000-8000-0000000011' || lpad(i::text, 2, '0'))::uuid,
        '00000000-0000-4000-8000-000000000004', 1,
        'survey_' || lpad((100 + i)::text, 3, '0') || '.csv',
        encode(sha256(('survey ' || (100 + i))::bytea), 'hex'),
-       now() - interval '60 minutes'
+       now() - interval '60 minutes',
+       'Illustrative test data', 'none'
 FROM generate_series(0, 99) AS i;
 
 INSERT INTO retrieval.spectrum_points (spectrum_id, grid_id, bin_index, transit_depth, depth_uncertainty)
@@ -218,9 +223,10 @@ CROSS JOIN LATERAL (
 
 INSERT INTO registry.provenance_records (result_id, spectrum_sha256, model_artifact_sha256, dataset_version_id,
                                          software_version, activity_started_at, activity_ended_at,
-                                         agent_user_id, agent_service)
+                                         agent_user_id, agent_service, spectrum_source, reduction_pipeline, target_name)
 SELECT r.result_id, s.checksum_sha256, mv.artifact_sha256, mv.trained_on_dataset_version_id,
-       'inference 0.1.0-test', j.started_at, j.finished_at, r.owner_user_id, 'retrieval-service'
+       'inference 0.1.0-test', j.started_at, j.finished_at, r.owner_user_id, 'retrieval-service',
+       s.source, s.reduction_pipeline, s.target_name
 FROM registry.results AS r
 JOIN retrieval.jobs AS j ON j.job_id = r.job_id
 JOIN retrieval.spectra AS s ON s.spectrum_id = j.spectrum_id

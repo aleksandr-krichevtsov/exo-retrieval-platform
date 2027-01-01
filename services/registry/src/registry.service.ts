@@ -138,7 +138,11 @@ export class RegistryService {
         },
       ]),
     );
-    const items = included.map(strip);
+    // recordExport has made the included results public (US-6.3): read them again, so the file carries the
+    // identifiers of their public pages, and drop the cached visibility.
+    for (const r of included) await this.cache.invalidate('visibility', r.jobId);
+    const published = new Map((await this.repo.load(included.map((r) => r.id))).map((r) => [r.id, r]));
+    const items = included.map((r) => strip(published.get(r.id)!));
     return dto.format === 'csv'
       ? { id: exportId, included: items.map((r) => r.id), refused, mediaType: 'text/csv', content: toCsv(items, meta) }
       : {

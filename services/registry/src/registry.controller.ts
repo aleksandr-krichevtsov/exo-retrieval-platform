@@ -101,7 +101,7 @@ export class RegistryController {
     operationId: 'shareResult',
     summary: 'Share a result with the registry',
     description:
-      'Makes one of your results visible to curators. This cannot be undone: from then on the database refuses any change or deletion of the result. Sharing a shared result again changes nothing.',
+      'Makes one of your results visible to curators. This cannot be undone: from then on the database refuses any change or deletion of the result, and a curator can export it, which makes it public. Sharing a shared result again changes nothing.',
   })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Result ID' })
   share(@CurrentUser() user: AuthUser, @Param('id', new ParseUUIDPipe()) id: string): Promise<ResultDto> {
@@ -134,7 +134,7 @@ export class RegistryController {
     operationId: 'searchRegistry',
     summary: 'Search the registry',
     description:
-      'Shared and public results, one page at a time. Search by the start of a result ID, a public identifier or a spectrum checksum; filter by model version, reliability flag and the range of one parameter.',
+      'Shared and public results, one page at a time. Search by the start of a result ID, a public identifier or a spectrum checksum; filter by the start of the target name, model version, reliability flag and the range of one parameter.',
   })
   search(@Query() q: RegistrySearchDto): Promise<ResultPageDto> {
     return this.service.search(q);
@@ -154,7 +154,7 @@ export class RegistryController {
     operationId: 'createExport',
     summary: 'Export results',
     description:
-      'Exports shared or public results as CSV or JSON. The terms of the training data are checked for every result: results whose terms do not allow export are listed in `refused` with the reason, the others are in the file (`content`). If any selected result does not exist or is private, nothing is exported (404, same answer for both cases).',
+      'Exports shared or public results as CSV or JSON. The terms of the training data are checked for every result: results whose terms do not allow export are listed in `refused` with the reason, the others are in the file (`content`). Every result in the file becomes public, with the identifier `exo.<result ID>`: anyone can read its page without signing in, and this cannot be undone. If any selected result does not exist or is private, nothing is exported (404, same answer for both cases).',
   })
   export(@CurrentUser() user: AuthUser, @Body() dto: CreateExportDto): Promise<ExportDto> {
     return this.service.export(user, dto);

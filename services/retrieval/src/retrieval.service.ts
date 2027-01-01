@@ -26,7 +26,16 @@ import {
 import { Dependencies, ModelVersion } from './clients';
 import { RETRIEVAL_RELAY } from './messaging.tokens';
 import { InferenceCompleted, inferenceRequested, jobQueued, resultProduced } from './messages';
-import { BatchDto, CreateBatchDto, CreateJobDto, GridDto, JobDto, SpectrumDetailDto, SpectrumDto } from './dto';
+import {
+  BatchDto,
+  CreateBatchDto,
+  CreateJobDto,
+  GridDto,
+  JobDto,
+  SpectrumDetailDto,
+  SpectrumDto,
+  UploadSpectrumDto,
+} from './dto';
 import { JOB_STATUS_NAME, JobEntity, JobStatus } from './entities';
 import { BatchRow, RetrievalRepository, RetrievalTx } from './retrieval.repository';
 import { MAX_FILE_BYTES, SpectrumFormatError, SpectrumPoint, parseSpectrumCsv } from './spectrum-csv';
@@ -86,7 +95,7 @@ export class RetrievalService {
   ) {}
 
   /** UC-1 steps 1–2: validate the file against the grid, then store the spectrum and its points in one transaction. */
-  async upload(user: AuthUser, file: Express.Multer.File | undefined): Promise<SpectrumDto> {
+  async upload(user: AuthUser, file: Express.Multer.File | undefined, meta: UploadSpectrumDto): Promise<SpectrumDto> {
     if (!file) throw new BadRequestException('Choose a CSV file to upload.');
     if (file.size > MAX_FILE_BYTES) throw new UnprocessableEntityException('Choose a CSV file of up to 100 MB.');
     if (!/\.csv$/i.test(file.originalname))
@@ -111,7 +120,7 @@ export class RetrievalService {
         `You have already uploaded this file (spectrum ${dup}). Use that spectrum, or change the file.`,
       );
     const row = await this.repo.transaction((tx) =>
-      tx.insertSpectrum(user.userId, grid.gridId, file.originalname, checksum, points),
+      tx.insertSpectrum(user.userId, grid.gridId, file.originalname, checksum, points, meta),
     );
     return {
       id: row.spectrumId,
@@ -120,6 +129,9 @@ export class RetrievalService {
       grid: grid.code,
       bins: points.length,
       uploadedAt: row.uploadedAt,
+      source: meta.source,
+      reductionPipeline: meta.reductionPipeline,
+      targetName: meta.targetName,
     };
   }
 
@@ -165,6 +177,9 @@ export class RetrievalService {
       grid: row.grid,
       bins: points.length,
       uploadedAt: row.uploadedAt,
+      source: row.source,
+      reductionPipeline: row.reductionPipeline,
+      targetName: row.targetName ?? undefined,
       points,
     };
   }

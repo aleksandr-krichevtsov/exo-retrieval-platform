@@ -1,5 +1,47 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+
+const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+/** An empty optional field of a form arrives as '', which means "not given". */
+const trimmedOrNothing = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() || undefined : value;
+
+/** Line breaks, tabs and other control characters have no place in one line of text (and PostgreSQL refuses NUL). */
+const OneLine = (what: string) => Matches(/^\P{Cc}*$/u, { message: `The ${what} must be one line of plain text` });
+
+/** The text fields sent with the file (US-5.1: source and reduction pipeline of the input spectrum). Length also refuses a missing field. */
+export class UploadSpectrumDto {
+  @ApiProperty({
+    example: 'Simulation, Ariel Big Challenge database',
+    maxLength: 200,
+    description: 'Where the spectrum comes from: observatory and instrument, archive or simulation.',
+  })
+  @Transform(trimmed)
+  @Length(1, 200, { message: 'Enter the source of the spectrum (1 to 200 characters)' })
+  @OneLine('source')
+  source!: string;
+  @ApiProperty({
+    example: 'None: forward-model spectrum',
+    maxLength: 200,
+    description: 'Software and steps that produced the spectrum from the observation or simulation.',
+  })
+  @Transform(trimmed)
+  @Length(1, 200, { message: 'Enter the reduction pipeline of the spectrum (1 to 200 characters)' })
+  @OneLine('reduction pipeline')
+  reductionPipeline!: string;
+  @ApiPropertyOptional({
+    example: 'WASP-39 b',
+    maxLength: 100,
+    description: 'Name of the observed planet or object; curators can search by it.',
+  })
+  @Transform(trimmedOrNothing)
+  @IsOptional()
+  @IsString()
+  @Length(1, 100, { message: 'The target name has at most 100 characters' })
+  @OneLine('target name')
+  targetName?: string;
+}
 
 export class SpectrumDto {
   @ApiProperty({ format: 'uuid', description: 'Spectrum ID; send it as `spectrumId` when creating a job.' })
@@ -11,6 +53,11 @@ export class SpectrumDto {
   grid!: string;
   @ApiProperty({ example: 8, description: 'Number of wavelength bins in the spectrum.' }) bins!: number;
   @ApiProperty({ description: 'When the file was uploaded (ISO 8601, UTC).' }) uploadedAt!: Date;
+  @ApiProperty({ description: 'Source of the spectrum, as stated at upload; `not recorded` for older uploads.' })
+  source!: string;
+  @ApiProperty({ description: 'Reduction pipeline, as stated at upload; `not recorded` for older uploads.' })
+  reductionPipeline!: string;
+  @ApiPropertyOptional({ description: 'Target (planet) name, if one was given.' }) targetName?: string;
 }
 
 export class CreateJobDto {

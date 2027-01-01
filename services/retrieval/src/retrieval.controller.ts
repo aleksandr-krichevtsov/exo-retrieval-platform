@@ -12,7 +12,16 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { AuthUser, CurrentUser, Roles, ROLE, STAFF_ROLES } from '@exo/common';
-import { BatchDto, CreateBatchDto, CreateJobDto, GridDto, JobDto, SpectrumDetailDto, SpectrumDto } from './dto';
+import {
+  BatchDto,
+  CreateBatchDto,
+  CreateJobDto,
+  GridDto,
+  JobDto,
+  SpectrumDetailDto,
+  SpectrumDto,
+  UploadSpectrumDto,
+} from './dto';
 import { RetrievalService } from './retrieval.service';
 import { MAX_FILE_BYTES } from './spectrum-csv';
 
@@ -30,7 +39,16 @@ export class RetrievalController {
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_FILE_BYTES + 10 * 1024 * 1024 } }))
   @ApiConsumes('multipart/form-data')
   @ApiBody({
-    schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } }, required: ['file'] },
+    schema: {
+      type: 'object',
+      properties: {
+        file: { type: 'string', format: 'binary' },
+        source: { type: 'string', maxLength: 200, description: 'Where the spectrum comes from.' },
+        reductionPipeline: { type: 'string', maxLength: 200, description: 'How the spectrum was produced.' },
+        targetName: { type: 'string', maxLength: 100, description: 'Planet or object name (optional).' },
+      },
+      required: ['file', 'source', 'reductionPipeline'],
+    },
   })
   @ApiCreatedResponse({ type: SpectrumDto })
   @ApiUnprocessableEntityResponse({
@@ -41,10 +59,14 @@ export class RetrievalController {
     operationId: 'uploadSpectrum',
     summary: 'Upload a spectrum',
     description:
-      'Uploads one transit spectrum as a CSV file (`multipart/form-data`, field `file`). The file is checked against the active wavelength grid (`GET /api/retrieval/grid`) before anything is stored; a file that does not match is refused with 422 and a message that says what to fix. The same file cannot be uploaded twice by one user (409).',
+      'Uploads one transit spectrum as a CSV file (`multipart/form-data`, field `file`) with its `source`, `reductionPipeline` and, optionally, `targetName`; these go into the provenance record of every result of the spectrum. The file is checked against the active wavelength grid (`GET /api/retrieval/grid`) before anything is stored; a file that does not match is refused with 422 and a message that says what to fix. The same file cannot be uploaded twice by one user (409).',
   })
-  upload(@CurrentUser() user: AuthUser, @UploadedFile() file?: Express.Multer.File): Promise<SpectrumDto> {
-    return this.service.upload(user, file);
+  upload(
+    @CurrentUser() user: AuthUser,
+    @Body() meta: UploadSpectrumDto,
+    @UploadedFile() file?: Express.Multer.File,
+  ): Promise<SpectrumDto> {
+    return this.service.upload(user, file, meta);
   }
 
   @Get('grid')

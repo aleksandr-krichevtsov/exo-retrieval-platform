@@ -54,7 +54,13 @@ export function jobQueued(
  */
 export function resultProduced(
   run: InferenceCompleted,
-  job: { owner_user_id: string; checksum_sha256: string },
+  job: {
+    owner_user_id: string;
+    checksum_sha256: string;
+    source: string;
+    reduction_pipeline: string;
+    target_name: string | null;
+  },
   mv: Pick<ModelVersion, 'id' | 'parameters' | 'artifactSha256' | 'trainedOnDatasetVersionId'>,
 ) {
   const inDistribution = run.oodScore <= run.oodThreshold;
@@ -81,6 +87,9 @@ export function resultProduced(
       })),
     provenance: {
       spectrumSha256: job.checksum_sha256,
+      spectrumSource: job.source,
+      reductionPipeline: job.reduction_pipeline,
+      ...(job.target_name ? { targetName: job.target_name } : {}),
       modelArtifactSha256: mv.artifactSha256,
       datasetVersionId: mv.trainedOnDatasetVersionId,
       softwareVersion: run.softwareVersion,

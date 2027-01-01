@@ -27,6 +27,9 @@ describe('retrieval service (integration)', { skip: SKIP }, () => {
     const text = 'wavelength_um,depth,depth_err\n' + rows.map((r) => r.join(',')).join('\n') + '\n';
     const form = new FormData();
     form.append('file', new Blob([text], { type: 'text/csv' }), `int-${randomUUID().slice(0, 8)}.csv`);
+    form.append('source', 'Simulation, integration test');
+    form.append('reductionPipeline', 'none: forward model');
+    form.append('targetName', 'Int-Test 2 b');
     return { form, sha: createHash('sha256').update(text).digest('hex') };
   };
   const grid = [1.0, 1.9, 2.8, 3.7, 4.6, 5.5, 6.4, 7.3];
@@ -61,6 +64,13 @@ describe('retrieval service (integration)', { skip: SKIP }, () => {
     assert.equal(up.status, 201);
     assert.equal(up.body.checksumSha256, file.sha);
     assert.equal(up.body.bins, 8);
+    assert.equal(up.body.source, 'Simulation, integration test');
+    assert.equal(up.body.targetName, 'Int-Test 2 b');
+    const bare = good().form;
+    bare.delete('source');
+    const refused = await call(`${svc.url}/spectra`, { token: tom(), body: bare });
+    assert.equal(refused.status, 400, 'US-5.1: no source, no spectrum');
+    assert.match(String(refused.body.message), /source of the spectrum/);
     const again = await call(`${svc.url}/spectra`, { token: tom(), body: file.form });
     assert.equal(again.status, 409);
     assert.match(again.body.message, new RegExp(up.body.id));
@@ -68,7 +78,7 @@ describe('retrieval service (integration)', { skip: SKIP }, () => {
     assert.equal(short.status, 422);
     assert.equal((await call(`${svc.url}/spectra`, { token: tom(), body: new FormData() })).status, 400);
     const mine = await call(`${svc.url}/spectra`, { token: tom() });
-    assert.ok(mine.body.some((s: { id: string }) => s.id === up.body.id));
+    assert.equal(mine.body.find((s: { id: string }) => s.id === up.body.id).reductionPipeline, 'none: forward model');
   });
 
   test("a job is queued once per spectrum and model; a candidate model or another user's spectrum is refused", async () => {
@@ -140,6 +150,8 @@ describe('retrieval service (integration)', { skip: SKIP }, () => {
         parameters: [{ parameterId: 1, median: 1, ci68Low: 0, ci68High: 2, ci95Low: -1, ci95High: 3 }],
         provenance: {
           spectrumSha256: spectrum.checksumSha256,
+          spectrumSource: spectrum.source,
+          reductionPipeline: spectrum.reductionPipeline,
           modelArtifactSha256: 'b'.repeat(64),
           datasetVersionId: '00000000-0000-4000-8000-000000000111',
           softwareVersion: 'stub-0.1.0',

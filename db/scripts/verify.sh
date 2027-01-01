@@ -64,7 +64,15 @@ check catalog_app   "$C" deny "an instance cannot join a split of another datase
 check catalog_app   "$C" deny "checksum must be 64 hex characters" \
   "INSERT INTO catalog.dataset_versions (dataset_id, version_label, checksum_sha256, instance_count) VALUES ('00000000-0000-4000-8000-000000000101', 'bad', 'xyz', 1)"
 check retrieval_app "$R" deny "same user cannot upload the same file twice" \
-  "INSERT INTO retrieval.spectra (owner_user_id, grid_id, original_filename, checksum_sha256) SELECT owner_user_id, grid_id, 'again.csv', checksum_sha256 FROM retrieval.spectra WHERE spectrum_id = '00000000-0000-4000-8000-000000000301'"
+  "INSERT INTO retrieval.spectra (owner_user_id, grid_id, original_filename, checksum_sha256, source, reduction_pipeline) SELECT owner_user_id, grid_id, 'again.csv', checksum_sha256, source, reduction_pipeline FROM retrieval.spectra WHERE spectrum_id = '00000000-0000-4000-8000-000000000301'"
+check retrieval_app "$R" deny "a spectrum without its source is rejected (US-5.1)" \
+  "INSERT INTO retrieval.spectra (owner_user_id, grid_id, original_filename, checksum_sha256, source, reduction_pipeline) VALUES ('$U1', 1, 'x.csv', repeat('d', 64), NULL, 'none')"
+check retrieval_app "$R" deny "a blank reduction pipeline is rejected (US-5.1)" \
+  "INSERT INTO retrieval.spectra (owner_user_id, grid_id, original_filename, checksum_sha256, source, reduction_pipeline) VALUES ('$U1', 1, 'x.csv', repeat('d', 64), 'Simulation', '  ')"
+check registry_app  "$G" deny "a provenance record without its source is rejected (US-5.1)" \
+  "UPDATE registry.provenance_records SET spectrum_source = NULL WHERE result_id = (SELECT result_id FROM registry.results WHERE visibility_id = 1 LIMIT 1)"
+check registry_app  "$G" deny "a blank reduction pipeline in a provenance record is rejected (US-5.1)" \
+  "UPDATE registry.provenance_records SET reduction_pipeline = ' ' WHERE result_id = (SELECT result_id FROM registry.results WHERE visibility_id = 1 LIMIT 1)"
 check retrieval_app "$R" deny "a point outside the grid is rejected" \
   "INSERT INTO retrieval.spectrum_points VALUES ('00000000-0000-4000-8000-000000000301', 1, 99, 0.01, 0.0001)"
 check retrieval_app "$R" deny "uncertainty must be positive" \

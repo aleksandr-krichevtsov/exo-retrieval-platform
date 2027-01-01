@@ -14,7 +14,7 @@ the [logical schema](docs/logical-schema.png).
 | `migrations/*.sql` | Versioned structure changes, plain SQL, applied in order by `node-pg-migrate` |
 | `test-data/01_test_data.sql` | Invented test data with edge cases; repeatable |
 | `scripts/load-test-data.sh` | Loads the test data |
-| `scripts/verify.sh` | 40 checks of access rights, constraints and triggers |
+| `scripts/verify.sh` | 44 checks of access rights, constraints and triggers |
 | `scripts/generate_docs.py` | Builds the data dictionary and the schema diagram from the live database |
 | `docs/` | Generated data dictionary and logical schema |
 
@@ -25,7 +25,7 @@ cp .env.example .env                 # set your own passwords
 docker compose up -d db              # first start runs bootstrap/00-roles.sh
 docker compose run --rm migrate      # apply all migrations
 docker compose run --rm dbtools bash db/scripts/load-test-data.sh
-docker compose run --rm dbtools bash db/scripts/verify.sh      # expected: Passed: 40   Failed: 0
+docker compose run --rm dbtools bash db/scripts/verify.sh      # expected: Passed: 44   Failed: 0
 ```
 
 To start from an empty database again: `docker compose down -v` (deletes the data volume).
@@ -119,8 +119,10 @@ The only personal data are in `identity.users` (e-mail, full name) and `identity
 - The read-only role cannot read `identity.users`; it gets the view `identity.users_masked`
   (`t***@example.org`, `T.`).
 - Erasure: `CALL identity.anonymize_user(<user_id>)` replaces the e-mail and the name, disables the account,
-  removes the roles and closes the erasure request.
-- Retention: `SELECT identity.purge_action_log()` deletes log entries older than 12 months.
+  removes the roles and closes the erasure request. The identity service calls it when a user deletes the account
+  (`POST /users/me/delete`, confirmed with the password), in one transaction with the request and the log entry.
+- Retention: `SELECT identity.purge_action_log()` deletes log entries older than 12 months; the identity service runs it at
+  start and once a day.
 
 ## Indexes
 
@@ -139,6 +141,7 @@ Primary keys and unique constraints create their indexes. The additional ones ex
 | `results_shared_idx` (partial) | Registry search over shared results only |
 | `results_model_version_idx`, `provenance_dataset_version_idx` | All results of a model version or of a dataset version (export checks) |
 | `result_parameters_param_idx` | Search by parameter value (US-5.2) |
+| `provenance_target_idx` | Search by the start of the target name, in any letter case (US-5.2) |
 | `user_roles_role_idx`, `datasets_licence_idx`, `split_instances_split_idx`, `model_versions_dataset_idx`, `model_versions_status_idx`, `model_version_parameters_param_idx`, `export_items_result_idx` | Joins from the parent side and the check when a parent row is deleted |
 
 Foreign keys to the small reference tables (a handful of rows) are not indexed on purpose: an index on a column
@@ -168,7 +171,12 @@ with three or four distinct values would not be used.
   `0009` the out-of-distribution threshold stored with each result, `0010` the outbox and inbox tables of the
   retrieval and registry services for the messages sent through RabbitMQ (transactional outbox, idempotent consumers;
   docs/architecture/README.md, section Communication), `0011` the threshold of `0009` added to what the trigger freezes
-  on a shared result (`0007` was written before the column existed).
+  on a shared result (`0007` was written before the column existed), `0012` the source, reduction pipeline and target of
+  the input spectrum (US-5.1, US-5.2), on the spectrum and in the provenance record. Older rows say `not recorded`; the
+  default stays, so that the previous version of the services still works after a rollback. `0013` fills in the details of
+  older spectra whose origin is recorded (1,010 files of the ABC database, one file of the usability test and the sample
+  file of the web interface), recognised by the SHA-256 of the file; for this it opens the freeze of shared provenance
+  records once, because their new columns did not exist when they were shared.
 - The `Down` part of `0005` removes the reference data and therefore works only while the data tables are empty.
 
 ## Test data
@@ -178,6 +186,9 @@ with three or four distinct values would not be used.
 `verify.sh`: a user with two roles, an open erasure request, a log entry older than 12 months, a dataset whose
 terms forbid export, a batch of 200 spectra with succeeded, failed, running and queued jobs, an empty batch,
 private, shared and public results, flagged results, a delivered and a refused export.
+
+`test-data/on-demand/registry_10000.sql` fills the registry to 10,000 searchable results for
+`scripts/registry-search-check.mjs` (US-5.2, NFR-2). It is not loaded by `load-test-data.sh`.
 
 ## Known limitations
 

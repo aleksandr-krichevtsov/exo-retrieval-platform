@@ -9,6 +9,9 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Cache } from '@exo/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { UploadSpectrumDto } from './dto';
 import { JobStatus } from './entities';
 import { RetrievalController } from './retrieval.controller';
 import { RetrievalService } from './retrieval.service';
@@ -32,6 +35,7 @@ const MV_OK = {
 };
 const env = (type: string, messageId = 'm-1') => ({ messageId, type, queue: 'q', attempt: 1 }) as never;
 const GRID = [1.0, 1.9, 2.8];
+const META = { source: 'Simulation, test grid', reductionPipeline: 'none: forward model' };
 const file = (text: string, name = 'spectrum.csv') =>
   ({ originalname: name, size: Buffer.byteLength(text), buffer: Buffer.from(text) }) as Express.Multer.File;
 const goodCsv = (shift = 0) =>
@@ -40,7 +44,7 @@ const goodCsv = (shift = 0) =>
 function setup(
   opts: { grid?: boolean; visibility?: string | 'registry-down' | 'no-result'; mv?: Partial<typeof MV_OK> } = {},
 ) {
-  const spectra = new Map<string, { owner: string; checksum: string; points: number }>();
+  const spectra = new Map<string, { owner: string; checksum: string; points: number; meta: typeof META }>();
   const jobs = new Map<
     string,
     { id: string; spectrumId: string; modelVersionId: string; statusId: number; batchId?: string; submittedAt: Date }
@@ -55,9 +59,16 @@ function setup(
       outbox.push({ type, body });
       return id('msg');
     },
-    insertSpectrum: async (owner: string, _g: number, _f: string, checksum: string, points: unknown[]) => {
+    insertSpectrum: async (
+      owner: string,
+      _g: number,
+      _f: string,
+      checksum: string,
+      points: unknown[],
+      meta: typeof META,
+    ) => {
       const s = id('sp');
-      spectra.set(s, { owner, checksum, points: points.length });
+      spectra.set(s, { owner, checksum, points: points.length, meta });
       return { spectrumId: s, uploadedAt: new Date(0) };
     },
     requeueFailedJob: async (jobId: string) => {
@@ -127,6 +138,9 @@ function setup(
         checksumSha256: s.checksum,
         uploadedAt: new Date(0),
         grid: 'test-8',
+        source: s.meta.source,
+        reductionPipeline: s.meta.reductionPipeline,
+        targetName: null,
       };
     },
     spectrumPoints: async () => GRID.map((w) => ({ wavelengthUm: w, depth: 0.01, depthErr: 5e-5 })),
@@ -168,6 +182,9 @@ function setup(
           model_version_id: job.modelVersionId,
           owner_user_id: 'u-tom',
           checksum_sha256: 'c'.repeat(64),
+          source: META.source,
+          reduction_pipeline: META.reductionPipeline,
+          target_name: null,
         }
       );
     },
@@ -198,26 +215,60 @@ function setup(
 
 test('upload: missing, too large, not CSV, wrong format, no grid; a valid file is stored once per user', async () => {
   const { controller } = setup();
-  await assert.rejects(controller.upload(TOM, undefined), BadRequestException);
-  await assert.rejects(controller.upload(TOM, { ...file(goodCsv()), size: 101 * 1024 * 1024 }), /up to 100 MB/);
-  await assert.rejects(controller.upload(TOM, file(goodCsv(), 'spectrum.txt')), UnprocessableEntityException);
+  await assert.rejects(controller.upload(TOM, META, undefined), BadRequestException);
+  await assert.rejects(controller.upload(TOM, META, { ...file(goodCsv()), size: 101 * 1024 * 1024 }), /up to 100 MB/);
+  await assert.rejects(controller.upload(TOM, META, file(goodCsv(), 'spectrum.txt')), UnprocessableEntityException);
   await assert.rejects(
-    controller.upload(TOM, file('wavelength_um,depth,depth_err\n1.0,0.01,0.00005\n')),
+    controller.upload(TOM, META, file('wavelength_um,depth,depth_err\n1.0,0.01,0.00005\n')),
     /wavelength bins/,
   );
-  const ok = await controller.upload(TOM, file(goodCsv()));
+  const ok = await controller.upload(TOM, META, file(goodCsv()));
   assert.equal(ok.bins, 3);
   assert.match(ok.checksumSha256, /^[0-9a-f]{64}$/);
   await assert.rejects(
-    controller.upload(TOM, file(goodCsv())),
+    controller.upload(TOM, META, file(goodCsv())),
     (e: unknown) => e instanceof ConflictException && e.message.includes(ok.id),
   );
-  assert.equal((await controller.upload(LEA, file(goodCsv()))).bins, 3, 'another user may upload the same file');
-  await assert.rejects(setup({ grid: false }).controller.upload(TOM, file(goodCsv())), /No wavelength grid/);
+  assert.equal((await controller.upload(LEA, META, file(goodCsv()))).bins, 3, 'another user may upload the same file');
+  await assert.rejects(setup({ grid: false }).controller.upload(TOM, META, file(goodCsv())), /No wavelength grid/);
   assert.deepEqual(
     (await controller.spectra(TOM)).map((s) => s.id),
     [ok.id],
   );
+});
+
+test('upload: source, reduction pipeline and target are kept with the spectrum (US-5.1, US-5.2)', async () => {
+  const { controller, spectra } = setup();
+  const meta = { source: 'JWST NIRSpec PRISM', reductionPipeline: 'Eureka!', targetName: 'WASP-39 b' };
+  const dto = await controller.upload(TOM, meta, file(goodCsv()));
+  assert.equal(dto.source, 'JWST NIRSpec PRISM');
+  assert.equal(dto.reductionPipeline, 'Eureka!');
+  assert.equal(dto.targetName, 'WASP-39 b');
+  assert.deepEqual(spectra.get(dto.id)!.meta, meta);
+});
+
+test('upload fields: source and reduction pipeline are required and trimmed, the target is optional', async () => {
+  const check = async (body: Record<string, unknown>) => {
+    const dto = plainToInstance(UploadSpectrumDto, body);
+    return { dto, errors: (await validate(dto)).map((e) => e.property).sort() };
+  };
+  assert.deepEqual((await check({})).errors, ['reductionPipeline', 'source']);
+  assert.deepEqual((await check({ source: '  ', reductionPipeline: 'x'.repeat(201) })).errors, [
+    'reductionPipeline',
+    'source',
+  ]);
+  assert.deepEqual((await check({ source: 'a\r=1+1', reductionPipeline: 'b\u0000', targetName: 'c\nd' })).errors, [
+    'reductionPipeline',
+    'source',
+    'targetName',
+  ]);
+  const ok = await check({ source: ' Simulation ', reductionPipeline: 'none', targetName: '  ' });
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.dto.source, 'Simulation');
+  assert.equal(ok.dto.targetName, undefined);
+  assert.deepEqual((await check({ source: 'a', reductionPipeline: 'b', targetName: 'x'.repeat(101) })).errors, [
+    'targetName',
+  ]);
 });
 
 test('grid: bins in wavelength order with the file size limit; none configured is 422', async () => {
@@ -232,7 +283,7 @@ test('grid: bins in wavelength order with the file size limit; none configured i
 
 test('jobs: only own spectra, only usable stage-2 models; one job per spectrum and model; Retry re-queues a failed job', async () => {
   const { controller, jobs, outbox, wakes } = setup();
-  const sp = await controller.upload(TOM, file(goodCsv()));
+  const sp = await controller.upload(TOM, META, file(goodCsv()));
   await assert.rejects(controller.createJob(LEA, { spectrumId: sp.id, modelVersionId: 'mv-ok' }), NotFoundException);
   await assert.rejects(
     setup({ mv: { stage: 1 } }).service.createJob(TOM, { spectrumId: 'x', modelVersionId: 'mv' }),
@@ -266,7 +317,7 @@ test('a model version that is not stage 2, not active or not calibrated cannot b
     [{ calibrationPassed: false }, /calibration/],
   ] as const) {
     const { service } = setup({ mv });
-    const sp = await service.upload(TOM, file(goodCsv()));
+    const sp = await service.upload(TOM, file(goodCsv()), META);
     await assert.rejects(service.createJob(TOM, { spectrumId: sp.id, modelVersionId: 'mv' }), msg);
   }
 });
@@ -274,7 +325,7 @@ test('a model version that is not stage 2, not active or not calibrated cannot b
 test('input spectrum of a job: owner always; curator only when the result is not private; registry down is 503', async () => {
   const make = async (visibility?: string) => {
     const s = setup({ visibility });
-    const sp = await s.service.upload(TOM, file(goodCsv()));
+    const sp = await s.service.upload(TOM, file(goodCsv()), META);
     const job = await s.service.createJob(TOM, { spectrumId: sp.id, modelVersionId: 'mv-ok' });
     return { ...s, job };
   };
@@ -297,8 +348,8 @@ test('input spectrum of a job: owner always; curator only when the result is not
 
 test('batches: duplicates count once, already-run spectra keep their job; progress; another user gets 404', async () => {
   const { controller, outbox } = setup();
-  const a = await controller.upload(TOM, file(goodCsv(0.001)));
-  const b = await controller.upload(TOM, file(goodCsv(0.002)));
+  const a = await controller.upload(TOM, META, file(goodCsv(0.001)));
+  const b = await controller.upload(TOM, META, file(goodCsv(0.002)));
   await controller.createJob(TOM, { spectrumId: a.id, modelVersionId: 'mv-ok' });
   const batch = await controller.createBatch(TOM, {
     label: 'Survey',
@@ -323,7 +374,7 @@ test('batches: duplicates count once, already-run spectra keep their job; progre
 
 test('answers of the worker: started → running; completed → ResultProduced once; unknown job throws; decided jobs are left alone', async () => {
   const { service, jobs, outbox } = setup();
-  const sp = await service.upload(TOM, file(goodCsv()));
+  const sp = await service.upload(TOM, file(goodCsv()), META);
   const job = await service.createJob(TOM, { spectrumId: sp.id, modelVersionId: 'mv-ok' });
   await service.onInferenceStarted(
     { jobId: job.id, startedAt: '2026-12-05T00:00:00Z' },
@@ -355,7 +406,7 @@ test('answers of the worker: started → running; completed → ResultProduced o
   assert.equal(outbox.filter((o) => o.type === 'ResultProduced').length, 1, 'a succeeded job is not produced again');
 
   // A failed job also ignores late InferenceCompleted (early status guard before outbox).
-  const sp2 = await service.upload(TOM, file(goodCsv(0.004)));
+  const sp2 = await service.upload(TOM, file(goodCsv(0.004)), META);
   const job2 = await service.createJob(TOM, { spectrumId: sp2.id, modelVersionId: 'mv-ok' });
   jobs.get(job2.id)!.statusId = JobStatus.failed;
   await service.onInferenceCompleted(
@@ -374,7 +425,7 @@ test('answers of the worker: started → running; completed → ResultProduced o
 
 test('concurrent double Retry: if requeueFailedJob sees the job no longer failed, no second command is emitted', async () => {
   const { service, jobs, outbox } = setup();
-  const sp = await service.upload(TOM, file(goodCsv(0.005)));
+  const sp = await service.upload(TOM, file(goodCsv(0.005)), META);
   const job = await service.createJob(TOM, { spectrumId: sp.id, modelVersionId: 'mv-ok' });
   jobs.get(job.id)!.statusId = JobStatus.failed;
   // Simulate a concurrent retry winning between findJob and requeueFailedJob:
@@ -393,7 +444,7 @@ test('concurrent double Retry: if requeueFailedJob sees the job no longer failed
 
 test('failures: exhausted messages and invalid answers fail the open job; a message without a job is ignored; stale running jobs time out', async () => {
   const { service, jobs } = setup();
-  const sp = await service.upload(TOM, file(goodCsv()));
+  const sp = await service.upload(TOM, file(goodCsv()), META);
   const job = await service.createJob(TOM, { spectrumId: sp.id, modelVersionId: 'mv-ok' });
   await service.onExhausted({}, env('InferenceCompleted', 'm-e0'), new Error('x'));
   await service.onInvalid({ jobId: 'not-a-uuid' }, env('X'), 'bad');
@@ -401,7 +452,7 @@ test('failures: exhausted messages and invalid answers fail the open job; a mess
   assert.equal(jobs.get(job.id)!.statusId, JobStatus.queued);
   await service.onExhausted({ jobId: job.id }, env('InferenceCompleted', 'm-e1'), new Error('registry down'));
   assert.equal(jobs.get(job.id)!.statusId, JobStatus.failed);
-  const sp2 = await service.upload(TOM, file(goodCsv(0.003)));
+  const sp2 = await service.upload(TOM, file(goodCsv(0.003)), META);
   const job2 = await service.createJob(TOM, { spectrumId: sp2.id, modelVersionId: 'mv-ok' });
   jobs.get(job2.id)!.statusId = JobStatus.running;
   assert.equal(await service.failStaleJobs(), 1);

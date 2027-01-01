@@ -22,6 +22,9 @@ export interface SpectrumRow {
   grid: string;
   bins: number;
   uploadedAt: Date;
+  source: string;
+  reductionPipeline: string;
+  targetName?: string;
 }
 export interface SpectrumOfJobRow {
   spectrumId: string;
@@ -30,6 +33,9 @@ export interface SpectrumOfJobRow {
   checksumSha256: string;
   uploadedAt: Date;
   grid: string;
+  source: string;
+  reductionPipeline: string;
+  targetName: string | null;
 }
 export interface PointRow {
   wavelengthUm: number;
@@ -50,6 +56,9 @@ export interface JobForResultRow {
   model_version_id: string;
   owner_user_id: string;
   checksum_sha256: string;
+  source: string;
+  reduction_pipeline: string;
+  target_name: string | null;
 }
 
 const ACTIVE_GRID_SQL = 'SELECT grid_id, code FROM retrieval.wavelength_grids ORDER BY grid_id LIMIT 1';
@@ -73,11 +82,12 @@ export class RetrievalTx {
     fileName: string,
     checksum: string,
     points: SpectrumPoint[],
+    meta: { source: string; reductionPipeline: string; targetName?: string },
   ): Promise<{ spectrumId: string; uploadedAt: Date }> {
     const [s] = await this.tx.query(
-      `INSERT INTO retrieval.spectra (owner_user_id, grid_id, original_filename, checksum_sha256)
-       VALUES ($1, $2, $3, $4) RETURNING spectrum_id, uploaded_at`,
-      [owner, gridId, fileName, checksum],
+      `INSERT INTO retrieval.spectra (owner_user_id, grid_id, original_filename, checksum_sha256, source,
+         reduction_pipeline, target_name) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING spectrum_id, uploaded_at`,
+      [owner, gridId, fileName, checksum, meta.source, meta.reductionPipeline, meta.targetName ?? null],
     );
     await this.tx.query(
       `INSERT INTO retrieval.spectrum_points (spectrum_id, grid_id, bin_index, transit_depth, depth_uncertainty)
@@ -226,7 +236,8 @@ export class RetrievalRepository {
   async spectrumOfJob(jobId: string): Promise<SpectrumOfJobRow | undefined> {
     const [row] = await this.db.query(
       `
-      SELECT s.spectrum_id, s.owner_user_id, s.original_filename, s.checksum_sha256, s.uploaded_at, g.code
+      SELECT s.spectrum_id, s.owner_user_id, s.original_filename, s.checksum_sha256, s.uploaded_at, g.code,
+        s.source, s.reduction_pipeline, s.target_name
       FROM retrieval.jobs j JOIN retrieval.spectra s ON s.spectrum_id = j.spectrum_id
       JOIN retrieval.wavelength_grids g ON g.grid_id = s.grid_id WHERE j.job_id = $1`,
       [jobId],
@@ -239,6 +250,9 @@ export class RetrievalRepository {
         checksumSha256: row.checksum_sha256,
         uploadedAt: row.uploaded_at,
         grid: row.code,
+        source: row.source,
+        reductionPipeline: row.reduction_pipeline,
+        targetName: row.target_name,
       }
     );
   }
@@ -277,9 +291,13 @@ export class RetrievalRepository {
       code: string;
       bin_count: number;
       uploaded_at: Date;
+      source: string;
+      reduction_pipeline: string;
+      target_name: string | null;
     }[] = await this.db.query(
       `
-      SELECT s.spectrum_id, s.original_filename, s.checksum_sha256, g.code, g.bin_count, s.uploaded_at
+      SELECT s.spectrum_id, s.original_filename, s.checksum_sha256, g.code, g.bin_count, s.uploaded_at,
+        s.source, s.reduction_pipeline, s.target_name
       FROM retrieval.spectra s JOIN retrieval.wavelength_grids g ON g.grid_id = s.grid_id
       WHERE s.owner_user_id = $1 ORDER BY s.uploaded_at DESC LIMIT 200`,
       [owner],
@@ -291,6 +309,9 @@ export class RetrievalRepository {
       grid: r.code,
       bins: r.bin_count,
       uploadedAt: r.uploaded_at,
+      source: r.source,
+      reductionPipeline: r.reduction_pipeline,
+      targetName: r.target_name ?? undefined,
     }));
   }
 
@@ -322,7 +343,8 @@ export class RetrievalRepository {
   async jobForResult(jobId: string): Promise<JobForResultRow | undefined> {
     const [job] = await this.db.query(
       `
-      SELECT j.job_status_id, j.model_version_id, s.owner_user_id, s.checksum_sha256
+      SELECT j.job_status_id, j.model_version_id, s.owner_user_id, s.checksum_sha256, s.source, s.reduction_pipeline,
+        s.target_name
       FROM retrieval.jobs j JOIN retrieval.spectra s ON s.spectrum_id = j.spectrum_id WHERE j.job_id = $1`,
       [jobId],
     );

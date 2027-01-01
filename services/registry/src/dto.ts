@@ -32,6 +32,19 @@ export class ProvenanceDto {
   @ApiProperty({ description: 'SHA-256 of the input spectrum file.' })
   @Matches(/^[0-9a-f]{64}$/)
   spectrumSha256!: string;
+  @ApiProperty({ description: 'Source of the input spectrum, as stated at upload (US-5.1).' })
+  @IsString()
+  @Length(1, 200)
+  spectrumSource!: string;
+  @ApiProperty({ description: 'Reduction pipeline of the input spectrum, as stated at upload (US-5.1).' })
+  @IsString()
+  @Length(1, 200)
+  reductionPipeline!: string;
+  @ApiPropertyOptional({ description: 'Target (planet) name of the input spectrum, if given.' })
+  @IsOptional()
+  @IsString()
+  @Length(1, 100)
+  targetName?: string;
   @ApiProperty({ description: 'SHA-256 of the model file used.' })
   @Matches(/^[0-9a-f]{64}$/)
   modelArtifactSha256!: string;
@@ -135,6 +148,11 @@ export class RegistrySearchDto {
   @IsString()
   @Length(1, 64)
   q?: string;
+  @ApiPropertyOptional({ description: 'Start of the target (planet) name, in any letter case', example: 'wasp' })
+  @IsOptional()
+  @IsString()
+  @Length(1, 100)
+  target?: string;
   @ApiPropertyOptional({ format: 'uuid', description: 'Only results of this model version' })
   @IsOptional()
   @IsUUID()

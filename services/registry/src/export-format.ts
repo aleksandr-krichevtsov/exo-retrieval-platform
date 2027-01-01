@@ -9,9 +9,12 @@ export interface ExportMeta {
   parameterCodes: Map<number, string>;
 }
 
+/** Text typed by a user must not be read as a formula by a spreadsheet program (CSV injection). */
+const csvText = (v: unknown) => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+
 const csvCell = (v: unknown) => {
   const s = v === undefined || v === null ? '' : v instanceof Date ? v.toISOString() : String(v); // times in ISO 8601, UTC
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 /** Marks stub results explicitly as demonstration values so exported files are never mistaken for scientific results. */
@@ -41,6 +44,9 @@ export function toCsv(results: ResultDto[], meta: Map<string, ExportMeta>): stri
     'spectrum_sha256',
     'model_sha256',
     'run_ended_at',
+    'target',
+    'spectrum_source',
+    'reduction_pipeline',
   ];
   const rows = results.flatMap((r) => {
     const m = meta.get(r.modelVersionId)!;
@@ -62,6 +68,9 @@ export function toCsv(results: ResultDto[], meta: Map<string, ExportMeta>): stri
       r.provenance.spectrumSha256,
       r.provenance.modelArtifactSha256,
       r.provenance.activityEndedAt,
+      csvText(r.provenance.targetName),
+      csvText(r.provenance.spectrumSource),
+      csvText(r.provenance.reductionPipeline),
     ]);
   });
   return [head, ...rows].map((row) => row.map(csvCell).join(',')).join('\n') + '\n';
@@ -86,6 +95,9 @@ export function toJson(results: ResultDto[], meta: Map<string, ExportMeta>): str
         provenance: {
           entity: {
             spectrumSha256: r.provenance.spectrumSha256,
+            source: r.provenance.spectrumSource,
+            reductionPipeline: r.provenance.reductionPipeline,
+            target: r.provenance.targetName,
             model: `${m.model} ${m.version}`,
             modelSha256: r.provenance.modelArtifactSha256,
             calibrationReport: m.calibrationPassed ? 'passed' : 'not passed',

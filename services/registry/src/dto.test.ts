@@ -25,6 +25,8 @@ const result = {
   parameters: [{ parameterId: 1, median: 1, ci68Low: 0, ci68High: 2, ci95Low: -1, ci95High: 3 }],
   provenance: {
     spectrumSha256: H,
+    spectrumSource: 'Simulation',
+    reductionPipeline: 'none',
     modelArtifactSha256: H,
     datasetVersionId: U,
     softwareVersion: 'stub-0.1.0',
@@ -45,6 +47,12 @@ test('a stored result: valid; negative OOD score, no parameters or a bad checksu
     (await check(CreateResultDto, { ...result, provenance: { ...result.provenance, spectrumSha256: 'xyz' } })).problems,
     ['provenance'],
   );
+  // US-5.1: a result without the source or the reduction pipeline of its spectrum is refused.
+  for (const field of ['spectrumSource', 'reductionPipeline'])
+    assert.deepEqual(
+      (await check(CreateResultDto, { ...result, provenance: { ...result.provenance, [field]: undefined } })).problems,
+      ['provenance'],
+    );
   assert.deepEqual((await check(CreateResultDto, { ...result, parameters: [{ parameterId: 'one' }] })).problems, [
     'parameters',
   ]);

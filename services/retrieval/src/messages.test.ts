@@ -19,7 +19,13 @@ const MV = {
     { id: 2, code: 'log_h2o' },
   ],
 };
-const JOB = { owner_user_id: '00000000-0000-4000-8000-000000000001', checksum_sha256: 'b'.repeat(64) };
+const JOB = {
+  owner_user_id: '00000000-0000-4000-8000-000000000001',
+  checksum_sha256: 'b'.repeat(64),
+  source: 'Simulation, Ariel Big Challenge database',
+  reduction_pipeline: 'none: forward model',
+  target_name: null,
+};
 const RUN: InferenceCompleted = {
   jobId: '00000000-0000-4000-8000-000000000901',
   startedAt: '2026-11-30T10:00:00.000Z',
@@ -56,6 +62,12 @@ test('retrieval → registry: ResultProduced matches its schema, in distribution
   const ok = resultProduced(RUN, JOB, MV);
   assert.equal(contractErrors('ResultProduced', ok), null);
   assert.equal(ok.isInDistribution, true);
+  assert.equal(ok.provenance.spectrumSource, JOB.source);
+  assert.equal(ok.provenance.reductionPipeline, JOB.reduction_pipeline);
+  assert.equal('targetName' in ok.provenance, false);
+  const named = resultProduced(RUN, { ...JOB, target_name: 'WASP-39 b' }, MV);
+  assert.equal(contractErrors('ResultProduced', named), null);
+  assert.equal(named.provenance.targetName, 'WASP-39 b');
   assert.equal('oodReason' in ok, false);
   assert.deepEqual(
     ok.parameters.map((p) => p.parameterId),

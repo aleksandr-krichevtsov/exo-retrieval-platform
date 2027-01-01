@@ -18,6 +18,8 @@ const RESULT = {
   parameters: [{ parameterId: 1, median: 1, ci68Low: 0, ci68High: 2, ci95Low: -1, ci95High: 3 }],
   provenance: {
     spectrumSha256: 'a'.repeat(64),
+    spectrumSource: 'Simulation',
+    reductionPipeline: 'none',
     modelArtifactSha256: 'b'.repeat(64),
     datasetVersionId: '00000000-0000-4000-8000-000000000111',
     softwareVersion: 'stub-0.1.0',
