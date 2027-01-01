@@ -25,7 +25,7 @@ export function Dialog({
   dismissible?: boolean;
 }) {
   // The dialogs are opened from the page state, not from a Radix trigger, so the element that had the focus is
-  // remembered here and gets it back when the dialog closes (WCAG 2.4.3; UX spec, Section 10).
+  // remembered here and gets it back when the dialog closes (WCAG 2.4.3; UX spec, Section 12).
   const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (open) opener.current = document.activeElement as HTMLElement | null;

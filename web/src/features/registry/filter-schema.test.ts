@@ -28,4 +28,10 @@ describe('registry filter', () => {
     expect(describeEmpty({ ...emptyFilter('1'), q: 'wasp-999', min: '3000', max: '4000' }, params)).toBe(
       'Nothing in the registry has an ID or checksum starting with wasp-999 and has a temperature between 3000 and 4000 K. Widen the temperature range or clear the search.',
     ));
+  it('writes "an" before a vowel', () =>
+    expect(
+      describeEmpty({ ...emptyFilter('1'), min: '5000' }, [
+        { id: 1, code: 'temperature', name: 'Isothermal atmospheric temperature', unit: 'K' },
+      ]),
+    ).toContain('has an isothermal atmospheric temperature of at least 5000 K.'));
 });

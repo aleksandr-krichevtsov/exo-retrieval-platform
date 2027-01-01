@@ -115,6 +115,41 @@ describe('ResultsPage, ResultDetailPage and RegistryPage', () => {
     sessionStorage.clear();
   });
 
+  it('a first-time user sees the way to the upload and no filters while there is nothing to filter (UP-01)', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      jsonResponse(url.includes('/registry/results') ? { total: 0, items: [] } : PARAMS),
+    );
+    renderWithProviders(<ResultsPage />);
+    expect(await screen.findByText('No results yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Upload your first spectrum' })).toHaveAttribute('href', '/retrieve');
+    expect(screen.getByRole('link', { name: 'Upload a spectrum' })).toHaveAttribute('href', '/retrieve');
+    expect(screen.queryByLabelText('Reliability')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sort by date/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps the filters and the focus while all results load after an empty filter', async () => {
+    let release = () => {};
+    const slow = new Promise<void>((r) => (release = r));
+    fetchMock.mockImplementation(async (url: string) => {
+      if (!url.includes('/registry/results')) return jsonResponse(PARAMS);
+      if (url.includes('inDistribution=false')) return jsonResponse({ total: 0, items: [] });
+      if (url.includes('oldest')) await slow;
+      return jsonResponse({ total: 1, items: [PRIVATE_RESULT] });
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<ResultsPage />);
+    const filter = await screen.findByLabelText('Reliability');
+    await user.selectOptions(filter, 'unusual');
+    expect(await screen.findByText('No results match this filter')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Sort by date/ }));
+    await user.selectOptions(filter, 'all');
+    expect(screen.queryByText('No results yet')).not.toBeInTheDocument();
+    expect(filter).toBeInTheDocument();
+    expect(filter).toHaveFocus();
+    release();
+    expect((await screen.findAllByRole('link', { name: PRIVATE_RESULT.id.slice(0, 8) })).length).toBeGreaterThan(0);
+  });
+
   it('filters, sorts, shows empty states and handles errors on ResultsPage', async () => {
     let failNext = true;
     fetchMock.mockImplementation(async (url: string) => {

@@ -1,5 +1,5 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { configureClient } from '@/api/client';
 import { AppShell } from '@/components/layout/app-shell';
@@ -9,6 +9,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { homeOf } from '@/features/auth/home';
 import { RequireAuth } from '@/features/auth/require-auth';
 import { useSessionTimer } from '@/features/auth/session-timer';
+import { lazyPage as page } from '@/lib/lazy-page';
 import { createQueryClient } from '@/lib/query-client';
 import { useAuth } from '@/stores/auth';
 import { useDeviceAttributes, useKeyboardAware } from '@/lib/use-device';
@@ -17,9 +18,6 @@ import { useDeviceAttributes, useKeyboardAware } from '@/lib/use-device';
  * Every page is a separate chunk, loaded when its route is opened (code splitting by route, Direction 3).
  * The sign-in page is the entry for most visits, so it is loaded the same way and stays small.
  */
-const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
-  lazy(async () => ({ default: (await load())[name] }));
-
 const SignInPage = page(() => import('@/pages/sign-in'), 'SignInPage');
 const RegisterPage = page(() => import('@/pages/register'), 'RegisterPage');
 const ResetPasswordPage = page(() => import('@/pages/reset-password'), 'ResetPasswordPage');

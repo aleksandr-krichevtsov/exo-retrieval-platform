@@ -70,7 +70,7 @@ export function FileDropzone({
             <span className="num break-all font-mono">{file.name}</span> · {(file.size / 1024).toFixed(1)} KB
           </>
         ) : (
-          'Drop a CSV file here'
+          'Drop a CSV file here, or choose it on this device'
         )}
       </p>
       {error && (
@@ -108,17 +108,9 @@ export function FileDropzone({
           {actions}
         </div>
       ) : (
-        <p className="text-[0.8125rem] text-muted">
-          or{' '}
-          <button
-            type="button"
-            className="inline-flex min-h-touch items-center font-medium text-primary underline"
-            disabled={disabled}
-            onClick={choose}
-          >
-            choose a file
-          </button>
-        </p>
+        <Button type="button" variant="secondary" className="mt-1.5" disabled={disabled} onClick={choose}>
+          <Upload aria-hidden /> Choose a file
+        </Button>
       )}
     </div>
   );

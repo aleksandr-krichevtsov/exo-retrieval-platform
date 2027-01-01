@@ -1,4 +1,4 @@
-import { ArrowDownUp, FilePlus2, Inbox, RotateCcw } from 'lucide-react';
+import { ArrowDownUp, Inbox, RotateCcw, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { MyResultsFilter } from '@/api/types';
@@ -34,6 +34,12 @@ export function ResultsPage() {
   const items = results.data?.items ?? [];
   const total = results.data?.total ?? 0;
   const firstParam = params.data?.[0]?.id;
+  // The bar appears with the first answer and then stays, so a choice in it never loses the focus.
+  const [answered, setAnswered] = useState(false);
+  if (!answered && (results.data || results.isError)) setAnswered(true);
+  // Nothing to filter or sort yet: a first-time user sees only the way to the upload (usability test, UP-01).
+  // While the next answer loads, `data` is still that of the previous filter and says nothing about all results.
+  const nothingYet = !!results.data && !results.isPlaceholderData && total === 0 && reliability === 'all';
 
   return (
     <>
@@ -44,44 +50,48 @@ export function ResultsPage() {
         actions={
           <Button asChild>
             <Link to="/retrieve">
-              <FilePlus2 aria-hidden /> New retrieval
+              <Upload aria-hidden /> Upload a spectrum
             </Link>
           </Button>
         }
       />
       <Panel title="Results" aside={results.data ? `${total} result${total === 1 ? '' : 's'}` : undefined}>
-        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-end sm:px-5">
-          <div className="sm:w-56">
-            <Field label="Reliability">
-              {({ id }) => (
-                <Select
-                  id={id}
-                  value={reliability}
-                  onChange={(e) => {
-                    setReliability(e.target.value as Reliability);
-                    setPage(1);
-                  }}
-                >
-                  <option value="all">All results</option>
-                  <option value="in">In distribution</option>
-                  <option value="unusual">Unusual input</option>
-                </Select>
-              )}
-            </Field>
+        {answered && !nothingYet && (
+          <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-end sm:px-5">
+            <div className="sm:w-56">
+              <Field label="Reliability">
+                {({ id }) => (
+                  <Select
+                    id={id}
+                    value={reliability}
+                    onChange={(e) => {
+                      setReliability(e.target.value as Reliability);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="all">All results</option>
+                    <option value="in">In distribution</option>
+                    <option value="unusual">Unusual input</option>
+                  </Select>
+                )}
+              </Field>
+            </div>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setOrder((o) => (o === 'newest' ? 'oldest' : 'newest'));
+                setPage(1);
+              }}
+              aria-label={`Sort by date: ${order === 'newest' ? 'newest' : 'oldest'} first. Change the order`}
+            >
+              <ArrowDownUp aria-hidden /> {order === 'newest' ? 'Newest first' : 'Oldest first'}
+            </Button>
           </div>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setOrder((o) => (o === 'newest' ? 'oldest' : 'newest'));
-              setPage(1);
-            }}
-            aria-label={`Sort by date: ${order === 'newest' ? 'newest' : 'oldest'} first. Change the order`}
-          >
-            <ArrowDownUp aria-hidden /> {order === 'newest' ? 'Newest first' : 'Oldest first'}
-          </Button>
-        </div>
+        )}
 
-        {results.isPending && <TableSkeleton label="Loading your results" />}
+        {(results.isPending || (results.isPlaceholderData && total === 0)) && (
+          <TableSkeleton label="Loading your results" />
+        )}
         {results.isError && (
           <div className="p-4 sm:p-5">
             <Alert tone="danger" title="Your results could not be loaded">
@@ -92,7 +102,7 @@ export function ResultsPage() {
             </Alert>
           </div>
         )}
-        {results.data && total === 0 && reliability === 'all' && (
+        {nothingYet && (
           <EmptyState
             icon={<Inbox />}
             title="No results yet"
@@ -102,10 +112,10 @@ export function ResultsPage() {
               </Button>
             }
           >
-            Upload a transit spectrum; the result will appear here.
+            Upload a CSV file with one transit spectrum; the result will appear here.
           </EmptyState>
         )}
-        {results.data && total === 0 && reliability !== 'all' && (
+        {results.data && !results.isPlaceholderData && total === 0 && reliability !== 'all' && (
           <EmptyState
             icon={<Inbox />}
             title="No results match this filter"

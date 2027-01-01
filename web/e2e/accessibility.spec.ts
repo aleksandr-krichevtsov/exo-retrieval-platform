@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { mockApi, R1, signIn } from './mock-api';
+import { csv, mockApi, R1, signIn } from './mock-api';
 
-/** Automated WCAG 2.1 A/AA check (axe-core) of every main page in both themes (UX spec, Section 10; NFR-7). */
+/** Automated WCAG 2.1 A/AA check (axe-core) of every main page in both themes (UX spec, Section 12; NFR-7). */
 const PAGES: { name: string; user?: string; path: string; ready: string }[] = [
   { name: 'Sign in', path: '/sign-in', ready: 'Sign in' },
   { name: 'Reset password', path: '/reset-password', ready: 'Reset your password' },
@@ -56,4 +56,14 @@ test('keyboard: the main task can be reached and started without a mouse', async
       break;
   }
   await expect(page.getByRole('button', { name: 'choose a file' })).toBeFocused();
+  const chooser = page.waitForEvent('filechooser');
+  await page.keyboard.press('Enter');
+  await (await chooser).setFiles(csv('planet.csv'));
+  const run = page.getByRole('button', { name: 'Run retrieval' });
+  await expect(run).toBeEnabled();
+  for (let i = 0; i < 25 && !(await run.evaluate((el) => el === document.activeElement)); i++)
+    await page.keyboard.press('Tab');
+  await expect(run).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'planet.csv', level: 1 })).toBeFocused();
 });

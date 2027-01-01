@@ -186,6 +186,10 @@ export function RetrievePage() {
 
         <Panel title="What the file must contain">
           <div className="flex flex-col gap-3 pb-4">
+            <p className="px-4 pt-4 text-sm sm:px-5">
+              Nothing to fill in here: these are the three columns that your file needs. The file is checked as soon as
+              you choose it.
+            </p>
             <Table>
               <thead>
                 <tr>
@@ -221,6 +225,16 @@ export function RetrievePage() {
                 </tr>
               </tbody>
             </Table>
+            {grid.data && (
+              <figure className="flex flex-col gap-2 px-4 sm:px-5">
+                <figcaption className="text-[0.8125rem] font-medium">
+                  Example: the first rows of a correct file
+                </figcaption>
+                <pre className="overflow-x-auto rounded-control border border-border bg-bg p-3 font-mono text-[0.8125rem]">
+                  {sampleCsv(grid.data.bins).split('\n').slice(0, 4).join('\n')}
+                </pre>
+              </figure>
+            )}
             <p className="px-4 text-[0.8125rem] text-muted sm:px-5">
               CSV with a header row, up to 100 MB. Your upload stays private until you share the result.
             </p>

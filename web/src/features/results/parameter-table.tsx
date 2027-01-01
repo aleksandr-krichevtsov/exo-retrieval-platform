@@ -20,7 +20,10 @@ export function ParameterTable({ values, parameters }: { values: ParameterValue[
               <span className="font-medium">
                 {name} {unit && <span className="text-[0.8125rem] font-normal text-muted">({unit})</span>}
               </span>
-              <span className="num font-mono text-[1.0625rem]">{formatNumber(v.median)}</span>
+              <span className="flex shrink-0 items-baseline gap-1.5">
+                <span className="text-[0.8125rem] text-muted">Value (median)</span>
+                <span className="num font-mono text-[1.0625rem]">{formatNumber(v.median)}</span>
+              </span>
             </div>
             <IntervalBar value={v} domain={barDomain(v)} />
             <dl className="grid grid-cols-2 gap-2 text-[0.8125rem]">
@@ -42,8 +45,8 @@ export function ParameterTable({ values, parameters }: { values: ParameterValue[
           <thead>
             <tr>
               <Th scope="col">Parameter</Th>
-              <Th scope="col" className="text-right">
-                Median
+              <Th scope="col" className="w-20 whitespace-normal text-right">
+                Value (median)
               </Th>
               <Th scope="col" className="text-right">
                 68% interval
@@ -59,7 +62,7 @@ export function ParameterTable({ values, parameters }: { values: ParameterValue[
           <tbody>
             {rows.map(({ v, name, unit }) => (
               <tr key={v.parameterId}>
-                <Th scope="row" className="whitespace-normal bg-transparent text-sm font-normal text-text">
+                <Th scope="row" className="min-w-40 whitespace-normal bg-transparent text-sm font-normal text-text">
                   {name} {unit && <span className="text-muted">({unit})</span>}
                 </Th>
                 <Td className="num text-right font-mono">{formatNumber(v.median)}</Td>

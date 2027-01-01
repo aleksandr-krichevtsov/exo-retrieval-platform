@@ -14,6 +14,10 @@ test('UC-1 / S1: an invalid file is caught at once, a valid one is retrieved and
   await page.getByRole('link', { name: 'New retrieval' }).first().click();
   await expect(page.getByRole('heading', { name: 'New retrieval' })).toBeVisible();
 
+  // The format panel says that it is a rule, not a form, and shows an example (UP-03).
+  await expect(page.getByText('Nothing to fill in here')).toBeVisible();
+  await expect(page.getByRole('figure')).toContainText('wavelength_um,depth,depth_err');
+
   // A1: checked when chosen, before any upload; nothing is sent and Run retrieval stays disabled.
   await retrieve.chooseSpectrum(
     csv(
@@ -49,6 +53,68 @@ test('UC-1 / S1: an invalid file is caught at once, a valid one is retrieved and
   await expect(page.getByRole('dialog')).toContainText('A shared result cannot be changed or deleted.');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('UP-02: a lost request for the result page is repeated; if it stays lost, the menu and the session remain', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await signIn(page);
+  const retrieve = new RetrievePage(page);
+  const file = '**/assets/result-detail-*.js';
+  let lost = 1;
+  let requests = 0;
+  await page.route(file, (r) => (requests++ < lost ? r.abort('connectionreset') : r.continue()));
+
+  await retrieve.goto();
+  await retrieve.chooseSpectrum(csv('planet.csv'));
+  await retrieve.submit();
+  await expect(page.getByRole('heading', { name: 'planet.csv', level: 1 })).toBeVisible();
+  expect(requests).toBe(2);
+
+  // The connection stays down: the error is inside the page, the other sections work, and a reload needs no sign-in.
+  lost = Infinity;
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'This page could not be opened' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'My results' }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This page could not be opened' })).toBeFocused();
+  lost = 0;
+  await page.getByRole('button', { name: 'Reload the page' }).click();
+  await expect(page.getByRole('heading', { name: 'planet.csv', level: 1 })).toBeVisible();
+
+  // The way named in the message, without a reload: lost again, then over My results to the same result.
+  lost = Infinity;
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'This page could not be opened' })).toBeVisible();
+  lost = 0;
+  await page.getByRole('link', { name: 'My results' }).filter({ visible: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'My results', level: 1 })).toBeFocused();
+  await page
+    .getByRole('link', { name: new RegExp(R1.slice(0, 8)) })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { name: 'planet.csv', level: 1 })).toBeVisible();
+});
+
+test('UP-02: a page opened inside the application is requested three times, then the error is shown', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await signIn(page);
+  let requests = 0;
+  await page.route('**/assets/reports-*.js', (r) => {
+    requests++;
+    return r.abort('connectionreset');
+  });
+  await page.goto('/results');
+  await page.evaluate(() => {
+    history.pushState({}, '', '/reports');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByRole('heading', { name: 'This page could not be opened' })).toBeFocused();
+  await page.waitForTimeout(2500); // longer than all waits: nothing may follow
+  expect(requests).toBe(3);
 });
 
 test('S1-E2: an expired session opens a sign-in dialog over the page; the chosen file stays', async ({ page }) => {

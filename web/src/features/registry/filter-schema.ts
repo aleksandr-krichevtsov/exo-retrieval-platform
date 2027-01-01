@@ -53,6 +53,9 @@ export function toQuery(v: FilterValues, limit: number, offset: number): Registr
   };
 }
 
+/** "a temperature", but "an isothermal atmospheric temperature". */
+const article = (noun: string) => (/^[aeiou]/i.test(noun) ? 'an' : 'a');
+
 /**
  * Text of the empty state (UX spec, Figure 11): repeats the filters and says what to change, e.g.
  * "Nothing in the registry has the ID wasp-999 with a temperature between 3000 and 4000 K."
@@ -69,9 +72,9 @@ export function describeEmpty(v: FilterValues, params?: Parameter[], models?: Mo
   const name = p ? p.name.toLowerCase() : 'parameter';
   const unit = p?.unit ? ` ${p.unit}` : '';
   if (lo !== undefined && hi !== undefined)
-    parts.push(`has a ${name} between ${formatNumber(lo)} and ${formatNumber(hi)}${unit}`);
-  else if (lo !== undefined) parts.push(`has a ${name} of at least ${formatNumber(lo)}${unit}`);
-  else if (hi !== undefined) parts.push(`has a ${name} of at most ${formatNumber(hi)}${unit}`);
+    parts.push(`has ${article(name)} ${name} between ${formatNumber(lo)} and ${formatNumber(hi)}${unit}`);
+  else if (lo !== undefined) parts.push(`has ${article(name)} ${name} of at least ${formatNumber(lo)}${unit}`);
+  else if (hi !== undefined) parts.push(`has ${article(name)} ${name} of at most ${formatNumber(hi)}${unit}`);
   const advice: string[] = [];
   if (lo !== undefined || hi !== undefined) advice.push(`widen the ${name} range`);
   if (v.q) advice.push('clear the search');

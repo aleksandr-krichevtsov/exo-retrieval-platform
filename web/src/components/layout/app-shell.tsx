@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { LogOut, SlidersHorizontal } from 'lucide-react';
 import { Suspense, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { identityApi } from '@/api/endpoints';
 import { ROLE_LABEL } from '@/features/auth/home';
 import { SessionDialog } from '@/features/auth/session-dialog';
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/stores/auth';
 import { Button } from '../ui/button';
 import { PageSkeleton, Skeleton } from '../ui/skeleton';
+import { ErrorBoundary } from './error-boundary';
 import { Logo } from './logo';
 import { navFor, type NavItem } from './nav';
 import { ThemeSwitch } from './theme-switch';
@@ -44,6 +45,7 @@ export function AppShell() {
   const roles = useAuth((s) => s.session?.roles ?? []);
   const signOut = useAuth((s) => s.signOut);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const me = useQuery({ queryKey: ['me'], queryFn: identityApi.me, staleTime: 5 * 60_000 });
   const items = navFor(roles);
   const main = items.filter((i) => !i.admin);
@@ -146,9 +148,11 @@ export function AppShell() {
         id="main"
         className="app-main safe-px mx-auto flex w-full max-w-[90rem] min-w-0 min-[160em]:max-w-[130rem] flex-col gap-5 pb-28 pt-5 lg:px-9 lg:pb-9 lg:pt-7"
       >
-        <Suspense fallback={<PageSkeleton />}>
-          <Outlet />
-        </Suspense>
+        <ErrorBoundary page resetKey={pathname}>
+          <Suspense fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       <nav
