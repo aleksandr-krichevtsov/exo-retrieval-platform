@@ -198,7 +198,7 @@ const MUTANTS = [
     module: 'export-format',
     category: 'guard-removal',
     description: 'Disable CSV quoting of commas, quotes and newlines',
-    find: 'return /[",\\n]/.test(s) ? `"${s.replace(/"/g, \'""\')}"` : s;',
+    find: 'return /[",\\r\\n]/.test(s) ? `"${s.replace(/"/g, \'""\')}"` : s;',
     replace: 'return s;',
   },
   {
