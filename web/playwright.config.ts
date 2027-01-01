@@ -16,6 +16,8 @@ export default defineConfig({
     ['list'],
     ['junit', { outputFile: 'test-results/junit.xml' }],
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
+    // On GitHub the failed and flaky tests are also annotations of the run, readable on the run page itself.
+    ...(process.env.GITHUB_ACTIONS ? ([['github']] as const) : []),
   ],
   use: {
     baseURL: 'http://localhost:4173',
