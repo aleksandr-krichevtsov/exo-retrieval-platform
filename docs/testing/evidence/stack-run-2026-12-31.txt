@@ -1,0 +1,65 @@
+Stack run of 31 December 2026: the suites that need a database, a broker or a running platform
+
+Code: e1e6788 plus the review changes of 31 December. Native processes, no Docker: Ubuntu 24.04, Node v22.24.0, Python 3.12.3,
+PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), RabbitMQ 3.12.1-1ubuntu1.7, Redis 7.0.15 (the CI uses RabbitMQ 3.13.7 and Redis 8.2.12).
+Each block shows the command and the end of its output. The inference service runs the stub model, as in the CI.
+
+## bash db/scripts/verify.sh
+
+Passed: 39   Failed: 0
+
+## node scripts/coverage.mjs --integration --min-lines 84 --min-branches 80 --min-functions 78   (in services/)
+
+ℹ tests 147
+ℹ pass 147
+ℹ fail 0
+ℹ skipped 0
+Coverage: lines 86.1 % (6106/7091), branches 89.3 %, functions 89.3 % (thresholds 84/80/78); files not loaded by any test: 1. Reports: coverage/summary.txt, coverage/lcov.info, coverage/junit.xml
+
+## bash scripts/start-services.sh; bash scripts/e2e.sh http://localhost:8080
+
+services ready (logs in logs/services)
+Passed: 28   Failed: 0
+
+## npm run -s contract; npm run -s asyncapi   (in docs/api/tools/)
+
+Contract test passed: 103 checks match reference/openapi.yaml: 57 recorded answers; 19 live calls of the GET operations (all 17 of them, plus two list pages); 17 protected operations refused without a token; 10 operations refused to a user without the role
+asyncapi.yaml valid: 6 channels, 12 operations, 9 messages, all with the schemas of the code
+
+## node scripts/resilience.mjs   (parts of the stack stopped and started as processes instead of docker compose)
+
+PASS  worker down: the job is accepted and stays queued
+PASS  worker back: the job succeeds
+PASS  registry down: the job waits (not succeeded, not failed)
+PASS  registry back: the result is stored and the job succeeds
+PASS  the result is in my results
+PASS  retrieval back: it consumes the waiting answers and the job succeeds
+PASS  broker down: a job is still accepted (outbox)
+PASS  broker down: readiness reports the retrieval service as down
+PASS  broker back: the outbox is published and the job succeeds
+PASS  invalid command goes to the dead-letter queue
+PASS  invalid answer: its job fails with a reason instead of waiting
+Passed: 11   Failed: 0
+
+## bash db/cloud/test-cloud-setup.sh
+
+Passed: 17  Failed: 0
+
+## bash infra/scripts/test-scripts.sh
+
+Passed: 99  Failed: 0
+
+## bash web/scripts/test-nginx-template.sh
+
+Passed: 17  Failed: 0
+
+## python scripts/dialogs.py --out-dir <tmp>   (in services/assistant/, scripted model)
+
+exit 0
+expectations met: 17, not met: 0
+
+## Note
+
+The integration suite was run 20 times that day (11 times with the unit tests, 9 times alone, those under extra CPU load). 19 runs passed;
+one, right after the services and the broker had been restarted, had 1 failed test of 147. Its output was not kept and the failure did not come
+back, so the test and the cause are not known. The blocks above are from the last complete run.

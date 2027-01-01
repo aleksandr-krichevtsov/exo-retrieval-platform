@@ -1,4 +1,4 @@
-# Test Execution Report & Defect Register (Cycle 6 — 30 December 2026)
+# Test Execution Report & Defect Register (Cycle 6 — 31 December 2026)
 
 This structured execution report satisfies Criterion 17 Minimum #7 (*environment details, executed suites, identified defects, retesting results, and artifact references*) and summarizes automated evidence for Criterion 16. Environment details live in [tools-and-environments.md](tools-and-environments.md), visualisations in [metrics.md](metrics.md), and CI artifact rules in [ci-artifacts.md](ci-artifacts.md).
 
@@ -6,65 +6,66 @@ This structured execution report satisfies Criterion 17 Minimum #7 (*environment
 
 ## 1. Suite-by-Suite Execution Summary
 
-### 1.1 Fresh Local Execution (`node scripts/collect-test-metrics.mjs --write`)
+### 1.1 One Run of the Offline Suites (`node scripts/collect-test-metrics.mjs --write`)
 
-All 12 offline-runnable suites executed cleanly on **30 December 2026** (Windows 11, Ryzen 7 7840HS, Node `v24.20.0`, path with space `DIPLOMA PROJECT`) in **`229.1 s`** with **`0` failures** (**`1,027` passed, `0` failed, `10` skipped**, `100.0 %` pass rate). Raw outputs: [`evidence/test-run-2026-12-30.md`](evidence/test-run-2026-12-30.md) and [`evidence/metrics-summary.json`](evidence/metrics-summary.json). *(Historical Cycle 5 run kept at [`evidence/test-run-2026-12-16.md`](evidence/test-run-2026-12-16.md).)*
+Run on **31 December 2026** on Linux (Ubuntu 24.04, 2 cores) with the versions of the CI, Node 22.24 and Python 3.12: **1,064 passed, 0 failed, 3 skipped** in 292 s. Raw output: [`evidence/test-run-2026-12-31.md`](evidence/test-run-2026-12-31.md), [`evidence/metrics-summary.json`](evidence/metrics-summary.json). Earlier runs on the author's Windows computer with Node 24: [30 December](evidence/test-run-2026-12-30.md), [16 December](evidence/test-run-2026-12-16.md).
 
-| # | Suite | Layer | Tool | Passed | Failed | Skipped | Coverage / Tightened Gate | Status |
-|---:|---|---|---|---:|---:|---:|---|---|
-| 1 | Node services (`services/`) | Unit & Property | `node:test` + `fast-check` + V8 LCOV | `129` | `0` | `1` *(Win)* | **`79.0 %` L / `88.1 %` B / `78.4 %` F** (gate `≥ 75 %` L) | ✅ PASS |
-| 2 | Inference service (`services/inference/`) | Unit & Property | `unittest` + `Hypothesis` + `coverage.py` | `94` | `0` | `0` | **`93 %`** stmt+branch (gate `≥ 88 %`) | ✅ PASS |
-| 3 | AI assistant (`services/assistant/`) | Unit & API | `unittest` + `coverage.py` | `161` | `0` | `0` | **`91 %`** stmt (gate `≥ 86 %`) | ✅ PASS |
-| 4 | ML pipeline (`ml/` + exporter + sync) | Unit & Integration | `unittest` + `coverage.py` | `20` | `0` | `0` | **`92 %`** stmt+branch (gate `≥ 88 %`) | ✅ PASS |
-| 5 | Cryptography (`integrity/` Python) | Unit & Security | `pytest` + `coverage.py` | `199` | `0` | `6` *(Win)* | **`96 %`** Win / **`97 %`** Linux CI (gate `≥ 94 %`) | ✅ PASS |
-| 6 | Cryptography verifier (`integrity/verify/`) | Contract & Security | `node:test` | `5` | `0` | `0` | Cross-language RFC 8032 / DSSE golden vectors | ✅ PASS |
-| 7 | Web frontend (`web/src/`) | Component | Vitest + Testing Library + `@vitest/coverage-v8` | `121` | `0` | `0` | **`95.4 %` L / `85.8 %` B / `85.2 %` F** all `web/src/` (`93.5 %` core; gate `≥ 88 %`) | ✅ PASS |
-| 8 | Web E2E, Adaptive & WCAG (`web/e2e/`) | E2E & Accessibility | Playwright + `@axe-core/playwright` | `117` | `0` | `3` *(viewport)* | `68/68` `axe-core` checks (`0` violations) | ✅ PASS |
-| 9 | Managed PostgreSQL setup (`db/cloud/`) | Unit | `node:test` | `5` | `0` | `0` | — | ✅ PASS |
-| 10 | KPI, uptime, coverage-sync & JUnit harnesses | Unit | `node:test` + `unittest` | `25` | `0` | `0` | `measure-kpi`, `uptime-report`, `coverage.test`, `test_unittest_junit` | ✅ PASS |
-| 11 | Container & Compose security + digests | Static & Config | `check-containers.mjs` + `pin-digests.mjs` | `149` | `0` | `0` | `148` rules + `24/24` `@sha256` pins | ✅ PASS |
-| 12 | Registry JSON export schema | Contract | `check-export-schema.mjs` | `2` | `0` | `0` | `2/2` valid vs published schema | ✅ PASS |
-| | **Local Subtotal (12 suites)** | | | **`1,027`** | **`0`** | **`10`** | | **✅ 100 % PASS** |
+| # | Suite | Layer | Tool | Passed | Failed | Skipped | Coverage / gate |
+|---:|---|---|---|---:|---:|---:|---|
+| 1 | Node services (`services/`) | Unit & Property | `node:test` + `fast-check` + V8 LCOV | 130 | 0 | 0 | 75.1 % L / 88.0 % B / 80.1 % F (gate 73 / 80 / 72) |
+| 2 | Inference service | Unit & Property | `unittest` + `Hypothesis` + `coverage.py` | 94 | 0 | 0 | 93 % statements + branches (gate 88) |
+| 3 | AI assistant | Unit & API | `unittest` + `coverage.py` | 161 | 0 | 0 | 91 % statements (gate 86) |
+| 4 | ML pipeline (`ml/`, exporter, sync check) | Unit & Integration | `unittest` + `coverage.py` | 20 | 0 | 0 | 92 % statements + branches (gate 88) |
+| 5 | Cryptography (`integrity/`, Python) | Unit & Security | `pytest` + `coverage.py` | 205 | 0 | 0 | 97 % statements + branches (gate 94) |
+| 6 | Cryptography verifier (Node) | Contract & Security | `node:test` | 5 | 0 | 0 | shared golden vectors |
+| 7 | Web interface (`web/src/`) | Component | Vitest + Testing Library | 121 | 0 | 0 | 95.6 % L / 85.8 % B / 85.2 % F, core 94.1 % L (gate 88 / 80 / 80) |
+| 8 | Web E2E, adaptive UI, WCAG | E2E & Accessibility | Playwright + `axe-core` | 117 | 0 | 3 | 68 of the checks are `axe-core`, 0 violations |
+| 9 | Managed PostgreSQL set-up | Unit | `node:test` | 5 | 0 | 0 | – |
+| 10 | Measurement and CI helper scripts | Unit | `node:test` + `unittest` | 55 | 0 | 0 | – |
+| 11 | Container rules and digests | Static & Config | `check-containers.mjs`, `pin-digests.mjs` | 149 | 0 | 0 | 148 rules, 24 pinned images as one check |
+| 12 | JSON export schema | Contract | `check-export-schema.mjs` | 2 | 0 | 0 | – |
+| | **Total** | | | **1,064** | **0** | **3** | |
 
-*Skipped-test accounting (`10` total):* `1` in `services-node-unit` (`python3` binary check in `messages.test.ts`), `6` in `integrity-python` (POSIX `chmod`/`fork`/non-elevated Windows symlink privilege — all `205/205` pass on Linux CI), and `3` in `web-playwright` (`2` touch-only checks skipped on desktop Chrome + `1` desktop viewport-fit check skipped on Pixel 7).
+The 3 skipped checks are two touch checks on the desktop and one desktop-size check on the phone; each runs on the other device. On Windows 7 more are skipped (`python3`, POSIX rights, `fork`, symbolic links).
 
-### 1.2 CI / Docker / Live-Stack Reference Suites (Verified in GitHub Actions or Recorded Evidence)
+### 1.2 Suites That Need a Running System
 
-| Suite | Layer | Tool | Passed | Failed | Recorded Evidence |
-|---|---|---|---:|---:|---|
-| Node services real PG/MQ/Redis integration | Integration | `node:test` + V8 LCOV | `16` | `0` | `86.9 %` lines (gate `≥ 84 %`; CI `integration`) |
-| PostgreSQL roles, constraints & triggers | Integration | `db/scripts/verify.sh` | `39` | `0` | `docs/backend/evidence/check-all-summary.txt`, CI `integration` |
-| Full-stack gateway end-to-end flow | E2E | `scripts/e2e.sh` | `28` | `0` | CI `integration` + live 19-container Docker Compose (R3) |
-| HTTP OpenAPI 3.0 contract test | Contract | `docs/api/tools/contract-test.mjs` | `103` | `0` | `docs/backend/evidence/check-all-summary.txt`, CI `integration` |
-| AsyncAPI 3.0 & message JSON schemas | Contract | `docs/api/tools/asyncapi-validate.mjs` | `1` | `0` | `docs/backend/evidence/check-all-summary.txt`, CI `integration` |
-| Fault-injection & DLQ resilience | Resilience | `scripts/resilience.mjs` | `11` | `0` | `docs/backend/evidence/resilience.txt` |
-| Azure deployment scripts (fake `az`) | Integration | `infra/scripts/test-scripts.sh` | `99` | `0` | CI `infra` (green run `#34` on `9dabe41`) |
-| Non-superuser PostgreSQL cloud setup | Integration | `db/cloud/test-cloud-setup.sh` | `17` | `0` | CI `db-cloud` (green run `#34`) |
-| Web nginx config template (real nginx) | Config | `web/scripts/test-nginx-template.sh` | `17` | `0` | CI `containers` (green run `#34`) |
-| Container image CVE scan (11 images) | Static & Config | `scripts/scan-images.sh` (Trivy `0.77.0`) | `11` | `0` | `docs/containerization/evidence/trivy-scan-2026-12-30.md`, CI `images` |
-| Docker build, size, memory & stop metrics | Runtime | `scripts/container-metrics.mjs` | `69` | `0` | `docs/containerization/evidence/container-metrics-2026-12-05.md` |
-| AI assistant scripted dialogs (fake LLM) | E2E / AI | `services/assistant/scripts/dialogs.py` | `17` | `0` | `docs/ai-assistant/evidence/dialogs-fake.md`, CI `assistant` |
-| AI assistant live Gemini dialogs (text + images) | E2E / AI (Live) | `services/assistant/scripts/dialogs.py` | `17` | `0` | `dialogs-gemini.md` (`15/15`, 25 Dec) + `dialog-image-gemini.md` (`2/2`, 30 Dec) |
-| **CI / Stack Reference Subtotal (13 suites)** | | | **`445`** | **`0`** | |
-| **Combined All Automated Checks (25 suites)** | | | **`1,472`** | **`0`** | **`1,472 / 1,472` executed (`100.0 %` pass rate)** |
+These results were recorded on the day shown; they are not part of the run above. The ten suites of 31 December ran on native processes without Docker ([transcript](evidence/stack-run-2026-12-31.txt)); the CI runs them on every push, except the fault injection.
+
+| Suite | Layer | Tool | Passed | Failed | Recorded | Evidence |
+|---|---|---|---:|---:|---|---|
+| Node integration (PostgreSQL, RabbitMQ, Redis) | Integration | `node:test` | 17 | 0 | 31 Dec | 86.1 % lines with the unit tests (gate 84); CI `integration` |
+| Database roles, constraints, triggers | Integration | `db/scripts/verify.sh` | 39 | 0 | 31 Dec | CI `integration` |
+| End-to-end flow through the gateway | E2E | `scripts/e2e.sh` | 28 | 0 | 31 Dec | CI `integration` |
+| OpenAPI contract | Contract | `contract-test.mjs` | 103 | 0 | 31 Dec | CI `integration` |
+| AsyncAPI and message schemas | Contract | `asyncapi-validate.mjs` | 1 | 0 | 31 Dec | CI `integration` |
+| Fault injection and dead letters | Resilience | `scripts/resilience.mjs` | 11 | 0 | 31 Dec | on demand only |
+| Azure deployment scripts (fake `az`) | Integration | `infra/scripts/test-scripts.sh` | 99 | 0 | 31 Dec | CI `infra` |
+| Database set-up without superuser | Integration | `db/cloud/test-cloud-setup.sh` | 17 | 0 | 31 Dec | CI `db-cloud` |
+| nginx template (real nginx) | Config | `test-nginx-template.sh` | 17 | 0 | 31 Dec | CI `containers` |
+| Assistant dialogs, scripted model | E2E / AI | `dialogs.py` | 17 | 0 | 31 Dec | CI `assistant` |
+| CVE scan of 11 images | Static & Config | `scripts/scan-images.sh` (Trivy 0.77.0) | 11 | 0 | 30 Dec | [scan](../containerization/evidence/trivy-scan-2026-12-30.md); CI `images` |
+| Docker build, size, memory, stop | Runtime | `scripts/container-metrics.mjs` | 69 | 0 | 5 Dec | [metrics](../containerization/evidence/container-metrics-2026-12-05.md), nine images of that day |
+| Assistant dialogs, live Gemini | E2E / AI (live) | `dialogs.py` | 17 | 0 | 25 and 30 Dec | `dialogs-gemini.md` (15), `dialog-image-gemini.md` (2) |
+| **Total (13 suites)** | | | **446** | **0** | | |
 
 ### 1.3 Specialized On-Demand Verification Runs
 
 | Check | Script | Result | Evidence |
 |---|---|---|---|
-| **Coverage Scaling Proof** | `node scripts/prove-coverage-scaling.mjs --write` | Node `79.05 % → 73.09 %` (`< 75 %` FAIL, exact denominator); Python `93.21 % → 85.96 %` (`< 88 %` FAIL, `0.0000 pp` err) | [`evidence/coverage-scaling-proof.txt`](evidence/coverage-scaling-proof.txt) |
-| **Mutation Testing** | `node scripts/mutation-check.mjs --write` | **`23 / 24` killed (`95.8 %` raw, `100.0 %` non-equivalent)** in `3.3 s` (`3,288 ms`); StrykerJS 10.3.0 trial `139 / 199` (`69.85 %`, not adopted due to 4 `npm audit` vulns) | [`evidence/mutation-results.md`](evidence/mutation-results.md), [advanced-checks.md](advanced-checks.md) |
+| **Coverage Scaling Proof** | `node scripts/prove-coverage-scaling.mjs --write` | An untested file lowers Node from 75.07 % to 71.05 %, inference from 92.72 % to 85.96 % and the web core from 94.09 % to 85.99 %; all three gates fail | [`evidence/coverage-scaling-proof.txt`](evidence/coverage-scaling-proof.txt) |
+| **Mutation Testing** | `node scripts/mutation-check.mjs --write` | **`23 / 24` killed (`95.8 %` raw, `100.0 %` non-equivalent)** in `3.3 s` (`3,288 ms`); StrykerJS 10.3.0 trial `139 / 199` (`69.85 %`, not adopted because of 4 `npm audit` findings) | [`evidence/mutation-results.md`](evidence/mutation-results.md), [`evidence/stryker-trial-2026-12-31.txt`](evidence/stryker-trial-2026-12-31.txt), [advanced-checks.md](advanced-checks.md) |
 | **Platform Load & Stress** | `node scripts/load-test-platform.mjs --write` | Gateway `509.5 req/s` (40 VUs, `p95 91.3 ms`); rate-limit exact `30×200 + 30×429`; 52-bin Surrogate `322.1 ms` p50 (1 VU) / `672.6 ms` p95 (2 VUs) → `1,341.8 ms` p95 (4 VUs) | [`evidence/load-test-results.md`](evidence/load-test-results.md) |
 | **Postman / Newman Live** | `npx newman run docs/testing/tools/exo-retrieval.postman_collection.json` | **`11 / 11` requests, `21 / 21` assertions passed, `0` failed** in `1,785 ms` against Docker Compose | [`evidence/newman-run-2026-12-16.txt`](evidence/newman-run-2026-12-16.txt) |
 | **Live Azure K1 / K4 / NFR-1** | `scripts/measure-kpi.mjs` (24 Dec 2026) | **K1 `4.3 min ≤ 20 min`**, **K4 `95.5 % ≥ 90 %`**, **NFR-1 `233 ms` median** (`1.0 vCPU`) | [`docs/cloud/evidence/kpi-reading-2026-12-24.md`](../cloud/evidence/kpi-reading-2026-12-24.md) |
 
 ---
 
-## 2. Real Defect Register (`DEF-001` – `DEF-039`)
+## 2. Defect Register (`DEF-001` – `DEF-060`)
 
-Every defect below was genuinely discovered during Cycles `C1`–`C5` and traced to `decisions log.md`, git history, or live exploratory session **`ET-06`** (`16 Dec 2026`). Machine-readable source: [`evidence/defects-and-cycles.json`](evidence/defects-and-cycles.json).
+Every defect comes from the project's decision logs, the git history, a CI/CD run or the live session **`ET-06`** (16 December). Counted is a fault in the product, its tests or its tooling that needed a change of code or configuration; a generated file that was not rebuilt before a push (`ci` #17, #24) and a limit of the Azure subscription (region refused) are not counted. Numbers follow the order of registration. Machine-readable source with root causes: [`evidence/defects-and-cycles.json`](evidence/defects-and-cycles.json).
 
-**Totals:** `39` defects (`4` Critical, `14` High, `14` Medium, `7` Low) · **`38` Fixed & Retested (`97.4 %`)** · **`1` Open** (`DEF-031` Medium free-tier concurrent latency; **`0` Critical, `0` High open**).
+**Totals:** 60 defects (4 Critical, 24 High, 21 Medium, 11 Low), 59 fixed (98.3 %), 1 open (`DEF-031`, Medium).
 
 | ID | Cycle | Subsystem | Severity | Discovery Phase | Summary | Fix Commit | Status & Regression Test |
 |---|---|---|---|---|---|---|---|
@@ -107,10 +108,31 @@ Every defect below was genuinely discovered during Cycles `C1`–`C5` and traced
 | **DEF-037** | C5 | `web` | Low | Live API/Runtime | Flush native `<Select>` arrows; `/registry` lacked column sorting & filter-preserving Back (`ET-06` `17:17`) | `8fb95e1` | Fixed & Retested (`field.tsx`, `registry.tsx`, `result-detail.tsx`, `results-and-registry.test.tsx`) |
 | **DEF-038** | C5 | `web` | Low | Live API/Runtime | `/assistant` Send button dropped below `<textarea>` baseline (`ET-06` `17:22`) | `8fb95e1` | Fixed & Retested (`assistant.tsx`, `assistant.test.tsx`) |
 | **DEF-039** | C5 | `web` | Low | Live API/Runtime | `/assistant` Add document dialog rendered native file button inside `<Input>` & free-text licence (`ET-06` `17:29`) | `8fb95e1` | Fixed & Retested (`upload-dialog.tsx`, `assistant.test.tsx`) |
+| **DEF-040** | C6 | `services-node` | Medium | Live API/Runtime | A stopped analytics service left browsers on a dead SSE stream, and open streams delayed its shutdown | `22d905f` | Fixed; check: services/gateway/src/app.test.ts (abrupt upstream SSE crash), services/analytics/src/analytics.test.ts, web/src/features/analytics/analytics.test.tsx |
+| **DEF-041** | C6 | `infra` | **High** | Live API/Runtime | First migration on Azure failed: no right on schema public | `59767a5` | Fixed; check: db/cloud/test-cloud-setup.sh (imitates the ownership) |
+| **DEF-042** | C6 | `infra` | **High** | Live API/Runtime | Azure refused the two TCP apps (RabbitMQ, Redis): ContainerAppInvalidSchema | `2c978e7` | Fixed; check: none offline (Bicep compiles both forms); every deployment by cd checks it |
+| **DEF-043** | C6 | `infra` | **High** | Live API/Runtime | Services could not reach RabbitMQ and Redis on Azure | `49c7fac` | Fixed; check: none offline; the health check and smoke test of cd check it |
+| **DEF-044** | C6 | `web` | **High** | Live API/Runtime | Every /api request through the public address got HTTP 426 | `a9c1aff` | Fixed; check: web/scripts/test-nginx-template.sh (HTTP version check) |
+| **DEF-045** | C6 | `web` | Medium | CI Pipeline | Playwright tests timed out on the slower CI runner | `e57291f` | Fixed; check: web/playwright.config.ts (2 retries and 10 s in CI) |
+| **DEF-046** | C6 | `infra` | Medium | Cross-OS/Windows | Deployment and measurement scripts failed in Git Bash on Windows | `cdac2b9` | Fixed; check: infra/scripts/test-scripts.sh (CR LF case) |
+| **DEF-047** | C6 | `inference` | **High** | Live API/Runtime | Median model call of 7.0 s on Azure at 0.25 vCPU; the KPI run ran into its time limit | `72d22ad` | Fixed; check: scripts/bench-inference-threads.py (measurement); check-containers.mjs does not check it |
+| **DEF-048** | C6 | `services-node` | **High** | Live API/Runtime | Large responses were cut on Azure: blank public API page of the registry, K4 export blocked | `5ac585e` | Fixed; check: services/gateway/src/app.test.ts (kept-alive connection, 3 tests) |
+| **DEF-049** | C6 | `assistant` | Low | Cross-OS/Windows | The live dialog script lost its transcript on a Windows console | `a78952a` | Fixed; check: services/assistant/tests/test_scripts.py |
+| **DEF-050** | C6 | `assistant` | Medium | Live API/Runtime | Tool results reached the model without parameter names, and long result lists were cut after two items | `83b8007` | Fixed; check: services/assistant/tests/test_units.py (the double is compared with the published schemas) |
+| **DEF-051** | C6 | `infra` | Low | Live API/Runtime | The query for task times of the usability test failed on Azure | `893243d` | Fixed; check: scripts/ux-times.test.mjs |
+| **DEF-052** | C6 | `containers` | **High** | Unit/Local | The first CVE scan failed: images had fixable HIGH and CRITICAL findings | `d419809` | Fixed; check: scripts/scan-images.sh in CI job images |
+| **DEF-053** | C6 | `assistant` | **High** | Unit/Local | The assistant did not become healthy on an empty volume at 0.5 vCPU (over 80 s) | `d419809` | Fixed; check: none automatic; measured 19.45 s after the fix |
+| **DEF-054** | C6 | `services-node` | Medium | CI Pipeline | The dependency audit failed on a new advisory for minimatch (GHSA-p9q2-3w37-w9wr) | `9dabe41` | Fixed; check: npm audit in CI job node |
+| **DEF-055** | C6 | `assistant` | **High** | Code Review | The name of an uploaded image was written into the trusted part of the prompt (found before the commit) | `b36b2f3` | Fixed; check: services/assistant/tests (hostile image file names never enter the prompt) |
+| **DEF-056** | C6 | `web` | Low | CI Pipeline | Four files of web/ were not formatted, so the later steps of the job did not run | `c1e95d8` | Fixed; check: Prettier check in CI job web |
+| **DEF-057** | C6 | `tooling` | Medium | CI Pipeline | The JUnit runner refused a second start directory on Python 3.12.3 and reported success for a run without tests | 31 Dec review | Fixed; check: scripts/test_unittest_junit.py |
+| **DEF-058** | C6 | `tooling` | Medium | Code Review | The Node coverage gate (75 %) was set from a Node 24 measurement (79.0 %); on Node 22, which the CI runs, the value was 75.1 % | 31 Dec review | Fixed; check: services/scripts/coverage.mjs prints the version and a note when it is not 22 |
+| **DEF-059** | C6 | `tooling` | Low | Code Review | The coverage scaling proof gave 93.21 % for the inference service instead of 92.72 % | 31 Dec review | Fixed; check: scripts/prove-coverage-scaling.mjs reads the totals of coverage.py |
+| **DEF-060** | C6 | `infra` | **High** | Live API/Runtime | The first deployment could not sign in to Azure | `00ff97c` | Fixed; check: none offline; the login step of every cd run checks it |
 
 ---
 
 ## 3. Exit Criteria & Release Readiness Verdict
 
-- **Automated Testing (Criterion 16):** **READY.** All 12 local offline suites (`1,027` checks) and all 13 CI/stack reference suites (`445` checks) pass (`1,472 / 1,472 = 100.0 %`); all 7 gated suites clear tightened CI coverage gates (`79.0 %`–`97.0 %`); CI uploads JUnit XML, failure coverage, Playwright HTML report, and retried traces with 90-day retention.
-- **Qualitative / Quantitative Testing (Criterion 17):** **COMPLETE WITH `0` OPEN CRITICAL / HIGH DEFECTS.** All 30 requirements traced (`17 PASS`, `7 PARTIAL`, `6 NOT EXECUTED`); `38 / 39` real defects closed (`97.4 %`); live Azure K1 (`4.3 min`) and K4 (`95.5 %`) passed on 24 Dec. Remaining open items: NFR-6 external volunteer test (`≥ 3` volunteers), NFR-5 final availability summary (window from 9 Jan), and `DEF-031` (Medium free-tier concurrent Gemini latency).
+- **Automated testing (Criterion 16): ready.** All suites pass, the seven gated suites are above their gates (75.1 %–97 % against 73 %–94 %), and the CI keeps JUnit, coverage, the Playwright report and traces for 90 days on green and red runs. `ci` #36 of 30 December was red because of `DEF-057`; the fix is part of the review of 31 December.
+- **Qualitative and quantitative testing (Criterion 17): complete with listed gaps.** 30 requirements are traced (17 PASS, 7 PARTIAL, 6 NOT EXECUTED); no Critical or High defect is open. Still open: the volunteer test of NFR-6, the availability result of NFR-5 (from 9 January) and `DEF-031`. All limits: [limitations.md](limitations.md).

@@ -6,7 +6,7 @@ This document answers how each runtime measures code coverage, which files are e
 
 | Subsystem | Tool & Config | Metrics Counted | Unimported Source Files? | CI Gate |
 |---|---|---|---|---|
-| `services/` (unit) | `node:test` + V8 `--experimental-test-coverage` (`services/scripts/coverage.mjs`) | Lines, branches, functions (LCOV) | **Yes — 0 %** (`coverage.mjs` walks `PACKAGES` and adds non-empty, non-comment lines of unloaded `.ts` files) | `≥ 75 %` L / `≥ 80 %` B / `≥ 72 %` F |
+| `services/` (unit) | `node:test` + V8 `--experimental-test-coverage` (`services/scripts/coverage.mjs`) | Lines, branches, functions (LCOV) | **Yes — 0 %** (`coverage.mjs` walks `PACKAGES` and adds non-empty, non-comment lines of unloaded `.ts` files) | `≥ 73 %` L / `≥ 80 %` B / `≥ 72 %` F |
 | `services/` (unit + int) | Same script with `--integration` against real PG/MQ/Redis (`ci.yml` `integration`) | Lines, branches, functions (LCOV) | **Yes — 0 %** | `≥ 84 %` L / `≥ 80 %` B / `≥ 78 %` F |
 | `web/` (all `web/src/` + core) | Vitest 2.1 + `@vitest/coverage-v8` (`web/vite.config.ts`, `web/scripts/coverage.mjs`) | Lines, branches, functions on **both** all `web/src/` and core (`api+features+lib+stores`) | **Yes — 0 %** (`coverage.all: true`, `reportOnFailure: true`) | `≥ 88 %` L / `≥ 80 %` B / `≥ 80 %` F (both scopes) |
 | `services/inference/` | `coverage.py` (`services/inference/.coveragerc`, `branch = True`) | Combined `(covered_stmts + covered_branches) / (stmts + branches)` | **Yes — 0 %** (`source = .`) | `≥ 88 %` |
@@ -26,26 +26,23 @@ Because every runtime includes unimported source files in the denominator at `0 
 
 $$\text{coverage}_{\text{new}} = \frac{\text{covered}}{\text{total} + \text{new}}$$
 
-`scripts/prove-coverage-scaling.mjs` proves this empirically in isolated temporary copies (never modifying the repository working tree; full transcript in [`evidence/coverage-scaling-proof.txt`](evidence/coverage-scaling-proof.txt)):
+`scripts/prove-coverage-scaling.mjs` checks this in temporary copies and never changes the working tree. Run of 31 December 2026 on Linux with Node 22 and Python 3.12 (transcript: [`evidence/coverage-scaling-proof.txt`](evidence/coverage-scaling-proof.txt)):
 
-1. **Node services (`services/scripts/coverage.mjs`, gate `≥ 75 %` lines):**
-   - Baseline: `5,602 / 7,087` lines = **`79.05 %`** (exit `0` → PASS).
-   - Added `catalog/src/untested-scaling-demo.ts` (`587` non-comment lines, `0` tests).
-   - Formula prediction: `5,602 / (7,087 + 587) = 73.00 %`.
-   - Measured after add: `5,609 / 7,674` lines = **`73.09 %`** (exit `1` → FAIL: `Coverage below the threshold: lines 73.1 % < 75 %`). Denominator grew by the exact `587` lines (`7,087 → 7,674`); the `+7` covered lines (`+0.09 pp`) come from timing-dependent retry/backoff lines between runs, and the new file appeared explicitly as `0.0 % (not loaded by any test)`.
-2. **Python inference (`coverage.py`, `branch = True`, `fail_under = 88`):**
-   - Baseline: `1,139 / 1,222` statement+branch units = **`93.21 %`** (reported `93 %`, exit `0` → PASS).
-   - Added `untested_scaling_demo.py` (`103` executable statements, `0` branches, `0` tests).
-   - Formula prediction: `1,139 / (1,222 + 103) = 85.96 %`.
-   - Measured after add: `1,139 / 1,325` = **`85.96 %`** (reported `85 %`, exit `2` → FAIL: `Coverage failure: total of 85 is less than fail-under=88`, difference **`0.0000 pp`**).
-3. **Web frontend (`web/scripts/coverage.mjs`, Vitest V8 `all: true`, gate `≥ 88 %`):**
-   - Uses the same temp-copy proof logic in `prove-coverage-scaling.mjs` (on Windows inside a restricted sandbox, creating a `node_modules` directory junction returns `EPERM`, so the script records that note cleanly and executes the Web proof when run on Linux or outside the sandbox).
+| Component | Before | Added, untested | Formula | Measured | Gate |
+|---|---:|---:|---:|---:|---|
+| Node services (lines) | 5,320 / 7,087 = 75.07 % | 406 lines | 71.00 % | 71.05 % | `≥ 73 %` → **fails** |
+| Inference (statements + branches) | 1,133 / 1,222 = 92.72 % | 96 statements | 85.96 % | 85.96 % | `≥ 88 %` → **fails** |
+| Web core (lines) | 2,835 / 3,013 = 94.09 % | 284 lines | 85.99 % | 85.99 % | `≥ 88 %` → **fails** |
 
-## 4. Two Coverage Gaps Closed in R5
+The Node result differs from the formula by 0.05 points because four retry and timeout lines were hit in one run and not in the other. The same 284 lines lower all of `web/src/` only from 95.61 % to 91.88 %, which still passes: this is why the core has its own gate.
+
+**The Node.js version changes the number, not the tests.** For one commit, Node 22 reports 75.1 % of lines and Node 24 reports 79.1 % (unit + integration: 86.1 % and 89.5 %): the two versions map the V8 data to source lines differently, for example `analytics/src/types.ts` counts 17.0 % on Node 22 and 97.8 % on Node 24. The CI runs Node 22, so all gates and all numbers in these documents are from Node 22; `coverage.mjs` prints its version and a note when it is another one. Until 31 December the gate had been set from a Node 24 value and left a margin of 0.1 points in the CI (`DEF-058`).
+
+## 4. Two Coverage Gaps Closed on 30–31 December 2026
 
 1. **Workspace-list sync guard (`services/scripts/coverage.mjs` + `coverage.test.mjs`):** Previously, `PACKAGES` in `coverage.mjs` was a hand-maintained array; adding a workspace to `services/package.json` without updating `PACKAGES` silently excluded that service from coverage. `verifyPackagesMatchWorkspaces()` now compares `PACKAGES` against `services/package.json` `"workspaces"` on every run and fails with exit `1` on any mismatch, backed by 3 unit tests in `services/scripts/coverage.test.mjs` (executed in CI `node` job).
-2. **Tightened CI coverage gates:** Previously, thresholds sat `15–25 pp` below measured values (`70 %` for Web at `95 %`, `80 %` for Python at `91–93 %`), letting large untested features slip through without failing CI. Every gate is now tightened to `4–7 pp` below its measured baseline (all still well above the `70 %` diploma minimum):
-   - Node unit: `70 → 75 %` L (`80 %` B / `72 %` F); Node unit+int: `80 → 84 %` L (`80 %` B / `78 %` F).
+2. **Tightened CI coverage gates:** Previously, thresholds sat up to `25 pp` below measured values (`70 %` for Web at `95 %`, `80 %` for Python at `91–93 %`), letting large untested features slip through without failing CI. Every gate is now `2–8 pp` below the value measured with the versions of the CI (all above the `70 %` diploma minimum):
+   - Node unit: `70 → 73 %` L (`80 %` B / `72 %` F); Node unit+int: `80 → 84 %` L (`80 %` B / `78 %` F).
    - Web (all `web/src/` and core): `70 → 88 %` L (`80 %` B / `80 %` F).
    - Inference: `80 → 88 %`; Assistant: `80 → 86 %`; ML: `80 → 88 %`; Integrity: `90 → 94 %`.
 

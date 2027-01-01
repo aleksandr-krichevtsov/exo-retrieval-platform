@@ -2,14 +2,14 @@
 
 This document answers what is intentionally excluded from testing, which earlier Cycle-5 gaps were closed in December 2026, and which items remain open before the final defense. It concludes with prioritized next steps, cited standards and tool documentation, and our AI-tool disclosure.
 
-## 1. Closed Since Cycle 5 (19–30 December 2026)
+## 1. Closed Since Cycle 5 (19–31 December 2026)
 
 Earlier drafts (Cycle 5, 16 Dec 2026) listed cloud deployment and five `ET-06` exploratory bugs as open. Those are now resolved:
 
 - **Live Azure deployment & K1/K4 benchmark:** deployed on **19 Dec 2026** (`cd.yml` `#27`, `#32`, refused bad tag `#33`, smoke `10/10`); live 1,000-spectrum benchmark on **24 Dec 2026** passed **K1 (`4.3 min ≤ 20 min`)**, **K4 (`95.5 % ≥ 90 %`)**, and **NFR-1 (`233 ms` median at 1.0 vCPU)** ([docs/cloud/README.md](../cloud/README.md), [kpi-reading-2026-12-24.md](../cloud/evidence/kpi-reading-2026-12-24.md)).
-- **`ET-06` live exploratory defects (`DEF-035`–`DEF-039`):** all five fixed with automated regression tests on 29 Dec 2026 (`8fb95e1`, `6c4ed47`), bringing open Critical and High defects to **`0`**.
+- **`ET-06` live exploratory defects (`DEF-035`–`DEF-039`):** all five fixed with automated regression tests on 29 Dec 2026 (`8fb95e1`, `6c4ed47`), so no Critical or High defect is open.
 - **AI assistant live dialogs & image input:** text/tool dialogs re-run on 25 Dec passed **`15/15`** (`dialogs-gemini.md`); ephemeral PNG/JPEG image input added and verified live **`2/2`** on 30 Dec (`dialog-image-gemini.md`).
-- **Testing infrastructure (R5, 30 Dec):** tightened all 7 coverage gates, added `PACKAGES === workspaces` guard, JUnit XML & failure-coverage uploads, `playwright-report` + retried traces, `fast-check` & `Hypothesis` property tests, and full SQL-guard state-machine tests.
+- **Testing infrastructure (30–31 Dec):** tightened all 7 coverage gates, added `PACKAGES === workspaces` guard, JUnit XML & failure-coverage uploads, `playwright-report` + retried traces, `fast-check` & `Hypothesis` property tests, and full SQL-guard state-machine tests.
 
 ## 2. Current Scope Exclusions and Open Limitations
 
@@ -21,8 +21,11 @@ Earlier drafts (Cycle 5, 16 Dec 2026) listed cloud deployment and five `ET-06` e
 6. **`web/` dependency audit & Web Worker in jsdom:** `web/` reports 34 pre-existing `npm audit` findings (4 high in prod deps; [docs/cicd/README.md](../cicd/README.md) Limitation #9) and is not gated on `npm audit`. In Vitest jsdom coverage, the 40-line `web/src/features/retrieval/check.worker.ts` stays at `0 %` (its validation core `spectrum-csv.ts` is `100 %` lines and the real worker runs in Chromium via Playwright).
 7. **Browser & hardware coverage:** Playwright runs Chromium (Desktop Chrome + Pixel 7); Firefox, WebKit/Safari, physical foldable hardware, and native mobile keyboards are untested.
 8. **AI assistant free-tier concurrent latency (`DEF-031`, Medium, open):** 12-user concurrent burst measured `p95 = 13.03 s > 10 s` under free-tier RPM limits (`loadtest-gemini.md`); Gemini-embedding RAG evaluation stopped on free-tier quota.
-9. **Mutation testing tool choice:** `@stryker-mutator/core@10.3.0` was trialed (`139/199 = 69.85 %`) but not added to `services/package.json` because it introduces 4 moderate `npm audit` vulnerabilities that fail CI ([advanced-checks.md](advanced-checks.md)).
+9. **Mutation testing tool choice:** `@stryker-mutator/core@10.3.0` was trialed (`139/199 = 69.85 %`) but not added to `services/package.json` because it brings 4 moderate `npm audit` findings that fail the CI; the assertion gaps it showed in `export-format`, `rate-limiter` and `spectrum-csv` are still open ([advanced-checks.md](advanced-checks.md)).
 10. **SonarCloud gate:** `sonarcloud` job runs as a gate only after `SONAR_TOKEN` is configured by the repository owner.
+11. **Results of different days:** the 1,064 checks of [metrics.md](metrics.md) are one run. The 446 stack results are not: ten suites are from 31 December, the image scan from 30 December, the live Gemini dialogs from 25 and 30 December, and the container metrics from 5 December, before the images were changed. No pass rate is given for the sum.
+12. **One unexplained failure:** in 1 of 20 runs of the integration suite on 31 December one of 147 tests failed after a restart of the broker. It did not come back and its output was not kept ([evidence](evidence/stack-run-2026-12-31.txt)).
+13. **Cloud-only faults:** five defects of the first deployment (`DEF-041`–`DEF-044`, `DEF-060`) and one found by the KPI run of 24 December (`DEF-048`) passed every local check; for `DEF-042`, `DEF-043` and `DEF-060` only a deployment can show a return.
 
 ## 3. Prioritized Next Steps
 
@@ -34,5 +37,5 @@ Earlier drafts (Cycle 5, 16 Dec 2026) listed cloud deployment and five `ET-06` e
 ## 4. References and AI Tools
 
 - **Standards & literature:** ISTQB CTFL Syllabus v4.0 (2023); Martin, R. C. (2008) *Clean Code* (FIRST); Nielsen, J. (1994) *10 Usability Heuristics*; Wharton et al. (1994) *The Cognitive Walkthrough Method*; W3C WCAG 2.1 AA (2018); W3C PROV-DM (2013); EHU/ESDC Diploma Project Knowledge Base (*Auto Tests* & *Testing* rubrics).
-- **Opened official tool docs (for design decisions):** Node.js 22 LTS Test Runner (`node:test`, built-in JUnit reporter), Vitest 2.1 Coverage (`reportOnFailure`), Playwright (`devices`, `trace: 'retain-on-failure-and-retries'`), Cypress (`cy.viewport`), GitHub Actions (`upload-artifact` 90-day retention ceiling), StrykerJS (`command` test runner).
-- **Use of AI tools:** Claude (Anthropic) and Antigravity (Google) assisted with test harnesses, scripts, diagrams, documentation, and read-only reviews. Every number, command output, API run ID, and defect record comes strictly from executed commands, git history, or opened sources; the author reviews and approves every commit.
+- **Opened official tool docs (for design decisions):** Node.js 22 LTS Test Runner (`node:test`, built-in JUnit reporter), Vitest 2.1 Coverage (`reportOnFailure`), Playwright (`devices`, `trace: 'retain-on-failure-and-retries'`), Cypress (`cy.viewport`), GitHub Actions (`upload-artifact` 90-day retention ceiling), StrykerJS (`tap-runner`, `command` runner), Python `unittest` (`TestLoader.discover`).
+- **Use of AI tools:** Claude (Anthropic) and Antigravity (Google) assisted with test harnesses, scripts, diagrams, documentation, and read-only reviews. Numbers, run IDs and defect records come from executed commands, the git history or opened sources. The author reviews and approves every commit.

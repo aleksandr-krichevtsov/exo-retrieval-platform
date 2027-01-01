@@ -55,7 +55,8 @@ flowchart TB
 | **Contracts & schemas** | Ajv OpenAPI (`contract-test.mjs`), AsyncAPI (`asyncapi-validate.mjs`), Export JSON Schema | CI (`node`, `integration`) + Local | `node scripts/check-export-schema.mjs --from-code services/registry/dist/export-format.js` |
 | **Full-stack E2E & Newman** | `scripts/e2e.sh`; Postman v2.1 + Newman (`tools/exo-retrieval.postman_collection.json`) | `e2e.sh` in CI (`integration`) + Local; Newman local | `bash scripts/e2e.sh http://localhost:8080`; `npx newman run ...` |
 | **Mutation, load & resilience** | `scripts/mutation-check.mjs`, `scripts/load-test-platform.mjs`, `tests/load/gateway-load.k6.js`, `scripts/resilience.mjs` | **Local / on demand only** | `node scripts/mutation-check.mjs --write`; `node scripts/load-test-platform.mjs --write` |
-| **Coverage scaling & links** | `scripts/prove-coverage-scaling.mjs`, `scripts/check-testing-links.mjs` | **Local / on demand only** | `node scripts/prove-coverage-scaling.mjs --write`; `node scripts/check-testing-links.mjs` |
+| **Coverage scaling proof** | `scripts/prove-coverage-scaling.mjs` | **Local / on demand only** | `node scripts/prove-coverage-scaling.mjs --write` |
+| **Measurement & CI helper scripts, doc links** | `scripts/*.test.mjs`, `scripts/test_unittest_junit.py`, `scripts/check-testing-links.mjs` | CI (`infra`) + Local | `node --test scripts/*.test.mjs`; `node scripts/check-testing-links.mjs` |
 
 ## 3. Naming Conventions and Test Doubles
 
@@ -73,8 +74,8 @@ Isolated offline suites rely on explicit doubles: virtual clocks (`rate-limiter.
 | Property | GitHub Actions CI (`ci.yml`, `integrity.yml`) | Local Workstation (Author's Machine) |
 |---|---|---|
 | **OS & Runner** | Ubuntu 24.04 (`ubuntu-24.04`, 4 vCPU / 16 GiB) | Windows 11 (`win32 10.0.26300`), Ryzen 7 7840HS (16 threads), 15.3 GiB RAM |
-| **Node.js** | **Node 22 LTS** (`NODE_VERSION: "22"`, `actions/setup-node`) | **Node `v24.20.0`** (local workstation runtime) |
-| **Python** | **Python 3.12** (`PYTHON_VERSION: "3.12"`) | Python 3.12 (`inference`, `assistant`, `ml`), Python 3.13 (`integrity`) |
+| **Node.js** | **Node 22 LTS** (`NODE_VERSION: "22"`, `actions/setup-node`) | **Node `v24.20.0`**: shows about 4 points more line coverage than Node 22 for the same code ([coverage.md](coverage.md) §3) |
+| **Python** | **Python 3.12** (`PYTHON_VERSION: "3.12"`); job `infra` uses the Python 3.12.3 of the runner image | Python 3.12 (`inference`, `assistant`, `ml`), Python 3.13 (`integrity`) |
 | **Browser** | Playwright Chromium (`--with-deps chromium`), `retries: 2` | Playwright Chromium (`chromium-1248`, `PLAYWRIGHT_CHROMIUM_PATH`), `retries: 0` |
 | **Backing Services** | Ephemeral service containers: PG 16, RabbitMQ 3.13.7, Redis 8.2.12 | Local fakes for offline suites; Docker Compose for full-stack checks |
 | **Path & OS Parity** | POSIX `/home/runner/work/...`; **0 OS skips** | Path with space (`DIPLOMA PROJECT`) tests path safety (`DEF-021`/`DEF-025`); 7 Windows-only skips (`1` `python3` in Node `messages.test.ts`, `6` POSIX `chmod`/symlink/`fork` in `integrity`) + `3` viewport-specific skips in Playwright (`2` desktop-touch + `1` mobile desktop-fit; `10` skips total, all run on Linux CI or paired device) |

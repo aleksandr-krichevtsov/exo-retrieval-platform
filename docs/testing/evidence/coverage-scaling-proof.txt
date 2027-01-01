@@ -1,6 +1,6 @@
 # Coverage Scaling Proof (`scripts/prove-coverage-scaling.mjs`)
 
-Executed on 2026-12-30T10:08:45.947Z (win32, Node v24.20.0) in isolated temporary copies.
+Executed on 2026-12-31T16:30:12.781Z (linux, Node v22.24.0) in isolated temporary copies.
 Repository working tree was not modified.
 
 Formula under test: adding `new` untested executable lines/units to a component with `covered / total`
@@ -8,26 +8,31 @@ changes its coverage to `covered / (total + new)` because Node (`services/script
 Python (`coverage.py` with `source = ...`), and Vitest V8 (`coverage.all: true`) all include unimported
 source files in the denominator at 0 %.
 
-## 1. Node services (`services/scripts/coverage.mjs`, gate >= 75 % lines)
+## 1. Node services (`services/scripts/coverage.mjs`, gate >= 73 % lines)
 
-- Baseline:           5602 / 7087 lines = 79.05 % (exit 0 -> PASS)
-- Added untested file: `catalog/src/untested-scaling-demo.ts` (587 non-comment lines, 0 tests)
-- Formula prediction:  5602 / (7087 + 587) = 73.00 %
-- Measured after add:  5609 / 7674 lines = 73.09 % (exit 1 -> FAIL)
-- Difference (meas - pred): 0.0912 pp
+- Baseline:           5320 / 7087 lines = 75.07 % (exit 0 -> PASS)
+- Added untested file: `catalog/src/untested-scaling-demo.ts` (406 non-comment lines, 0 tests)
+- Formula prediction:  5320 / (7087 + 406) = 71.00 %
+- Measured after add:  5324 / 7493 lines = 71.05 % (exit 1 -> FAIL)
+- Difference (meas - pred): 0.0534 pp
 - Summary row:         catalog/src/untested-scaling-demo.ts          0.0    100.0     100.0  (not loaded by any test)
-- Gate message:        Coverage below the threshold: lines 73.1 % < 75 %
+- Gate message:        Coverage below the threshold: lines 71.1 % < 73 %
 
 ## 2. Python inference service (`coverage.py`, `.coveragerc` `branch = True`, `fail_under = 88`)
 
-- Baseline:           1139 / 1222 stmt+branch units = 93.21 % (reported 93 %, exit 0 -> PASS)
-- Added untested file: `untested_scaling_demo.py` (103 executable statements, 0 branches, 0 tests)
-- Formula prediction:  1139 / (1222 + 103) = 85.96 %
-- Measured after add:  1139 / 1325 = 85.96 % (reported 85 %, exit 2 -> FAIL)
+- Baseline:           1133 / 1222 stmt+branch units = 92.72 % (reported 93 %, exit 0 -> PASS)
+- Added untested file: `untested_scaling_demo.py` (96 executable statements, 0 branches, 0 tests)
+- Formula prediction:  1133 / (1222 + 96) = 85.96 %
+- Measured after add:  1133 / 1318 = 85.96 % (reported 86 %, exit 2 -> FAIL)
 - Difference (meas - pred): 0.0000 pp
-- Report row:          untested_scaling_demo.py     103    103      0      0     0%   1-103
-- Gate message:        Coverage failure: total of 85 is less than fail-under=88
+- Report row:          untested_scaling_demo.py      96     96      0      0     0%   1-96
+- Gate message:        Coverage failure: total of 86 is less than fail-under=88
 
 ## 3. Web frontend (`web/scripts/coverage.mjs`, Vitest + V8 `all: true`, gate >= 88 % lines)
 
-- Note: skipped in this restricted sandbox because creating a directory junction for `web/node_modules` returned `EPERM`; run outside the sandbox to execute the Web temp-copy proof as well.
+- Baseline core:       2835 / 3013 lines = 94.09 %; all web/src/: 6701 / 7009 = 95.61 % (exit 0 -> PASS)
+- Added untested file: `src/lib/untested-scaling-demo.ts` (284 V8-counted executable lines, 0 covered = 0 %)
+- Formula prediction:  core 2835 / (3013 + 284) = 85.99 %; all 6701 / (7009 + 284) = 91.88 %
+- Measured after add:  core 2835 / 3297 = 85.99 %; all 6701 / 7293 = 91.88 % (exit 1 -> FAIL)
+- Difference (meas - pred): core 0.0000 pp, all 0.0000 pp
+- Gate message:        Web coverage below threshold: core lines 86.0 % < 88 %

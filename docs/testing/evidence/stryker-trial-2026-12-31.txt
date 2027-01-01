@@ -1,0 +1,118 @@
+StrykerJS trial of 31 December 2026 (repeat of the trial of 30 December, output kept this time)
+
+Scratch folder outside the repository: copies of the compiled modules spectrum-csv.js, rate-limiter.js, export-format.js and their test files
+(node:test), fast-check and pure-rand from services/node_modules; v22.24.0; @stryker-mutator/core 10.3.0, @stryker-mutator/tap-runner 10.3.0.
+
+## stryker.cmd.json
+
+{"packageManager":"npm","testRunner":"command","commandRunner":{"command":"node --test m/*/*.test.js"},"coverageAnalysis":"off","mutate":["m/retrieval/spectrum-csv.js","m/gateway/rate-limiter.js","m/registry/export-format.js"],"reporters":["clear-text"],"concurrency":2,"disableTypeChecks":false}
+
+Ran 1.00 tests per mutant on average.
+-------------------|------------------|----------|-----------|------------|----------|----------|
+                   | % Mutation score |          |           |            |          |          |
+File               |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
+-------------------|--------|---------|----------|-----------|------------|----------|----------|
+All files          |  69.85 |   69.85 |      139 |         0 |         60 |        0 |        0 |
+ gateway           |  65.71 |   65.71 |       23 |         0 |         12 |        0 |        0 |
+  rate-limiter.js  |  65.71 |   65.71 |       23 |         0 |         12 |        0 |        0 |
+ registry          |  53.73 |   53.73 |       36 |         0 |         31 |        0 |        0 |
+  export-format.js |  53.73 |   53.73 |       36 |         0 |         31 |        0 |        0 |
+ retrieval         |  82.47 |   82.47 |       80 |         0 |         17 |        0 |        0 |
+  spectrum-csv.js  |  82.47 |   82.47 |       80 |         0 |         17 |        0 |        0 |
+-------------------|--------|---------|----------|-----------|------------|----------|----------|
+Done in 38 seconds.
+
+## stryker.tap.json
+
+{"packageManager":"npm","testRunner":"tap","plugins":["@stryker-mutator/tap-runner"],"tap":{"testFiles":["m/*/*.test.js"]},"coverageAnalysis":"perTest","mutate":["m/retrieval/spectrum-csv.js","m/gateway/rate-limiter.js","m/registry/export-format.js"],"reporters":["clear-text"],"concurrency":2,"disableTypeChecks":false}
+
+Ran 1.07 tests per mutant on average.
+-------------------|------------------|----------|-----------|------------|----------|----------|
+                   | % Mutation score |          |           |            |          |          |
+File               |  total | covered | # killed | # timeout | # survived | # no cov | # errors |
+-------------------|--------|---------|----------|-----------|------------|----------|----------|
+All files          |  69.85 |   70.92 |      139 |         0 |         57 |        3 |        0 |
+ gateway           |  65.71 |   67.65 |       23 |         0 |         11 |        1 |        0 |
+  rate-limiter.js  |  65.71 |   67.65 |       23 |         0 |         11 |        1 |        0 |
+ registry          |  53.73 |   55.38 |       36 |         0 |         29 |        2 |        0 |
+  export-format.js |  53.73 |   55.38 |       36 |         0 |         29 |        2 |        0 |
+ retrieval         |  82.47 |   82.47 |       80 |         0 |         17 |        0 |        0 |
+  spectrum-csv.js  |  82.47 |   82.47 |       80 |         0 |         17 |        0 |        0 |
+-------------------|--------|---------|----------|-----------|------------|----------|----------|
+Done in 8 seconds.
+
+## npm i -D @stryker-mutator/core@10.3.0 in an empty project
+
+196 installed paths (npm ls --all --parseable)
+minimatch 7.0.0 - 11.0.7
+minimatch has potential denial of service via globparts amplification - https://github.com/advisories/GHSA-g3hv-75wg-m249
+minimatch: minimatch.escape() output matches more or less than the literal input - https://github.com/advisories/GHSA-c859-jr93-m5j4
+qs 2.2.5 - 6.16.0
+qs has a remotely triggerable DoS: qs.stringify crashes with TypeError on null/undefined entries in comma-format arrays when encodeValuesOnly is set - https://github.com/advisories/GHSA-q8mj-m7cp-5q26
+qs array-limit bypass via bracket-key comma parsing - https://github.com/advisories/GHSA-x5fp-wj9c-mxmx
+qs: Denial of Service via Attacker Controlled isBuffer - https://github.com/advisories/GHSA-4mjr-xmp4-gh2g
+qs : qs.stringify with arrayFormat 'comma' throws an uncaught TypeError on array elements carrying a non-callable own toString (DoS) - https://github.com/advisories/GHSA-6pq8-jhm2-2vcw
+4 moderate severity vulnerabilities
+
+## Mutants that survived the command run (60): kind, file:line:column, original line
+
+StringLiteral | m/gateway/rate-limiter.js:2:32 | Object.defineProperty(exports, "__esModule", { value: true });
+ObjectLiteral | m/gateway/rate-limiter.js:2:46 | Object.defineProperty(exports, "__esModule", { value: true });
+BooleanLiteral | m/gateway/rate-limiter.js:2:55 | Object.defineProperty(exports, "__esModule", { value: true });
+ArrowFunction | m/gateway/rate-limiter.js:13:44 | constructor(perMinute, capacity, now = () => Date.now()) {
+ArithmeticOperator | m/gateway/rate-limiter.js:22:56 | b.tokens = Math.min(this.capacity, b.tokens + ((t - b.updated) / 60_000) * this.perMinute);
+ArithmeticOperator | m/gateway/rate-limiter.js:22:57 | b.tokens = Math.min(this.capacity, b.tokens + ((t - b.updated) / 60_000) * this.perMinute);
+ArithmeticOperator | m/gateway/rate-limiter.js:29:26 | return Math.ceil(((1 - b.tokens) / this.perMinute) * 60);
+ArithmeticOperator | m/gateway/rate-limiter.js:29:28 | return Math.ceil(((1 - b.tokens) / this.perMinute) * 60);
+ConditionalExpression | m/gateway/rate-limiter.js:35:17 | if (b.tokens + ((t - b.updated) / 60_000) * this.perMinute >= this.capacity)
+EqualityOperator | m/gateway/rate-limiter.js:35:17 | if (b.tokens + ((t - b.updated) / 60_000) * this.perMinute >= this.capacity)
+ArithmeticOperator | m/gateway/rate-limiter.js:35:29 | if (b.tokens + ((t - b.updated) / 60_000) * this.perMinute >= this.capacity)
+ArithmeticOperator | m/gateway/rate-limiter.js:35:30 | if (b.tokens + ((t - b.updated) / 60_000) * this.perMinute >= this.capacity)
+StringLiteral | m/registry/export-format.js:2:32 | Object.defineProperty(exports, "__esModule", { value: true });
+ObjectLiteral | m/registry/export-format.js:2:46 | Object.defineProperty(exports, "__esModule", { value: true });
+BooleanLiteral | m/registry/export-format.js:2:55 | Object.defineProperty(exports, "__esModule", { value: true });
+ConditionalExpression | m/registry/export-format.js:7:34 | const s = v === undefined || v === null ? '' : v instanceof Date ? v.toISOString() : String(v); // times in IS
+StringLiteral | m/registry/export-format.js:19:9 | 'result_id',
+StringLiteral | m/registry/export-format.js:20:9 | 'public_identifier',
+StringLiteral | m/registry/export-format.js:21:9 | 'parameter',
+StringLiteral | m/registry/export-format.js:22:9 | 'median',
+StringLiteral | m/registry/export-format.js:23:9 | 'ci68_low',
+StringLiteral | m/registry/export-format.js:24:9 | 'ci68_high',
+StringLiteral | m/registry/export-format.js:25:9 | 'ci95_low',
+StringLiteral | m/registry/export-format.js:27:9 | 'in_distribution',
+StringLiteral | m/registry/export-format.js:26:9 | 'ci95_high',
+StringLiteral | m/registry/export-format.js:29:9 | 'model_version',
+StringLiteral | m/registry/export-format.js:28:9 | 'method',
+StringLiteral | m/registry/export-format.js:30:9 | 'calibration_report',
+StringLiteral | m/registry/export-format.js:31:9 | 'training_dataset',
+StringLiteral | m/registry/export-format.js:32:9 | 'licence',
+StringLiteral | m/registry/export-format.js:33:9 | 'spectrum_sha256',
+StringLiteral | m/registry/export-format.js:35:9 | 'run_ended_at',
+StringLiteral | m/registry/export-format.js:34:9 | 'model_sha256',
+StringLiteral | m/registry/export-format.js:51:46 | m.calibrationPassed ? 'passed' : 'not passed',
+StringLiteral | m/registry/export-format.js:59:82 | return [head, ...rows].map((row) => row.map(csvCell).join(',')).join('\n') + '\n';
+ObjectLiteral | m/registry/export-format.js:69:26 | reliability: { inDistribution: r.isInDistribution, oodScore: r.oodScore, reason: r.oodReason },
+LogicalOperator | m/registry/export-format.js:71:28 | parameter: m.parameterCodes.get(p.parameterId) ?? p.parameterId,
+ArrayDeclaration | m/registry/export-format.js:73:23 | ci68: [p.ci68Low, p.ci68High],
+StringLiteral | m/registry/export-format.js:79:28 | model: `${m.model} ${m.version}`,
+StringLiteral | m/registry/export-format.js:81:62 | calibrationReport: m.calibrationPassed ? 'passed' : 'not passed',
+StringLiteral | m/registry/export-format.js:81:73 | calibrationReport: m.calibrationPassed ? 'passed' : 'not passed',
+ObjectLiteral | m/registry/export-format.js:91:24 | agent: { user: r.provenance.agentUserId, service: r.provenance.agentService },
+ObjectLiteral | m/registry/export-format.js:86:27 | activity: {
+ObjectLiteral | m/retrieval/spectrum-csv.js:3:46 | Object.defineProperty(exports, "__esModule", { value: true });
+StringLiteral | m/retrieval/spectrum-csv.js:3:32 | Object.defineProperty(exports, "__esModule", { value: true });
+BooleanLiteral | m/retrieval/spectrum-csv.js:3:55 | Object.defineProperty(exports, "__esModule", { value: true });
+ArithmeticOperator | m/retrieval/spectrum-csv.js:12:26 | exports.MAX_FILE_BYTES = 100 * 1024 * 1024;
+ArithmeticOperator | m/retrieval/spectrum-csv.js:12:26 | exports.MAX_FILE_BYTES = 100 * 1024 * 1024;
+StringLiteral | m/retrieval/spectrum-csv.js:17:50 | function parseSpectrumCsv(text, grid, gridName = 'model') {
+Regex | m/retrieval/spectrum-csv.js:20:18 | .replace(/^\uFEFF/, '')
+MethodExpression | m/retrieval/spectrum-csv.js:26:51 | const header = lines[0].split(',').map((h) => h.trim().toLowerCase());
+StringLiteral | m/retrieval/spectrum-csv.js:29:66 | throw new SpectrumFormatError(`The column ${missing.join(', ')} is missing. The file needs ${COLUMNS.join(', '
+StringLiteral | m/retrieval/spectrum-csv.js:29:115 | throw new SpectrumFormatError(`The column ${missing.join(', ')} is missing. The file needs ${COLUMNS.join(', '
+OptionalChaining | m/retrieval/spectrum-csv.js:34:23 | const first = grid[0]?.wavelengthUm;
+OptionalChaining | m/retrieval/spectrum-csv.js:35:22 | const last = grid[grid.length - 1]?.wavelengthUm;
+ArithmeticOperator | m/retrieval/spectrum-csv.js:35:27 | const last = grid[grid.length - 1]?.wavelengthUm;
+MethodExpression | m/retrieval/spectrum-csv.js:52:18 | const bins = [...grid].sort((a, b) => a.wavelengthUm - b.wavelengthUm);
+ArrowFunction | m/retrieval/spectrum-csv.js:52:33 | const bins = [...grid].sort((a, b) => a.wavelengthUm - b.wavelengthUm);
+ArithmeticOperator | m/retrieval/spectrum-csv.js:52:43 | const bins = [...grid].sort((a, b) => a.wavelengthUm - b.wavelengthUm);
+EqualityOperator | m/retrieval/spectrum-csv.js:54:13 | if (Math.abs(p.wavelengthUm - bins[i].wavelengthUm) > WAVELENGTH_TOLERANCE) {

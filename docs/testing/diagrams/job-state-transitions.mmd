@@ -1,19 +1,13 @@
 stateDiagram-v2
-  [*] --> queued : POST /jobs [new] / insertJob; outbox(JobQueued, InferenceRequested)
-
-  queued --> running : InferenceStarted [inbox, queued] / set started_at
-  queued --> running : InferenceCompleted [inbox, open] / outbox(ResultProduced); set started_at
-  queued --> succeeded : ResultStored [inbox, !=succeeded] / backfill started_at, finish
-  queued --> failed : Failed|Rejected|Exhausted [inbox, open] / backfill started_at, fail
-  queued --> failed : onInvalid [valid jobId, open] / backfill started_at, fail
-
-  running --> running : InferenceCompleted [inbox, running] / outbox(ResultProduced)
-  running --> succeeded : ResultStored [inbox, !=succeeded] / set finished_at, clear error
-  running --> failed : Failed|Rejected|Exhausted [inbox, open] / set finished_at, error
-  running --> failed : onInvalid [valid jobId, open] / set finished_at, error
-  running --> failed : Timeout [running, age>=15m] / set finished_at, error
-
-  failed --> queued : POST /jobs [failed] / clear error & times; outbox
-  failed --> succeeded : ResultStored [inbox, !=succeeded] / backfill started_at, finish
-
-  succeeded --> succeeded : any event [SQL status guard; inbox=dedup only] / ignored
+  [*] --> queued : POST /jobs or /batches [no job yet] / send command
+  queued --> running : InferenceStarted / set start time
+  queued --> running : InferenceCompleted [Started not seen yet] / publish result
+  running --> running : InferenceCompleted / publish result
+  running --> succeeded : ResultStored / set finish time
+  running --> failed : failure event / store reason
+  running --> failed : timeout [older than 15 min] / store reason
+  queued --> failed : failure event / store reason
+  failed --> queued : POST /jobs (Retry) / clear error, send command
+  failed --> succeeded : ResultStored [late] / clear error
+  queued --> succeeded : ResultStored [late, after Retry] / set finish time
+  succeeded --> [*]

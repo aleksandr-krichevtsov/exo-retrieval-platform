@@ -10,7 +10,7 @@ Status legend: **PASS** (verified by automated or recorded check) · **PARTIAL**
 
 ### 1.1 Business Goals and KPIs
 
-| Goal / KPI | Target (BA §2.1) | Linked Stories | Test Cases | Measured Status (30 Dec 2026) |
+| Goal / KPI | Target (BA §2.1) | Linked Stories | Test Cases | Measured Status (31 Dec 2026) |
 |---|---|---|---|---|
 | **BG1 / K4** Publication-ready share | ≥ 90 % of 1,000-spectrum batch produces schema-valid in-domain export | US-5.1–5.4, US-6.1, US-6.3 | TC-018, TC-021, TC-028 | **PASS** — live Azure 1,000-spectrum run on 24 Dec 2026: **`95.5 %`** (`955/1,000` in-domain & schema-valid; `1,000/1,000` schema-valid; [kpi-reading-2026-12-24.md](../cloud/evidence/kpi-reading-2026-12-24.md)) |
 | **BG2 / K1** Survey turnaround | 1,000 spectra stored in ≤ 20 min on 1 CPU core (per spectrum ≤ 1 s NFR-1) | US-1.1, US-2.1, US-2.2 | TC-005, TC-009, TC-010, TC-030 | **PASS** — live Azure 1.0 vCPU run on 24 Dec 2026: **`4.3 min` (`258.3 s`)** for `1,000/1,000` spectra; NFR-1 median **`233 ms`** (p90 `244 ms`) live / `180.9 ms` standalone / `322.1 ms` local HTTP p50 |
@@ -120,7 +120,7 @@ Techniques: **EP** = Equivalence Partitioning · **BVA** = Boundary Value Analys
 ### 3.1 Release Smoke Checklist (Pre-Merge / Pre-Demo)
 
 - [x] `git status --short` clean; no `.env`, `secrets/*`, or Kaggle dataset files staged (`scripts/check-containers.mjs`).
-- [x] `cd services && npm run lint && npm run format:check && npm run build && node --test scripts/coverage.test.mjs && npm run coverage` passes (lines ≥ 75 % / branches ≥ 80 % / functions ≥ 72 %).
+- [x] `cd services && npm run lint && npm run format:check && npm run build && node --test scripts/coverage.test.mjs && npm run coverage` passes (lines ≥ 73 % / branches ≥ 80 % / functions ≥ 72 %).
 - [x] `cd web && npm run lint && npx prettier --check . && npm run build && npm run coverage && npm run test:e2e` passes (all `web/src/` and core lines ≥ 88 %).
 - [x] `services/inference` (≥ 88 %), `services/assistant` (≥ 86 %), `ml` (≥ 88 %), and `integrity` (≥ 94 %) Python suites pass with `pyflakes` clean.
 - [x] `ml/scripts/check_model_sync.py`, `integrity/scripts/verify-repo.sh` (`--require-purpose production`), and `scripts/check-testing-links.mjs` pass.
