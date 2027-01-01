@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { csv, GRID, mockApi, R1, signIn } from './mock-api';
 import { RetrievePage } from './pages/retrieve.page';
 import { SignInPage } from './pages/sign-in.page';
@@ -55,9 +55,11 @@ test('UC-1 / S1: an invalid file is caught at once, a valid one is retrieved and
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
-test('UP-02: a lost request for the result page is repeated; if it stays lost, the menu and the session remain', async ({
+test('UP-02: one lost request does not stop the result page; if the file stays lost, the menu and the session remain', async ({
   page,
 }) => {
+  // Five page loads, each with its waits; about 20 s in a browser that keeps a failed import.
+  test.slow();
   await mockApi(page);
   await signIn(page);
   const retrieve = new RetrievePage(page);
@@ -69,8 +71,10 @@ test('UP-02: a lost request for the result page is repeated; if it stays lost, t
   await retrieve.goto();
   await retrieve.chooseSpectrum(csv('planet.csv'));
   await retrieve.submit();
-  await expect(page.getByRole('heading', { name: 'planet.csv', level: 1 })).toBeVisible();
-  expect(requests).toBe(2);
+  // Job, waits between the tries and, in a browser that keeps a failed import (Chromium 153), a reload.
+  await expect(page.getByRole('heading', { name: 'planet.csv', level: 1 })).toBeVisible({ timeout: 15_000 });
+  // Asked for again: by the same document, or after its reload.
+  expect(requests).toBeGreaterThanOrEqual(2);
 
   // The connection stays down: the error is inside the page, the other sections work, and a reload needs no sign-in.
   lost = Infinity;
@@ -82,7 +86,7 @@ test('UP-02: a lost request for the result page is repeated; if it stays lost, t
   await page.getByRole('button', { name: 'Reload the page' }).click();
   await expect(page.getByRole('heading', { name: 'planet.csv', level: 1 })).toBeVisible();
 
-  // The way named in the message, without a reload: lost again, then over My results to the same result.
+  // The way named in the message: lost again, then over My results to the same result.
   lost = Infinity;
   await page.reload();
   await expect(page.getByRole('heading', { name: 'This page could not be opened' })).toBeVisible();
@@ -97,24 +101,77 @@ test('UP-02: a lost request for the result page is repeated; if it stays lost, t
   await expect(page.getByRole('heading', { name: 'planet.csv', level: 1 })).toBeVisible();
 });
 
-test('UP-02: a page opened inside the application is requested three times, then the error is shown', async ({
-  page,
-}) => {
+/** Opens /reports inside the application, without a new document, while its page file cannot be loaded. */
+async function openLostReports(page: Page, lostForDocuments = Infinity) {
   await mockApi(page);
   await signIn(page);
-  let requests = 0;
-  await page.route('**/assets/reports-*.js', (r) => {
-    requests++;
-    return r.abort('connectionreset');
-  });
+  const documents = { loaded: 0 };
+  await page.route('**/assets/reports-*.js', (r) =>
+    documents.loaded < lostForDocuments ? r.abort('connectionreset') : r.continue(),
+  );
   await page.goto('/results');
+  await expect(page.getByRole('heading', { name: 'My results', level: 1 })).toBeVisible();
+  // A new document is counted when it is requested, so before any file that it asks for.
+  page.on('request', (r) => {
+    if (r.isNavigationRequest()) documents.loaded++;
+  });
   await page.evaluate(() => {
     history.pushState({}, '', '/reports');
     dispatchEvent(new PopStateEvent('popstate'));
   });
+  return documents;
+}
+
+test('UP-02: a page file lost for a whole visit comes with one reload, in every browser', async ({ page }) => {
+  const documents = await openLostReports(page, 1);
+  await expect(page.getByRole('heading', { name: 'Reports', level: 1 })).toBeVisible();
+  expect(documents.loaded).toBe(1);
+});
+
+test('UP-02: a page file that stays lost reloads the document once, then the error is shown', async ({ page }) => {
+  const documents = await openLostReports(page);
   await expect(page.getByRole('heading', { name: 'This page could not be opened' })).toBeFocused();
   await page.waitForTimeout(2500); // longer than all waits: nothing may follow
-  expect(requests).toBe(3);
+  expect(documents.loaded).toBe(1);
+  await expect(page.getByRole('heading', { name: 'This page could not be opened' })).toBeVisible();
+});
+
+test('UP-02: without a connection the document is not reloaded, so the application stays', async ({ page }) => {
+  await page.route(
+    (url) => url.pathname === '/',
+    (r) => (r.request().method() === 'HEAD' ? r.abort('internetdisconnected') : r.continue()),
+  );
+  const documents = await openLostReports(page);
+  await expect(page.getByRole('heading', { name: 'This page could not be opened' })).toBeFocused();
+  await page.waitForTimeout(2500);
+  expect(documents.loaded).toBe(0);
+});
+
+test('UP-02: who has left before a page file was given up keeps what he was doing', async ({ page }) => {
+  await mockApi(page);
+  await signIn(page);
+  const retrieve = new RetrievePage(page);
+  await retrieve.goto();
+  await retrieve.chooseSpectrum(csv('planet.csv'));
+  let documents = 0;
+  page.on('request', (r) => {
+    if (r.isNavigationRequest()) documents++;
+  });
+  const file = '**/assets/reports-*.js';
+  await page.route(file, (r) => r.abort('connectionreset'));
+  await page.evaluate(() => {
+    history.pushState({}, '', '/reports');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await page.waitForTimeout(100);
+  await page.evaluate(() => history.back());
+  await page.waitForTimeout(2500); // longer than all waits
+  expect(documents).toBe(0);
+  await expect(retrieve.dropzone).toContainText('planet.csv');
+  // The next visit asks again.
+  await page.unroute(file);
+  await page.getByRole('link', { name: 'Reports' }).filter({ visible: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Reports', level: 1 })).toBeVisible();
 });
 
 test('S1-E2: an expired session opens a sign-in dialog over the page; the chosen file stays', async ({ page }) => {

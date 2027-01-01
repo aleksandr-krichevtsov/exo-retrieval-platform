@@ -20,6 +20,40 @@ export async function loadWithRetry<T>(load: () => Promise<T>, waits: number[] =
   }
 }
 
+const RELOADED = 'exo.page-reloaded';
+
+/** A browser may block the storage; that must not stop a page from opening. */
+function forgetReload(): void {
+  try {
+    sessionStorage.removeItem(RELOADED);
+  } catch {
+    // Without the storage there is no reload either (see reloadForLostPage).
+  }
+}
+
+/**
+ * Some browsers (Chromium 153, which runs our browser tests in CI, among them) remember a failed import() until the
+ * document is loaded again, so there the tries above fail without a new request. When the server answers, one reload
+ * brings the file. Never twice in a row (a file that is really broken must end in a message, not in a loop), not
+ * without a connection (the browser's own error page would replace the application), not after the user has left the
+ * page that failed (what he typed since would be lost), and not where the storage for the guard is blocked.
+ */
+export async function reloadForLostPage(
+  stayed: () => boolean = () => true,
+  reload: () => void = () => window.location.reload(),
+): Promise<boolean> {
+  try {
+    if (sessionStorage.getItem(RELOADED)) return false;
+    const answer = await fetch('/', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    if (!answer.ok || !stayed()) return false;
+    sessionStorage.setItem(RELOADED, '1');
+  } catch {
+    return false;
+  }
+  reload();
+  return true;
+}
+
 const failed = new Set<() => void>();
 
 /**
@@ -29,6 +63,7 @@ const failed = new Set<() => void>();
 export function forgetFailedPages(): void {
   failed.forEach((renew) => renew());
   failed.clear();
+  forgetReload();
 }
 
 /** A page as a separate chunk, loaded when its route is opened. */
@@ -36,13 +71,22 @@ export function lazyPage<K extends string>(
   load: () => Promise<Record<K, ComponentType>>,
   name: K,
   waits?: number[],
+  recover: (stayed: () => boolean) => Promise<boolean> = reloadForLostPage,
 ): ComponentType {
   const make = () =>
     lazy(async () => {
+      const address = window.location.pathname;
+      const stayed = () => window.location.pathname === address;
       try {
-        return { default: (await loadWithRetry(load, waits))[name] };
+        const module = await loadWithRetry(load, waits);
+        forgetReload();
+        return { default: module[name] };
       } catch (e) {
-        failed.add(() => (Page = make()));
+        // The document is being replaced: the skeleton stays until then.
+        if (await recover(stayed)) return new Promise<never>(() => {});
+        // Somebody who has left has no message to react to: the next visit asks for the file at once.
+        if (stayed()) failed.add(() => (Page = make()));
+        else Page = make();
         throw e;
       }
     });
