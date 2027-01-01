@@ -1,27 +1,30 @@
 npm audit in web/, 1 January 2027, npm 10.9.9, web/package-lock.json of this commit
+(after the non-breaking updates of that day; before them the same command reported low 4, moderate 11, high 16,
+critical 5, total 36, and 4 high findings in the delivered packages)
 
 $ npm audit
-low 4, moderate 11, high 16, critical 5, total 36
+low 2, moderate 7, high 9, critical 4, total 22
 
 $ npm audit --omit=dev   (packages that are delivered)
 # npm audit report
-@remix-run/router  <=1.23.2
+react-router  6.0.0 - 7.18.2
 Severity: high
-React Router vulnerable to XSS via Open Redirects - https://github.com/advisories/GHSA-2w69-qvjg-hvjx
-React Router's same-origin redirect with path starting // causes open redirect via protocol-relative URL reinterpretation - https://github.com/advisories/GHSA-2j2x-hqr9-3h42
-fix available via `npm audit fix`
-node_modules/@remix-run/router
-  react-router  6.0.0 - 7.18.2
-  Depends on vulnerable versions of @remix-run/router
-  node_modules/react-router
-    react-router-dom  6.0.0-alpha.0 - 6.30.2
-    Depends on vulnerable versions of @remix-run/router
-    Depends on vulnerable versions of react-router
-    node_modules/react-router-dom
+React Router: Open redirect via backslash in <Link> and useNavigate (CVE-2025-68470 bypass) - https://github.com/advisories/GHSA-wrjc-x8rr-h8h6
+React Router: Arbitrary Constructor Injection via deserializeErrors() in React Router SSR Hydration - https://github.com/advisories/GHSA-337j-9hxr-rhxg
+React Router: Open redirect via tab character in redirect() paths — bypass of the CVE-2026-53669 / CVE-2026-40181 normalization - https://github.com/advisories/GHSA-7m2v-44vx-v55w
+React Router: Polynomial-time ReDoS in matchPath and matchRoutes trailing-slash handling - https://github.com/advisories/GHSA-x8j4-g9rr-8j87
+fix available via `npm audit fix --force`
+Will install react-router-dom@7.18.8, which is a breaking change
+node_modules/react-router
+  react-router-dom  6.0.0-alpha.0 - 7.17.0
+  Depends on vulnerable versions of react-router
+  node_modules/react-router-dom
 zod  <4.6.6
 Severity: high
 Zod can exhaust memory while validating oversized constrained collections - https://github.com/advisories/GHSA-mrhx-c7xc-m3w5
 fix available via `npm audit fix --force`
 Will install zod@4.6.7, which is a breaking change
 node_modules/zod
-4 high severity vulnerabilities
+3 vulnerabilities (1 moderate, 2 high)
+To address all issues (including breaking changes), run:
+  npm audit fix --force

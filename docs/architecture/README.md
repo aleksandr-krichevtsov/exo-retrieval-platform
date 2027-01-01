@@ -270,7 +270,7 @@ see the root README.
 | Contract between services | Messages built by retrieval, registry and the Python worker validated against the JSON Schemas (`services/retrieval/src/messages.test.ts`); AsyncAPI document validated and compared with the code; public HTTP API: 103 checks against `docs/api/reference/openapi.yaml` | `npm test` (services); `cd docs/api/tools && npm ci && npm run asyncapi && npm run contract` |
 | End-to-end | 28 checks through the gateway: sign-up and sign-in, token and role checks, internal route blocked, upload with validation errors, duplicate upload, job with an uncalibrated model refused, job run through RabbitMQ and result, sharing, curator search, export | `bash scripts/e2e.sh http://localhost:8080` |
 | Resilience | 11 checks: worker, registry, retrieval and RabbitMQ stopped in turn — the job is kept and finishes when the part is back; readiness reports the broker; an invalid command lands in the dead-letter queue; an invalid answer fails its job with a reason | `node scripts/resilience.mjs` (needs `RABBITMQ_PASSWORD` from `.env`) |
-| Database | 39 checks of roles, constraints and triggers | `db/scripts/verify.sh` |
+| Database | 40 checks of roles, constraints and triggers | `db/scripts/verify.sh` |
 
 ## Changes after the Stage 2 submission
 

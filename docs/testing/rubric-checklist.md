@@ -11,7 +11,7 @@ This document answers how every Minimum requirement, Maximum requirement, penalt
 | 1 | Structured, documented automated setup validating core logic | ✅ | `services/`, `web/`, `services/{inference,assistant}/`, `ml/`, `integrity/`, `db/`, `infra/`, `scripts/` ([tools-and-environments.md](tools-and-environments.md)) |
 | 2 | ≥ 70 % coverage with standard tools + reports | ✅ | All 7 gated suites `78.5 %`–`97 %` (gates `75 %`–`94 %`, [coverage.md](coverage.md), [metrics.md](metrics.md)) |
 | 3 | Unit tests following FIRST principles (common + edge cases) | ✅ | `826` unit/component/property checks across TS/JS & Python; FIRST summary in [strategy.md](strategy.md) |
-| 4 | Integration tests (API, DB, auth/RBAC, config) | ✅ | `*.int.test.ts` (17), `db/scripts/verify.sh` (39), `db/cloud` (17), `infra` (99), `contract-test.mjs` (103) |
+| 4 | Integration tests (API, DB, auth/RBAC, config) | ✅ | `*.int.test.ts` (17), `db/scripts/verify.sh` (40), `db/cloud` (17), `infra` (99), `contract-test.mjs` (103) |
 | 5 | Frontend UI automated tests (component + E2E) | ✅ | `127` Vitest tests (`95.8 %` all `web/src/`, `94.2 %` core) + `119` passing (`+3` viewport-skipped) Playwright + `68` `axe-core` checks |
 | 6 | Automated tests run in CI on clean infra with visible logs & artifacts | ✅ | `.github/workflows/ci.yml` (11 jobs) + `integrity.yml` (3 jobs); JUnit XML, coverage, Playwright report & traces ([ci-artifacts.md](ci-artifacts.md)) |
 | 7 | Strategy, test types, tools, local commands & justified coverage gaps | ✅ | [strategy.md](strategy.md), [coverage.md](coverage.md), [how-to-run.md](how-to-run.md), [limitations.md](limitations.md) |

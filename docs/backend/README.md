@@ -31,7 +31,7 @@ environment). "Check run" refers to the run of `bash scripts/check-all.sh` descr
 | Claimed | Where | How to check |
 |---|---|---|
 | Modern framework | NestJS 11 (`services/*`), Express 4 for the gateway, FastAPI + uvicorn for the inference service (`services/inference/api.py`, `main.py`) | `services/package.json`, `services/inference/requirements.txt` |
-| Database for state | PostgreSQL 16, one schema and one login role per service; migrations in `db/migrations` (node-pg-migrate 9) | `db/README.md`; `db/scripts/verify.sh` (39 checks) |
+| Database for state | PostgreSQL 16, one schema and one login role per service; migrations in `db/migrations` (node-pg-migrate 9) | `db/README.md`; `db/scripts/verify.sh` (40 checks) |
 | ORM | TypeORM 1.1 (`@nestjs/typeorm` 11) in every Nest service: entity classes `UserEntity`/`RoleEntity` (identity), `ParameterEntity` (catalog), `JobEntity` (retrieval), `ResultEntity` (registry), used through TypeORM repositories for single-row reads and updates; joins over several tables, set-based inserts (`unnest`), view reads and conditional status updates are parameterised SQL run through the same TypeORM connection and transactions — all inside the repository classes, never in services or controllers | `services/*/src/entities.ts`, `services/*/src/*.repository.ts` |
 | Layered architecture | Controller (HTTP, validation) → service (business rules) → repository (data access) in every service; the inference service: `api.py` → `service.py` → `model_backend.py` | [Layers and SOLID](#layers-and-solid) |
 | SOLID | Examples per principle in [Layers and SOLID](#layers-and-solid) | read the files named there |
@@ -242,7 +242,7 @@ file was validated with `docker compose config`.
 | Default `MODEL_BACKEND=stub` in `.env.example` / CI integration suite | Automated e2e (`scripts/e2e.sh`) and OpenAPI contract tests use the 8-bin `demo-8` test fixture (`db/test-data/01_test_data.sql`) | Switch to `MODEL_BACKEND=surrogate` + `db/scripts/load-abc-model.sh` for 52-bin scientific retrievals (`surrogate-maf5-0.1.0`, active on Azure; see `docs/ml/README.md`) |
 | Training runs are not orchestrated by the platform | Part of the application text for this criterion is not built | Training as reproducible scripts in `ml/`; optional live epoch streaming via `ml/exo_ml/telemetry.py` (`docs/realtime-analytics`) |
 | SonarCloud needs the owner's sign-in and the `SONAR_TOKEN` secret | Until then the job prints that it was skipped | The student signs in with GitHub and sets the secret |
-| `web/` and `docs/api/tools/` dependencies have audit findings (34 and 12, including dev tools) | Outside the back end; the web image ships only built static files | Upgrade in the front-end and documentation tooling (`docs/cicd` Limitation #9) |
+| `web/` and `docs/api/tools/` dependencies have audit findings (22 in `web/` on 1 January 2027 and 10 in `docs/api/tools/`, including dev tools) | Outside the back end; the web image ships only built static files | Upgrade in the front-end and documentation tooling (`docs/cicd` Limitation #9) |
 | One RabbitMQ user for every service; outbox and inbox rows are never deleted | See `docs/architecture/README.md` | Per-service broker accounts and daily cleanup job (later work; base-image digest pinning was completed in Containerization) |
 
 ## Use of AI tools
