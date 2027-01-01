@@ -358,12 +358,13 @@ a{color:#5236D9}
 <h3 style="break-before:page;font-size:17pt;margin-top:0">10. Usability test (continued): problems and changes</h3>
 <p>Severity on Nielsen's scale: 0 no problem, 1 cosmetic, 2 minor, 3 major, 4 must be fixed before release. Order: severity, then the number of participants. The ratings were drafted with Claude and confirmed by the author, a single evaluator. Such ratings are uncertain.</p>
 <table><tr><th>ID</th><th>Severity</th><th>Who</th><th>Problem</th><th>Decision</th></tr>{{problems}}</table>
-<p><b>UP-02 is changed for one possible cause.</b> The log of that session shows a finished retrieval and no error of the services. A browser test found that one lost request for the file of the result page led to an error screen without the menu. Whether P1 saw this is not known, and it does not by itself explain the second sign-in.</p>
+<p><b>UP-02, cause: the browser translated the page.</b> The translation was on. The log shows a finished retrieval, no request for the result, and Cyrillic fonts on a site without a Cyrillic letter. In a browser test a translated page broke at the same point with the same requests: the translator replaces the texts that the interface wants to change. Now the interface gets its texts back before it changes them, so a translated page works and shows the current values. The test simulates the translation; the check in Chrome by hand is still to be done.</p>
 <div class="two" style="break-before:page">
 <figure><img src="screens/before-start-page.jpg" alt="Start page before"><figcaption><b>Figure 18. UP-01, before:</b> filters without results; the header button and the menu say New retrieval, only the central button names the upload. After: Figure 15.</figcaption></figure>
 <figure><img src="screens/before-new-retrieval.jpg" alt="Upload page before"><figcaption><b>Figure 19. UP-01 and UP-03, before:</b> a small text link opens the file dialog, the panel gives rules without an example. After: Figure 16.</figcaption></figure>
-<figure><img class="crop" src="screens/before-page-error.jpg" alt="Error before"><figcaption><b>Figure 20. UP-02, before:</b> one lost file replaced the whole interface. After: Figure 17.</figcaption></figure>
+<figure><img class="crop" src="screens/before-page-error.jpg" alt="Error before"><figcaption><b>Figure 20. UP-02, before:</b> one error replaced the whole interface. After: Figure 17.</figcaption></figure>
 <div><h3>Tests of the changes</h3><ul>
+<li><code>web/e2e/translation.spec.ts</code>: a translated page shows the same texts as the original, from the upload to the result and the filters.</li>
 <li><code>web/e2e/retrieval.spec.ts</code>: a lost request for the result page is repeated; if it stays lost, menu and session remain; the format panel shows the example.</li>
 <li><code>web/src/lib/lazy-page.test.tsx</code>: number of tries, error inside the page, recovery on another address.</li>
 <li><code>web/src/pages/results-and-registry.test.tsx</code>: first visit without filters, with two ways to the upload.</li>
@@ -409,7 +410,7 @@ a{color:#5236D9}
 <tr><td>NFR-6</td><td>One more person who has never seen the platform has to complete UC-1 alone within 3:00, now with the changed interface. All attempts are then reported.</td></tr>
 <tr><td>Real researchers and curators</td><td>Not reached. The personas stay hypothetical; S2 and S3 are not tested with users.</td></tr>
 <tr><td>Next test</td><td>Ask for the reason of the refused file (UP-04); test the changes; observe instead of reading answers.</td></tr>
-<tr><td>Cause of UP-02 in the session of P1</td><td>To be checked in the log of the web server, which is kept for 30 days.</td></tr>
+<tr><td>Language</td><td>The interface is in English only; who needs Russian can use the translation of the browser (UP-02).</td></tr>
 <tr><td>Account page</td><td>Not built: name and password can be changed only through the password reset.</td></tr>
 <tr><td>Small points seen by the author, not by participants</td><td>The model is written "Surrogate surrogate-maf5-0.1.0"; My results shows result IDs without file names; long filter values are cut off in the registry.</td></tr>
 </table>

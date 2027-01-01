@@ -79,7 +79,7 @@ Severity on Nielsen's scale 0 to 4. The ratings were drafted with Claude from th
 
 | ID | Severity | Who | Problem | Decision |
 |---|---|---|---|---|
-| UP-02 | 3 | P1 | The site "crashed" after the upload; the result page opened only after a second sign-in | changed for one possible cause |
+| UP-02 | 3 | P1 | The site "crashed" after the upload; the result page opened only after a second sign-in | changed: the interface works when the browser translates it; cause, see Section 6 |
 | UP-01 | 2 | P1 | Had to look for the place where files are uploaded; where the participant looked is not known | changed; the start page already had a button "Upload your first spectrum", so the cause is not known |
 | UP-03 | 2 | P3 | Did not understand what to do with the panel "What the file must contain" | changed |
 | UP-05 | 2 | P2 | Named the interval but not the temperature | changed; that the word "Median" was the reason is an assumption |
@@ -94,12 +94,23 @@ Severity on Nielsen's scale 0 to 4. The ratings were drafted with Claude from th
 
 The changes have not been tested with users.
 
-## 6. Two events in the log that are not explained
+## 6. Two events in the log
 
-1. **The failure of P1 (UP-02).** The gateway log of that session shows no error (4xx or 5xx), and the retrieval succeeded. What P1 saw on the screen is not known. A browser test found one way to such a failure: a single lost request for the JavaScript file of the result page replaced
-   the whole interface by an error screen, and the gateway log shows nothing, because the web server delivers this file. It does not by itself explain the second sign-in: a reload keeps the session, a new tab does not. The expiry of the sign-in is excluded: it lasts 60 minutes.
-2. **The second sign-in of P3**, 16:43 after the first and after both results, followed an answer 401. It was first noted as "token expired", but the deployed code issues tokens for 60 minutes, so that explanation is wrong. A 401 is
-   also the answer to a wrong password. P3 did not mention it, and it changes no result.
+On 1 January 2027 the logs of the gateway and of the web server were read for both moments. The version of 26 December (commit `9b95399`) was built again; the names of its files are those in the log, so it is the version that the participants used.
+
+1. **The failure of P1 (UP-02): the page translation of the browser.**
+   - *The translation was on,* as the author reported on 1 January 2027. What P1 saw on the screen is not known.
+   - *What the log shows.* The retrieval finished, and the browser then asked neither for the result nor for the files of its page. 20 seconds later the site was opened again from its start address. All answers were successful. On the first page the browser loaded the three Cyrillic font files. The site
+     is in English and contains no Cyrillic letter; in a test these files are loaded only when a translation puts Cyrillic letters on the page.
+   - *What a test shows.* A browser test that replaces the texts as a page translation does, on the same version: the address changes to the result, the whole interface is replaced by the error screen "This page could not be shown", and nothing is requested. This is the trace of P1.
+   - *The mechanism* is known for React: the translation puts its own text nodes in place of those that React keeps references to. When React removes such a node, the page breaks; when it changes one, the old value stays on the screen. No data are lost: they are in the cache of the page, but do not reach the screen.
+     That one lost file is the cause, the first explanation, is therefore dropped.
+   - *The same trace* is in the session of P3 after `planet_c.csv`: the result was requested only when its page was loaded again, 17 seconds later. P3 did not clearly name such a failure.
+   - *What was changed* (commit "fix(web): the interface works when the browser translates it"). Before React changes a text, it gets its own text node back; the new value appears and is translated again (library `translation-resilience`, with one correction). The translation stays allowed; only the names of the columns and the example of a file are not
+     translated. A browser test does the same steps on the original and on a translated page and compares all texts. The translation is simulated: the real translator needs the service of Google, and a check by hand in Chrome is still to be done.
+2. **The second sign-in of P3,** 16:43 after the first and after both results, followed an answer 401. It was the answer to the list of results, not to a sign-in, so it was not a wrong password; the sign-in lasts 60 minutes, so it had not expired. Signing out did not reproduce it. The cause is not known; it changes no result.
+
+**What this means for the test.** P1, and perhaps others, read a machine translation and not the texts of the interface. The platform has no Russian interface, and the browser filled this gap. What the answers say about words (UP-03 to UP-06) may therefore be about the translation. The log also shows which pages were opened; this is not used here, because the participants agreed to the use of their times and answers.
 
 ## 7. What may be said, and what not
 

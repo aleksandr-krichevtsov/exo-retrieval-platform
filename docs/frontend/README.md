@@ -74,6 +74,7 @@ Source: [frontend-architecture.dot](frontend-architecture.dot).
 | React context instead of Zustand | No dependency | Every consumer of a context re-renders on each change; more boilerplate for actions | Zustand gives selectors and is about 1 kB |
 | Formik + Yup | Mature form library | Controlled inputs re-render the form on every key press; schema and TypeScript types are written separately | react-hook-form with zod: one schema gives the rules, the messages and the types |
 | A ready component library (MUI, Ant Design) | Many components at once | Its own visual language; theming two token sets deep into it is costly | shadcn/ui components are copied into the project and use our tokens; no paid library |
+| Forbid the translation (`translate="no"`) instead of `translation-resilience` | One attribute, no dependency | Takes the translation from people who do not read English; the usability test showed that it is used | The library keeps it. Price: a young package of one author (MIT, no dependencies of its own), so its version is fixed, its code was read, and one error in it is corrected in the build |
 | Server-side rendering (Next.js) | Faster first paint for public pages | A Node server in front of the gateway; most pages are behind sign-in and gain nothing | A static build behind nginx is enough (Lighthouse performance 95–100) |
 
 ## Consequences
@@ -162,6 +163,7 @@ use cases UC-1 and UC-2 of the BA.
 | An expired session opens a sign-in dialog over the page (`session-dialog.tsx`) | S1-E2: after signing in the user continues at the same step; the chosen file stays |
 | The query cache is cleared whenever the signed-in user changes (`app.tsx`) | The next user on the same tab must never see the previous user's name or results |
 | The file of a page is requested up to three times (`lib/lazy-page.ts`; Firefox before version 155 may not ask again); if it stays lost, the error is shown inside the page and the sidebar and the session remain (`error-boundary.tsx`) | Usability test, problem UP-02: a failure of one part must not replace the whole interface |
+| The interface works when the browser translates it (`translation-resilience` 0.5.0 in `main.tsx`, with a correction in `vite.config.ts`) | Usability test, UP-02: a translator replaces the text nodes of React; the page then breaks or goes on showing old values. The library gives React its text nodes back before they are changed. Fetching the data again would not help: they are in the cache, only the text on the screen is cut off |
 | Errors that belong to a form or dialog are shown there; other failed actions and failed background refreshes become a toast (`lib/query-client.ts`) | Every error is shown once, where the user looks |
 | Reads that may succeed on a second try (network, 429, 5xx) are retried twice; 4xx never | A retry cannot fix a wrong request |
 | Batch upload sends one file at a time and waits as long as the gateway asks on 429 (`Retry-After`) | The gateway limits each user to 120 requests per minute; a batch of 1,000 files slows down instead of failing |
@@ -336,6 +338,7 @@ npm run lint        # ESLint; npx prettier --check . for the formatting
 | Adaptive UI: display settings (text size, theme, same as device) applied at once and kept after a reload; device detection; contrast of all token pairs in both themes; on the phone every link and button at least 44 × 44 px and the tab bar hidden while the on-screen keyboard is open | `e2e/adaptive.spec.ts` |
 | S1-E1: the service does not answer (when the job is created, or while it runs); Retry keeps the file and the model, uploads nothing twice and opens the result | `e2e/retrieval.spec.ts` |
 | Dialogs return the focus to the button that opened them | `e2e/retrieval.spec.ts` |
+| Page translation (simulated, as Chrome does it): the same texts as on the original page from the upload to the result and the filters, without errors | `e2e/translation.spec.ts`, `e2e/translate.ts` |
 
 The whole stack (gateway and services) is checked separately by `scripts/e2e.sh` (28 checks).
 
@@ -356,7 +359,7 @@ The whole stack (gateway and services) is checked separately by `scripts/e2e.sh`
 
 | Item of the rubric | Evidence |
 |---|---|
-| Code splitting and lazy loading | Every page is a `React.lazy` chunk (`src/app.tsx`); vendor chunks `react` and `query` are cached separately. Entry chunk 182 kB (57 kB gzip); page chunks 0.9–16 kB; shared chunks up to 38 kB (tooltip) |
+| Code splitting and lazy loading | Every page is a `React.lazy` chunk (`src/app.tsx`); vendor chunks `react` and `query` are cached separately. Entry chunk 200 kB (62 kB gzip); page chunks 0.9–16 kB; shared chunks up to 38 kB (tooltip) |
 | Bundle analysis | `npm run analyze` writes the treemap [bundle-report.html](bundle-report.html). The sign-in page loads the entry and vendor chunks plus two small chunks (page 1.2 kB, sign-in layout 2 kB); the code of the other 14 pages is loaded only when they are opened |
 | Lighthouse ≥ 90 for desktop and mobile | [lighthouse/summary.md](lighthouse/summary.md), full reports of the result page: [desktop](lighthouse/result-desktop.html), [mobile](lighthouse/result-mobile.html) |
 | Caching | nginx: hashed files cached for one year (`immutable`), `index.html` never cached; gzip |
