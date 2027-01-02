@@ -1,0 +1,4 @@
+{
+  "_comment": "Values of the thesis that are not in numbers.json yet, in the same form: name -> [value, source]. They are marked yellow in the document, and a document for the supervisor or the commission must have none. Empty since 2 January 2027: session F1 measured all names on the tag predefense-freeze-2.",
+  "values": {}
+}

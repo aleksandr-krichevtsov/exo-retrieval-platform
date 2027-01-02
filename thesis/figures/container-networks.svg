@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1180" width="170.0mm" height="118.0mm" font-family="Liberation Sans, Arial, Helvetica, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#3A4A63"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#A23030"/></marker></defs><rect width="1700" height="1180" fill="#FFFFFF"/><rect x="20" y="20" width="300" height="90" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="170.0" y="77.6" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">Browser</text>
+<rect x="20" y="190" width="1160" height="560" rx="14" fill="#F6F8FC" stroke="#9AA7BC" stroke-width="3"/>
+<text x="40" y="234.6" font-size="36" text-anchor="start" fill="#5A6880" font-weight="bold">Network app</text>
+<rect x="45" y="250" width="260" height="90" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="175.0" y="307.6" font-size="36" text-anchor="middle" fill="#1E2633">web server</text>
+<rect x="385" y="250" width="260" height="90" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="515.0" y="307.6" font-size="36" text-anchor="middle" fill="#1E2633">gateway</text>
+<polyline points="285,110 285,250" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="310" y="162.6" font-size="36" text-anchor="start" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">open port of the platform, network public</text>
+<polyline points="305,295 385,295" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="385" y="420" width="770" height="90" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="770.0" y="477.6" font-size="36" text-anchor="middle" fill="#1E2633">identity, catalog, retrieval, registry, analytics</text>
+<polyline points="515,340 515,420" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="895" y="250" width="260" height="90" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1025.0" y="307.6" font-size="36" text-anchor="middle" fill="#1E2633">assistant</text>
+<polyline points="645,295 895,295" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="1260" y="190" width="420" height="180" rx="14" fill="#F6F8FC" stroke="#9AA7BC" stroke-width="3"/>
+<text x="1280" y="234.6" font-size="36" text-anchor="start" fill="#5A6880" font-weight="bold">Network llm</text>
+<rect x="1285" y="250" width="370" height="90" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3" stroke-dasharray="14 9"/>
+<text x="1470.0" y="307.6" font-size="36" text-anchor="middle" fill="#1E2633">way to Gemini</text>
+<polyline points="1155,295 1285,295" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="45" y="560" width="1110" height="165" rx="14" fill="#E6ECF6" stroke="#9AA7BC" stroke-width="3"/>
+<text x="65" y="604.6" font-size="36" text-anchor="start" fill="#5A6880" font-weight="bold">Network data</text>
+<rect x="65" y="620" width="250" height="85" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="190.0" y="675.1" font-size="36" text-anchor="middle" fill="#1E2633">PostgreSQL</text>
+<rect x="335" y="620" width="250" height="85" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="460.0" y="675.1" font-size="36" text-anchor="middle" fill="#1E2633">RabbitMQ</text>
+<rect x="605" y="620" width="250" height="85" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="730.0" y="675.1" font-size="36" text-anchor="middle" fill="#1E2633">Redis</text>
+<rect x="885" y="620" width="250" height="85" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1010.0" y="675.1" font-size="36" text-anchor="middle" fill="#1E2633">inference</text>
+<polyline points="460,510 460,560" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="730,510 730,560" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="1000,510 1000,560" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="20" y="800" width="1160" height="360" rx="14" fill="#F6F8FC" stroke="#9AA7BC" stroke-width="3"/>
+<text x="40" y="844.6" font-size="36" text-anchor="start" fill="#5A6880" font-weight="bold">Network monitoring</text>
+<rect x="45" y="860" width="250" height="85" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="170.0" y="915.1" font-size="36" text-anchor="middle" fill="#1E2633">Prometheus</text>
+<rect x="325" y="860" width="250" height="85" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="450.0" y="915.1" font-size="36" text-anchor="middle" fill="#1E2633">Loki</text>
+<rect x="605" y="860" width="250" height="85" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="730.0" y="915.1" font-size="36" text-anchor="middle" fill="#1E2633">Jaeger</text>
+<rect x="885" y="860" width="270" height="85" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1020.0" y="915.1" font-size="36" text-anchor="middle" fill="#1E2633">cAdvisor</text>
+<rect x="45" y="980" width="530" height="85" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="310.0" y="1035.1" font-size="36" text-anchor="middle" fill="#1E2633">Alertmanager</text>
+<rect x="605" y="980" width="550" height="85" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="880.0" y="1035.1" font-size="36" text-anchor="middle" fill="#1E2633">Grafana (also network public)</text>
+<text x="600" y="1127.6" font-size="36" text-anchor="middle" fill="#5A6880" font-style="italic">reads metrics, logs and traces of all services</text>
+<rect x="1260" y="800" width="420" height="180" rx="14" fill="#F6F8FC" stroke="#9AA7BC" stroke-width="3"/>
+<text x="1280" y="844.6" font-size="36" text-anchor="start" fill="#5A6880" font-weight="bold">Network mail</text>
+<rect x="1285" y="860" width="370" height="90" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1470.0" y="917.6" font-size="36" text-anchor="middle" fill="#1E2633">Mailpit</text>
+<polyline points="310,1065 310,1090 1470,1090 1470,950" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="1155,465 1600,465 1600,860" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="1580" y="609.4" font-size="36" text-anchor="end" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">identity:</text>
+<text x="1580" y="652.6" font-size="36" text-anchor="end" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">password</text>
+<text x="1580" y="695.8" font-size="36" text-anchor="end" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">mails</text></svg>

@@ -1,12 +1,12 @@
 # Machine learning: decision record and checklist {.appendix #app:adr-ml}
 
-**Status.** Accepted. Protocol fixed on 5 December 2026, amended on 8 December before any training; model released on 11 December 2026.
+**Status.** Accepted. Protocol fixed and amended on 5 December 2026, the amendment approved on 8 December, before any training; model released on 11 December 2026.
 
 **Context.** Nested sampling needs minutes to hours for one spectrum, so a survey of about 1,000 planets cannot be processed on ordinary processors (P1–P3). A fast estimate is useful only if its uncertainty can be trusted (BG3). Four constraints applied: a personal computer with one graphics card for training, inference on a processor (NFR-8), simulated data only, and users who upload nothing but a spectrum with its errors. A trial on 30 October 2026 had shown that the planned type of network is fast enough: a median of 0.06 seconds per spectrum on one processor thread, 0.12 seconds for five networks. The trial used artificial training data and therefore said nothing about accuracy.
 
 **Decision.** The surrogate is an ensemble of five masked autoregressive flows trained on the ABC database (M4). Each spectrum is turned into 106 input values: the shape of the spectrum (52 values, normalised for each spectrum), its mean depth and its contrast (2), and the error of each bin relative to the contrast (52). In every pass of the training, new random noise is added according to the error bars. The five flows together give 2,000 samples of the joint posterior of six parameters, from which the medians and intervals are computed. A separate detector sets the reliability flag: it checks whether the mean depth and the noise level lie inside the training range, and measures the distance of the 106 values from the training data (Mahalanobis distance; the limit is the 95th percentile of the validation set). For the platform, the trained networks are exported to a file that needs only NumPy.
 
-@@tbl:ml-alt lists the alternatives, @@tbl:ml-dev the deviations from the protocol and @@tbl:ml-check the requirements of the criterion.
+@@tbl:ml-alt lists the alternatives, @@tbl:ml-dev the deviations and the amendment, @@tbl:ml-err the errors and @@tbl:ml-check the requirements of the criterion.
 
 :::table tbl:ml-alt Alternatives for the surrogate
 
@@ -21,7 +21,7 @@
 
 :::
 
-:::table tbl:ml-dev Deviations from the fixed protocol
+:::table tbl:ml-dev Deviations from the business analysis (D1–D4) and amendment of the protocol (D5)
 
 | No | Planned | Done | Reason |
 |:----|:------------------------|:------------------------------|:----------------------------|
@@ -32,6 +32,21 @@
 | D5 | Training and H2 on the given spectra | Noise added in training; H2 judged on noisy spectra | The spectra contain error bars but no noise |
 
 :::
+
+:::table tbl:ml-err Errors against the true values, 2,202 held-out spectra: mean absolute error / root mean square error
+
+| Parameter | M0 (mean of the training data) | M4, no noise | M4, with noise | Nested sampling, no noise |
+|:------------------|:-------------------|:-------------------|:-------------------|:-------------------|
+| Temperature, K | 521.5 / 693.7 | 44.0 / 108.7 | 73.5 / 149.3 | 2.8 / 6.4 |
+| H~2~O, log10 | 1.512 / 1.740 | 0.258 / 0.430 | 0.381 / 0.594 | 0.609 / 0.969 |
+| CO~2~, log10 | 1.252 / 1.440 | 0.120 / 0.194 | 0.238 / 0.337 | 0.245 / 0.474 |
+| CH~4~, log10 | 1.450 / 1.687 | 0.178 / 0.334 | 0.266 / 0.455 | 0.464 / 0.829 |
+| CO, log10 | 0.750 / 0.866 | 0.238 / 0.347 | 0.384 / 0.509 | 0.898 / 1.364 |
+| NH~3~, log10 | 1.243 / 1.441 | 0.329 / 0.522 | 0.412 / 0.628 | 0.775 / 1.135 |
+
+:::
+
+For the gases, the medians of M4 lie closer to the true values than those of nested sampling, for the temperature much farther. The reference is therefore not exact either: for CO its mean error is larger than that of M0, which ignores the spectrum. The reason was not examined. Agreement with nested sampling (H1) and closeness to the truth are two different questions.
 
 **Consequences.** *Positive:* one spectrum takes a fraction of a second on one processor core; the intervals are calibrated on noisy spectra; unusual inputs are flagged. *Negative:* the temperature misses the limit of H1; the five flows need five times the computing time of one. *Neutral:* nested sampling stays the reference and the advised method for flagged spectra.
 

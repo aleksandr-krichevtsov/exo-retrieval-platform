@@ -485,6 +485,81 @@ def frontend():
     f.save("frontend-layers")
 
 
+def assistant():
+    f = Fig(1700, 1250)
+    f.box(20, 20, 420, 110, "Page Assistant:\nquestion, picture", fill=SOFT, bold=True)
+    f.box(520, 20, 1160, 1210, "", fill="#F6F8FC", stroke="#9AA7BC")
+    f.text(545, 55, "Service assistant", anchor="start", bold=True, color=GREY)
+    f.line([(440, 75), (480, 75), (480, 165), (545, 165)])
+    steps = (
+        (85, 160, "1. Input check", "limits for each user; length, hidden characters;\nattempts to change the instructions"),
+        (285, 160, "2. Tools", "a small model proposes, the service checks and calls;\nread only, with the access token of the user"),
+        (485, 160, "3. Search", "by words and by similarity; passages below the\nrelevance limit are dropped"),
+        (775, 160, "4. Answer of the language model", "instructions, evidence and question in separate blocks;\nsecond model if the first fails"),
+        (975, 205, "5. Check of the answer", "citations that do not exist are removed;\nnumbers without evidence are marked;\nno secret text in the answer"))
+    for y, h, head, body in steps:
+        f.box(545, y, 1110, h, "")
+        f.text(1100, y + 32, head, bold=True)
+        f.text(1100, y + 32 + (h - 32) / 2, body)
+    for a, b in ((245, 285), (445, 485), (935, 975)):
+        f.line([(1100, a), (1100, b)])
+    f.line([(1100, 645), (1100, 775)])
+    f.text(1125, 710, "evidence found", anchor="start", halo=True)
+    f.box(20, 660, 420, 110, "Refusal without\na language model", stroke=RED, fill=REDFILL)
+    f.line([(900, 645), (900, 715), (440, 715)], color=RED)
+    f.text(690, 690, "nothing found", color=RED, halo=True)
+    f.box(20, 310, 420, 110, "API gateway: own\njobs and results", fill=SOFT)
+    f.line([(545, 365), (440, 365)])
+    f.box(20, 510, 420, 110, "Knowledge base:\ndocuments, articles", fill=SOFT)
+    f.line([(545, 565), (440, 565)])
+    f.box(20, 800, 420, 110, "Gemini (Google),\noutside the platform", fill=SOFT, dash=True)
+    f.line([(545, 855), (440, 855)])
+    f.box(20, 1020, 420, 110, "Answer with sources\nand warnings", fill=SOFT, bold=True)
+    f.line([(545, 1075), (440, 1075)])
+    f.save("assistant-pipeline")
+
+
+def networks():
+    f = Fig(1700, 1180)
+    f.box(20, 20, 300, 90, "Browser", fill=SOFT, bold=True)
+
+    def zone(x, y, w, h, name):
+        f.box(x, y, w, h, "", fill="#F6F8FC", stroke="#9AA7BC")
+        f.text(x + 20, y + 32, name, anchor="start", bold=True, color=GREY)
+
+    zone(20, 190, 1160, 560, "Network app")
+    f.box(45, 250, 260, 90, "web server")
+    f.box(385, 250, 260, 90, "gateway")
+    f.line([(285, 110), (285, 250)])
+    f.text(310, 150, "open port of the platform, network public", anchor="start", halo=True)
+    f.line([(305, 295), (385, 295)])
+    f.box(385, 420, 770, 90, "identity, catalog, retrieval, registry, analytics")
+    f.line([(515, 340), (515, 420)])
+    f.box(895, 250, 260, 90, "assistant")
+    f.line([(645, 295), (895, 295)])
+    zone(1260, 190, 420, 180, "Network llm")
+    f.box(1285, 250, 370, 90, "way to Gemini", dash=True, fill=SOFT)
+    f.line([(1155, 295), (1285, 295)])
+    f.box(45, 560, 1110, 165, "", fill="#E6ECF6", stroke="#9AA7BC")
+    f.text(65, 592, "Network data", anchor="start", bold=True, color=GREY)
+    for x, w, n in ((65, 250, "PostgreSQL"), (335, 250, "RabbitMQ"), (605, 250, "Redis"), (885, 250, "inference")):
+        f.box(x, 620, w, 85, n)
+    for x in (460, 730, 1000):
+        f.line([(x, 510), (x, 560)])
+    zone(20, 800, 1160, 360, "Network monitoring")
+    for x, w, n in ((45, 250, "Prometheus"), (325, 250, "Loki"), (605, 250, "Jaeger"), (885, 270, "cAdvisor")):
+        f.box(x, 860, w, 85, n)
+    f.box(45, 980, 530, 85, "Alertmanager")
+    f.box(605, 980, 550, 85, "Grafana (also network public)")
+    f.text(600, 1115, "reads metrics, logs and traces of all services", italic=True, color=GREY)
+    zone(1260, 800, 420, 180, "Network mail")
+    f.box(1285, 860, 370, 90, "Mailpit")
+    f.line([(310, 1065), (310, 1090), (1470, 1090), (1470, 950)])
+    f.line([(1155, 465), (1600, 465), (1600, 860)])
+    f.text(1580, 640, "identity:\npassword\nmails", anchor="end", halo=True)
+    f.save("container-networks")
+
+
 if __name__ == "__main__":
     as_is()
     context()
@@ -497,3 +572,5 @@ if __name__ == "__main__":
     analytics()
     crypto()
     frontend()
+    assistant()
+    networks()

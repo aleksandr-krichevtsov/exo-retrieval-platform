@@ -6,4 +6,4 @@
 
 **Alternatives.** Flask was rejected for the Python services, because FastAPI checks input and describes the API itself. A cache inside each process would differ between replicas.
 
-**Requirements** (@@app:adr-backend)**.** Layers, caching, monitoring; {{node_tests}} unit tests cover {{node_cov}} of the lines (minimum 70%). *Limitation:* the training runs, which the topic application promised to manage, remain scripts outside the platform.
+**Requirements** (@@app:adr-backend)**.** Layers, caching, monitoring; {{node_tests}} unit tests cover {{node_cov}} of the lines (the topic application asks for 70%). *Limitation:* the training runs, which the topic application promised to manage, remain scripts outside the platform.

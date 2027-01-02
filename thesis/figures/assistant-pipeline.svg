@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1250" width="170.0mm" height="125.0mm" font-family="Liberation Sans, Arial, Helvetica, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#3A4A63"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#A23030"/></marker></defs><rect width="1700" height="1250" fill="#FFFFFF"/><rect x="20" y="20" width="420" height="110" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="230.0" y="66.0" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">Page Assistant:</text>
+<text x="230.0" y="109.2" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">question, picture</text>
+<rect x="520" y="20" width="1160" height="1210" rx="14" fill="#F6F8FC" stroke="#9AA7BC" stroke-width="3"/>
+<text x="545" y="67.6" font-size="36" text-anchor="start" fill="#5A6880" font-weight="bold">Service assistant</text>
+<polyline points="440,75 480,75 480,165 545,165" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="545" y="85" width="1110" height="160" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1100" y="129.6" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">1. Input check</text>
+<text x="1100" y="172.0" font-size="36" text-anchor="middle" fill="#1E2633">limits for each user; length, hidden characters;</text>
+<text x="1100" y="215.2" font-size="36" text-anchor="middle" fill="#1E2633">attempts to change the instructions</text>
+<rect x="545" y="285" width="1110" height="160" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1100" y="329.6" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">2. Tools</text>
+<text x="1100" y="372.0" font-size="36" text-anchor="middle" fill="#1E2633">a small model proposes, the service checks and calls;</text>
+<text x="1100" y="415.2" font-size="36" text-anchor="middle" fill="#1E2633">read only, with the access token of the user</text>
+<rect x="545" y="485" width="1110" height="160" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1100" y="529.6" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">3. Search</text>
+<text x="1100" y="572.0" font-size="36" text-anchor="middle" fill="#1E2633">by words and by similarity; passages below the</text>
+<text x="1100" y="615.2" font-size="36" text-anchor="middle" fill="#1E2633">relevance limit are dropped</text>
+<rect x="545" y="775" width="1110" height="160" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1100" y="819.6" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">4. Answer of the language model</text>
+<text x="1100" y="862.0" font-size="36" text-anchor="middle" fill="#1E2633">instructions, evidence and question in separate blocks;</text>
+<text x="1100" y="905.2" font-size="36" text-anchor="middle" fill="#1E2633">second model if the first fails</text>
+<rect x="545" y="975" width="1110" height="205" rx="14" fill="#EEF2F8" stroke="#3A4A63" stroke-width="3"/>
+<text x="1100" y="1019.6" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">5. Check of the answer</text>
+<text x="1100" y="1062.9" font-size="36" text-anchor="middle" fill="#1E2633">citations that do not exist are removed;</text>
+<text x="1100" y="1106.1" font-size="36" text-anchor="middle" fill="#1E2633">numbers without evidence are marked;</text>
+<text x="1100" y="1149.3" font-size="36" text-anchor="middle" fill="#1E2633">no secret text in the answer</text>
+<polyline points="1100,245 1100,285" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="1100,445 1100,485" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="1100,935 1100,975" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<polyline points="1100,645 1100,775" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<text x="1125" y="722.6" font-size="36" text-anchor="start" fill="#1E2633" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">evidence found</text>
+<rect x="20" y="660" width="420" height="110" rx="14" fill="#FBEDED" stroke="#A23030" stroke-width="3"/>
+<text x="230.0" y="706.0" font-size="36" text-anchor="middle" fill="#1E2633">Refusal without</text>
+<text x="230.0" y="749.2" font-size="36" text-anchor="middle" fill="#1E2633">a language model</text>
+<polyline points="900,645 900,715 440,715" fill="none" stroke="#A23030" stroke-width="3.2" marker-end="url(#r)"/>
+<text x="690" y="702.6" font-size="36" text-anchor="middle" fill="#A23030" stroke="#FFFFFF" stroke-width="12" paint-order="stroke">nothing found</text>
+<rect x="20" y="310" width="420" height="110" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="230.0" y="356.0" font-size="36" text-anchor="middle" fill="#1E2633">API gateway: own</text>
+<text x="230.0" y="399.2" font-size="36" text-anchor="middle" fill="#1E2633">jobs and results</text>
+<polyline points="545,365 440,365" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="20" y="510" width="420" height="110" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="230.0" y="556.0" font-size="36" text-anchor="middle" fill="#1E2633">Knowledge base:</text>
+<text x="230.0" y="599.2" font-size="36" text-anchor="middle" fill="#1E2633">documents, articles</text>
+<polyline points="545,565 440,565" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="20" y="800" width="420" height="110" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3" stroke-dasharray="14 9"/>
+<text x="230.0" y="846.0" font-size="36" text-anchor="middle" fill="#1E2633">Gemini (Google),</text>
+<text x="230.0" y="889.2" font-size="36" text-anchor="middle" fill="#1E2633">outside the platform</text>
+<polyline points="545,855 440,855" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/>
+<rect x="20" y="1020" width="420" height="110" rx="14" fill="#FFFFFF" stroke="#3A4A63" stroke-width="3"/>
+<text x="230.0" y="1066.0" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">Answer with sources</text>
+<text x="230.0" y="1109.2" font-size="36" text-anchor="middle" fill="#1E2633" font-weight="bold">and warnings</text>
+<polyline points="545,1075 440,1075" fill="none" stroke="#3A4A63" stroke-width="3.2" marker-end="url(#a)"/></svg>

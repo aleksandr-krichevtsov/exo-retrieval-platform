@@ -21,7 +21,7 @@ The images are built once. The delivery does not build anything, so what was tes
 
 **Secrets.** GitHub stores no password for Azure. It receives a token that is valid for a short time and only for this repository and its production environment or main branch. The password of the database is removed from the stored logs.
 
-@@tbl:ci-alt, @@tbl:ci-runs, @@tbl:ci-lim and @@tbl:ci-check contain the alternatives, the observed runs, the limitations and the requirements.
+@@tbl:ci-alt, @@tbl:ci-runs, @@tbl:ci-lim and @@tbl:ci-check contain the alternatives, selected runs, the limitations and the requirements.
 
 :::table tbl:ci-alt Alternatives for the pipeline
 
@@ -35,7 +35,7 @@ The images are built once. The delivery does not build anything, so what was tes
 
 :::
 
-:::table tbl:ci-runs Observed runs of the pipeline
+:::table tbl:ci-runs Selected runs of the pipeline
 
 | Event | Run | What happened |
 |:-------------------------------|:-------------------------------|:-------------------------------|
@@ -45,6 +45,9 @@ The images are built once. The delivery does not build anything, so what was tes
 | Automatic release | cd 32 | Started by a successful check run, delivered after the approval |
 | Release of an image that does not exist | cd 33 | Refused by Azure before the migration; the platform kept running |
 | Check run of 30 December | ci 34 | All eleven jobs successful, seven artefacts stored |
+| Failed check run of 30 December | ci 36 | A new report script did not work with the version of Python in the pipeline; corrected on 31 December |
+| Failed check runs of 1 January | ci 39, 40 | A newly reported vulnerability in a package of the database job, and a browser version that does not ask again for a lost file; both corrected the same day |
+| Final version, 2 January | ci 42, cd 55 | Commit {{numbers_commit}}: all checks and the release successful |
 
 :::
 

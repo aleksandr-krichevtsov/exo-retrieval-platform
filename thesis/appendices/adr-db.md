@@ -1,14 +1,14 @@
 # Database: decision record and checklist {.appendix #app:adr-db}
 
-**Status.** Accepted. First schema on 13 November 2026; last structural change, the tables for messages, on 4 December 2026.
+**Status.** Accepted. First schema on 13 November 2026; last structural change, the origin of a spectrum, on 2 January 2027.
 
 **Context.** Published values must stay unchanged and traceable to spectrum, model and data (BG1, NFR-3). Private results must not be visible to others (US-5.4), and personal data must be deleted on request within 30 days. Four services own different data, so one service must not be able to change the data of another. The whole platform must still run on one small computer.
 
 **Decision.** PostgreSQL 16 holds one database with 36 tables in four schemas: identity, catalog, retrieval and registry. The tables are in third normal form. Repeating groups are tables of their own (points of a spectrum, parameters of a result), and fixed lists are reference tables. Two values are repeated on purpose. The wavelength grid is stored with every point, so that a foreign key can guarantee that the point belongs to the grid of its spectrum. The provenance record keeps the checksums of the time of the run, because it must stay true if other rows change later. JSON is used in one place only: the messages that wait in the two outbox tables; their structure is fixed by the message schemas.
 
-**Integrity.** Rules are enforced by the database, not only by the services: formats of e-mail addresses and hashes, positive uncertainties, nested intervals, a reason for every flagged result and every refused export, at most one open deletion request. The primary key of the split table makes it impossible for a spectrum to be in the training and the test data. Triggers freeze a shared result: its values, flag, score and provenance. Every write to several tables is one transaction; between services there are no common transactions, and unique keys make a repeated request harmless.
+**Integrity.** Rules are enforced by the database, not only by the services: formats of e-mail addresses and hashes, positive uncertainties, nested intervals, a reason for every flagged result and every refused export, at most one open deletion request. The primary key of the split table makes it impossible for a spectrum to be in the training and the test data. Triggers freeze a shared result: its values, flag, score, limit and provenance. Every write to several tables is one transaction; between services there are no common transactions, and unique keys make a repeated request harmless.
 
-**Access.** No application uses the superuser. Each service signs in with its own role, which can read and write only its own schema and cannot create tables. A read-only role sees users only through a view that masks names and addresses. Passwords are stored as Argon2id hashes, and a constraint rejects anything else.
+**Access.** No application uses the superuser. Each service signs in with its own role, which can read and write only its own schema and cannot create tables. A read-only role sees users only through a view that masks names and addresses. When a user deletes the account, the service calls a procedure that erases name, address, password and roles in one transaction; entries of the log older than 12 months are deleted daily. Passwords are stored as Argon2id hashes, and a constraint rejects anything else.
 
 The rubric offers three kinds of databases; the platform is assessed as a transactional one, because it stores single results and never analyses large tables. @@tbl:db-alt gives the alternatives, @@tbl:db-lim the limitations and @@tbl:db-check the checklist. The complete schema is in @@app:db-schema.
 
@@ -30,11 +30,9 @@ The rubric offers three kinds of databases; the platform is assessed as a transa
 | Limitation | Effect | Possible solution |
 |:-----------------------------|:-----------------------------|:-----------------------------|
 | Only summaries of the posteriors are stored, not the 2,000 samples | Samples cannot be downloaded (US-2.3) | Store them as files with a checksum |
-| The limit used for the reliability flag was added later and is not yet covered by the trigger | The registry service could change this one value of a shared result | A migration that extends the trigger |
-| Deletion of an account and the yearly deletion of the log exist only as procedures of the database | The operator must start them by hand | An operation in the identity service and a scheduled job |
+| The source and the reduction pipeline of a spectrum are stored only since 2 January 2027 | Older records say "not recorded", except files whose origin was known. To fill these in, one migration opened the protection of shared records once, for the new columns only | – |
 | No tables for calibration reports | Reports show only whether a model passed | Schema of an evaluation service |
 | Sent and handled messages are never deleted | Two tables per service grow slowly | Daily deletion after 30 days |
-| The search over 10,000 results was not timed (NFR-2) | The limit of 2 seconds is not proven at that size | Test with generated results |
 
 :::
 
@@ -47,7 +45,7 @@ The rubric offers three kinds of databases; the platform is assessed as a transa
 | Minimum: data dictionary | Met | db/docs/data-dictionary.md | Generated from the database by db/scripts/generate_docs.py |
 | Integrity and transactions described | Met | db/README.md | Read; paragraph "Integrity" above |
 | Logical schema, clear picture | Met | @@app:db-schema | Compare with the data dictionary |
-| Script that creates the structure | Met | db/migrations: ten files | docker compose run \-\-rm migrate |
+| Script that creates the structure | Met | db/migrations: 13 files | docker compose run \-\-rm migrate |
 | Modern relational system, third normal form | Met | PostgreSQL 16; db/README.md | @@app:db-schema |
 | Keys, constraints, suitable data types | Met | db/migrations | db/scripts/verify.sh: {{db_checks}} checks |
 | Created by migrations, stored in Git | Met | db/migrations | git log db/migrations |
@@ -60,7 +58,7 @@ The rubric offers three kinds of databases; the platform is assessed as a transa
 | Layers from raw data to a data mart, if needed | Not needed | – | The platform has no analytical store; training data are prepared outside it |
 | Versioned structure | Met | Table schema_migrations | Running migrate again changes nothing |
 | Justified indexes | Met | db/README.md, table of indexes with their queries | Compare with db/migrations |
-| Triggers, procedures, functions | Met | Migration 0007 | verify.sh: a shared result cannot be changed |
+| Triggers, procedures, functions | Met | Migrations 0007 and 0011 | verify.sh: a shared result cannot be changed |
 | Views | Met | Three views, migration 0006 | shared_result_values, batch_progress, users_masked |
 | Masked personal data | Met | View users_masked; procedure anonymize_user | verify.sh: the read-only role sees only masked data |
 

@@ -2,7 +2,7 @@
 
 **Status.** Accepted. Built on 16 December 2026, in the cloud since 19 December 2026.
 
-**Context.** The topic application promises a view of the running system with a delay of at most 2 seconds. Before this service, the pages asked the server for the state of one job every few seconds; nobody could see whether the queue grew, the model became slower or many spectra were flagged. Two seconds fit the task: a retrieval takes about a second, so a slower display would lag behind several results.
+**Context.** The topic application promises a view of the running system with a delay of at most 2 seconds. The pages of a job and of a batch ask the server for their own state every few seconds; before this service, nobody could see whether the queue grew, the model became slower or many spectra were flagged. Two seconds fit the task: a retrieval takes about a second, so a slower display would lag behind several results.
 
 **Decision.** A separate service subscribes to the events that the retrieval process already publishes (@@fig:analytics). "Real time" therefore means that every change of a job is an event that is pushed to the browser, not that the browser asks again.
 

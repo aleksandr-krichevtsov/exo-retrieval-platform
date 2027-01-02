@@ -1,16 +1,16 @@
 # API documentation: decision record and checklist {.appendix #app:adr-api}
 
-**Status.** Accepted. Version 1.0.0 of 27 November 2026.
+**Status.** Accepted. Version 1.0.0 on 27 November 2026, present version 2.0.0 on 2 January 2027.
 
 **Context.** Three groups need the interface of the platform: scientists who call it from scripts, an archive that wants to read results, and the web interface itself. They cannot ask the author, and a description that differs from the real behaviour costs more time than none.
 
-**Decision.** The code is the source of the description. Paths, fields, roles and explanations are written once, next to the program code of each service, and a tool collects them into one OpenAPI file for the public interface: 26 operations with 28 data models. What only the gateway knows, such as the common prefix and its own errors, is added from a separate file; the tool stops when this file and the code disagree.
+**Decision.** The code is the source of the description. Paths, fields, roles and explanations are written once, next to the program code of each service, and a tool collects them into one OpenAPI file for the public interface: 27 operations with 29 data models. What only the gateway knows, such as the common prefix and its own errors, is added from a separate file; the tool stops when this file and the code disagree.
 
-The examples are real. A script sends requests to a running system and records the answers. Cases that cannot be produced safely, such as a service that is down, take the message from the code and are marked "not recorded" (95 of the 191 examples of answers).
+The examples are real. A script sends requests to a running system and records the answers. Cases that cannot be produced safely, such as a service that is down, take the message from the code and are marked "not recorded" (100 of the 202 examples of answers).
 
 The documentation has four parts, each in its own folder: *reference* (every operation, as a web page), *guides* (first steps, a tutorial, and pages about sign-in, errors, paging, rate limits, repeated requests and versions), *examples* (the tutorial as a program for curl, JavaScript and Python) and *schemas* (data models). A separate file in the AsyncAPI format describes the nine types of messages between the services.
 
-**Rules.** Paths are in lower case and name collections in the plural, fields use lowerCamelCase, times are in UTC. All errors have one form with code, message and correlation identifier. Version numbers follow semantic versioning. A change that would break clients would get a new path (/api/v2) beside the old one.
+**Rules.** Paths are in lower case and name collections in the plural, fields use lowerCamelCase, times are in UTC. All errors have one form with code, message and correlation identifier. Version numbers follow semantic versioning. A change that breaks clients of others will get a new path (/api/v2) beside the old one. Version 2.0.0 was released without this step, because all known clients are part of this project: since then an upload must name the source and the reduction pipeline of the spectrum.
 
 **Quality.** Two linters check the description, one of them with rules written for this project, for example that every operation names the roles that may use it. A contract test sends requests to the running services and compares every answer with the description. A simulated server answers with the examples, so that clients can be written before the platform is available.
 
@@ -26,7 +26,7 @@ The documentation has four parts, each in its own folder: *reference* (every ope
 
 :::
 
-**Consequences.** *Positive:* a change of the interface appears in the version history together with the code; the build fails when an answer differs from the description. *Negative:* the tools for generation and checking are themselves code to maintain. *Neutral:* the reference is one file of 3.3 MB that opens without a network connection.
+**Consequences.** *Positive:* a change of the interface appears in the version history together with the code; the build fails when an answer differs from the description. *Negative:* the tools for generation and checking are themselves code to maintain. *Neutral:* the reference is one file of 3.5 MB that opens without a network connection.
 
 :::table tbl:api-lim Known limitations of the documentation
 

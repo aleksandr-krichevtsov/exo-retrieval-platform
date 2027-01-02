@@ -1,6 +1,6 @@
 # Front-end: decision record and checklist {.appendix #app:adr-frontend}
 
-**Status.** Accepted. Present form since 27 November 2026; pages for analytics and the assistant added on 15 and 16 December, corrections after the review on 29 December 2026.
+**Status.** Accepted. Present form since 27 November 2026; pages for analytics and the assistant added on 15 and 16 December, corrections after the review on 29 December 2026; origin of the spectrum, search by target, deletion of the account and formulas on 2 January 2027.
 
 **Context.** A scientist wants a first estimate within seconds, a curator wants values with their origin. Both must see at once how far a value can be trusted; a number without its interval and flag must never appear. A wrong file is the most likely mistake, so it should be found before anything is sent. Each role works with different pages. The interface must meet the accessibility guidelines at level AA (NFR-7).
 
@@ -12,7 +12,7 @@ Layers of the web interface
 
 **State.** Data of the server, such as results and jobs, are kept in a query cache that loads, repeats and refreshes them. Only three small stores remain for the program itself: the session, the display settings and the notices. The cache is emptied when another user signs in, so nobody sees data of the previous user.
 
-**Checks in the browser.** A spectrum is checked with the same rules and messages as on the server: columns, number of bins, wavelengths and ranges. A batch of up to 1,000 files is checked in a background thread, so the page stays usable. After a lost session, a sign-in window opens over the page and the chosen file remains.
+**Checks in the browser.** A spectrum is checked with the same rules and messages as on the server: columns, number of bins, wavelengths and ranges. The source and the reduction pipeline of the spectrum must be entered as well, because every result names them. A batch of up to 1,000 files is checked in a background thread, so the page stays usable. After a lost session, a sign-in window opens over the page and the chosen file remains. If the file of a page is lost on the way, it is requested up to three times; then the document is loaded again once, provided that the server answers.
 
 @@tbl:fe-alt, @@tbl:fe-lim and @@tbl:fe-check contain the alternatives, limitations and requirements.
 
@@ -34,11 +34,11 @@ Layers of the web interface
 
 | Limitation | Effect | Possible solution |
 |:-----------------------------|:-----------------------------|:-----------------------------|
-| Learning curves and the comparison of runs, promised in the topic application, are missing | Only the result of the calibration check is shown | Pages of an evaluation service |
-| No page for the account and for users | Name and roles are changed by the operator | Pages with the matching operations |
+| Learning curves and the comparison of runs, promised in the topic application, are missing | Only "passed" or "not passed" is shown; it stands for the intervals (H2) and the flag (H3), not for the agreement in temperature (H1) | Pages of an evaluation service |
+| No page for the account and for users | A user can delete the own account, but not change the name; the operator changes names and roles | Pages with the matching operations |
 | A batch shows only counts | Single results are found under "My results" | List of the jobs of a batch |
 | Performance was measured on five of 17 pages on 27 November | Later pages were not measured | Repeat the measurement |
-| Known vulnerabilities in packages of the interface; no audit in the pipeline | On 31 December there were 36 findings, 16 of them high and 5 critical. Four high ones concern delivered packages, among them React Router; the others concern tools for development | Update the packages, then add the audit |
+| Known vulnerabilities in packages of the interface; no audit in the pipeline | On 1 January there were 22 findings (4 critical, 9 high, 7 moderate, 2 low). Three of them, two high and one moderate, concern delivered packages (React Router 6, Zod 3); the others concern tools for development | Change to the next main versions, then add the audit |
 
 :::
 

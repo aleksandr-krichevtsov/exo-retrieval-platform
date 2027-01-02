@@ -115,6 +115,12 @@ def main():
         "Figure": dict(align=AL.CENTER, before=8, keep=True, line=1.0),
         "Figure Caption": dict(align=AL.CENTER, before=4, after=10, line=1.0),
         "Contents Heading": dict(align=AL.CENTER, after=12, page_break=True),
+        "Front Heading": dict(align=AL.CENTER, after=12, page_break=True),
+        "Front Line": dict(align=AL.CENTER, after=6),
+        "Front Note": dict(align=AL.CENTER, after=18, line=1.0),
+        "Front Text": dict(first=INDENT, line=1.5),
+        "Front Text RU": dict(first=INDENT, line=1.5),
+        "Front Signature": dict(align=AL.CENTER, before=60),
         "Appendix Label": dict(align=AL.RIGHT, keep=True, page_break=True),
         "Appendix Title": dict(align=AL.CENTER, after=8, keep=True, outline=1),
         "Title Line": dict(align=AL.CENTER),
@@ -124,9 +130,17 @@ def main():
         "Title Line Place": dict(align=AL.CENTER, before=130),
     }.items():
         s = get(n)
-        size = 10 if n in ("Table Text",) else 3 if n == "After Table" else 11 if n in ("Table Number", "Table Title", "Figure Caption") else 12
-        set_font(s, size, bold=n in ("Contents Heading", "Appendix Title", "Title Line Author", "Title Line Topic", "Table Title"), italic=False)
+        size = 10 if n in ("Table Text",) else 3 if n == "After Table" else 11 if n in ("Table Number", "Table Title", "Figure Caption", "Front Note") else 12
+        set_font(s, size, bold=n in ("Contents Heading", "Front Heading", "Appendix Title", "Title Line Author", "Title Line Topic", "Table Title"), italic=False)
         para(s, **kw)
+    lang = OxmlElement("w:lang")                        # the resume is the only text in another language
+    lang.set(qn("w:val"), "ru-RU")
+    st["Front Text RU"].element.get_or_add_rPr().append(lang)
+    mark = get("Provisional", "Default Paragraph Font", WD_STYLE_TYPE.CHARACTER)      # numbers that session F1 still replaces
+    shade = OxmlElement("w:shd")
+    for k, v in (("val", "clear"), ("color", "auto"), ("fill", "FFF2A8")):
+        shade.set(qn("w:" + k), v)
+    mark.element.get_or_add_rPr().append(shade)
     for n, left in (("TOC 1", 0), ("TOC 2", 0.75)):
         s = get(n)
         set_font(s, 12, False, False)

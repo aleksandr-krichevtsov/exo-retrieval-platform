@@ -35,6 +35,8 @@ MAX_CHARS, MIN_CHARS, MAX_SHEETS = 54000, 36000, 30
 PORTRAIT, LANDSCAPE = 175, 262    # text width in mm
 errors, warnings = [], []
 VALUES, used_values = {}, set()   # texts that replace {{name}}
+provisional = set()               # names whose value is not final yet; marked yellow in the document
+MAX_ABSTRACT = 2000               # rule 2.3: abstract and resume, characters each
 
 
 # ---------------------------------------------------------------- 1. numbering and references
@@ -128,6 +130,8 @@ def read(path):
             if message not in errors:
                 errors.append(message)
             return "[?? " + m.group(1) + "]"
+        if m.group(1) in provisional:
+            return f'[{VALUES[m.group(1)]}]{{custom-style="Provisional"}}'
         return VALUES[m.group(1)]
     text = re.sub(r"\{\{(\w+)\}\}", value, text)
     if "{{" in text and f"{path}: broken {{{{name}}}}" not in errors:
@@ -192,7 +196,7 @@ def transform(path, num, headings, state, appendix_no=None):
         else:
             out.append(line)
         i += 1
-    body = re.sub(r"\b(US|NFR|UC|BG)-(\d)", "\\1\u2011\\2", "\n".join(out))      # identifiers are not broken at the hyphen
+    body = re.sub(r"\b(US|NFR|UC|BG|UP)-(\d)", "\\1\u2011\\2", "\n".join(out))      # identifiers are not broken at the hyphen
     return num.resolve(body) + "\n\n"
 
 
@@ -349,8 +353,8 @@ def page_setup(d, land_titles):
             ppr.append(sect(landscape))
 
     # the title page is a section of its own without a header (a "different first page" loses numbers in LibreOffice)
-    contents = next(i for i, k in enumerate(kids) if k.tag == qn("w:p") and style_id(k) == "ContentsHeading")
-    close_before(contents, False)
+    second = next(i for i, k in enumerate(kids) if k.tag == qn("w:p") and style_id(k) in ("FrontHeading", "ContentsHeading"))
+    close_before(second, False)
     ends_landscape = False
     for s, e in blocks:
         title = "".join(t.text or "" for t in kids[s + 1].iter(qn("w:t")))
@@ -434,7 +438,8 @@ def finish_docx(src, dst, manifest, headings, pages, land_titles):
             add_contents(d, p, headings, pages)
             break
     for s in d.styles.element.iter(qn("w:lang")):
-        s.set(qn("w:val"), "en-GB")
+        if s.get(qn("w:val")) != "ru-RU":                # the resume has a style of its own
+            s.set(qn("w:val"), "en-GB")
     rpr = d.styles.element.find(qn("w:docDefaults")).find(qn("w:rPrDefault")).find(qn("w:rPr"))
     if rpr.find(qn("w:lang")) is None:
         rpr.append(el("w:lang", val="en-GB"))
@@ -480,7 +485,7 @@ def count(docx_path):
             root = docx.oxml.parse_xml(rel.target_part.blob)
             for f in root.findall(qn("w:footnote")):
                 notes[f.get(qn("w:id"))] = "".join(t.text or "" for t in f.iter(qn("w:t"))).strip()
-    res, order, cur, note_list = {}, [], None, []
+    res, order, cur, note_list, front, front_no = {}, [], None, [], {}, -1
     for k in d.element.body:
         text = lambda n: "".join((t.text or "") if t.tag == qn("w:t") else " " for t in n.iter(qn("w:t"), qn("w:br"), qn("w:tab")))
         if k.tag == qn("w:p") and style_id(k) == "Heading1":
@@ -488,6 +493,12 @@ def count(docx_path):
             order.append(cur)
             res[cur] = [0, 0]
         if cur is None:
+            if k.tag == qn("w:p") and style_id(k) == "FrontHeading":
+                front_no += 1
+            elif k.tag == qn("w:p") and style_id(k) == "ContentsHeading":
+                front_no = 99
+            if 0 <= front_no < 99 and k.tag == qn("w:p"):
+                front[front_no] = front.get(front_no, 0) + len(text(k))
             continue
         ps = [k] if k.tag == qn("w:p") else list(k.iter(qn("w:p")))
         for p in ps:
@@ -498,7 +509,7 @@ def count(docx_path):
                 n = notes.get(ref.get(qn("w:id")), "")
                 note_list.append(n)
                 res[cur][1] += len(n)
-    return res, order, note_list
+    return res, order, note_list, list(front.values())
 
 
 def checks(num, main_text, app_text, notes):
@@ -523,14 +534,19 @@ def main():
         sys.exit(__doc__)
     manifest = json.loads(read("manifest.json"))
     numbers = json.loads(read("numbers.json"))
+    pending = {k: v for k, v in json.loads(read("pending.json"))["values"].items()}
+    for k in sorted(set(pending) & set(numbers["values"])):
+        warnings.append(f"pending.json: {k} is now in numbers.json, which is used; delete it from pending.json")
+    VALUES.update({k: v[0] for k, v in pending.items()})
     VALUES.update({k: v[0] for k, v in numbers["values"].items()}, numbers_commit=numbers["commit"], numbers_date=numbers["date"])
+    provisional.update(set(pending) - set(numbers["values"]), set() if numbers["final"] else numbers["values"])
     VALUES.update({k: re.sub(r"\{\{(\w+)\}\}", lambda m: VALUES[m.group(1)], v) for k, v in manifest["texts"].items()})
     build = manifest["builds"][sys.argv[1]]
     os.makedirs(OUT, exist_ok=True)
     num = Numbering(manifest)
     headings, state = [], {"sec": 0, "sub": 0}
     chosen = lambda p: any(fnmatch.fnmatch(p, g) for g in build["main"])
-    front = "".join(read(p) for p in manifest["front"])
+    front = "\n".join(read(p) for p in build.get("front", manifest["front"]))
     front += "\n" + style("Contents Heading", "CONTENTS") + "\n[[CONTENTS]]\n\n"
     main_md, main_src = "", ""
     for p in manifest["main"]:
@@ -587,7 +603,7 @@ def main():
         first = page.extract_text().strip().split("\n")[0].split()
         if (n > 1) != (bool(first) and first[0] == str(n)):
             errors.append(f"page {n}: the page number is missing or wrong (rule 7.3)")
-    res, order, notes = count(dst)
+    res, order, notes, front_chars = count(dst)
     checks(num, *checks_src, notes)
     if not numbers["final"]:
         warnings.append(f"numbers.json: test numbers of {numbers['commit']} ({numbers['date']}), not final; session F1 replaces them")
@@ -595,6 +611,9 @@ def main():
         unused = sorted(set(numbers["values"]) - used_values)
         if unused:
             warnings.append("numbers.json: not used in the text: " + ", ".join(unused))
+        waiting = sorted((set(pending) - set(numbers["values"])) & used_values)
+        if waiting:
+            warnings.append("pending.json: values that F1 has to confirm: " + ", ".join(waiting))
     os.remove(raw)
     shutil.rmtree(os.path.join(OUT, ".lo-profile"), ignore_errors=True)
     lines = [f"{build['file']}: {total} pages in the PDF", "", f"{'Section':28}{'text':>8}{'notes':>8}{'both':>8}{'budget':>8}{'sheets':>8}"]
@@ -607,7 +626,8 @@ def main():
         full = next(f for f, _ in ordered if re.sub(r"^\d+\. ", "", f) == name)
         sheets = ends[full] - pages[full]
         t, n = res[name]
-        s_text, s_note, s_sheets = s_text + t, s_note + n, s_sheets + sheets
+        if name != "ABBREVIATIONS":                     # a list like the contents; table 3.1 of the rules gives it no volume
+            s_text, s_note, s_sheets = s_text + t, s_note + n, s_sheets + sheets
         lines.append(f"{name[:27]:28}{t:8}{n:8}{t + n:8}{manifest['budgets'].get(name, 0):8}{sheets:8}")
     for name in order:
         budget = manifest["budgets"].get(name, 0)
@@ -615,6 +635,11 @@ def main():
             warnings.append(f"{name}: {res[name][0]} characters, planned {budget}")
     lines.append(f"{'Main text':28}{s_text:8}{s_note:8}{s_text + s_note:8}{'':8}{s_sheets:8}")
     lines.append(f"Rule 6.1: {MIN_CHARS}-{MAX_CHARS} characters with spaces, 20-{MAX_SHEETS} sheets, without title, declaration, abstracts, references, appendices.")
+    if front_chars:
+        lines.append("Front pages (declaration, abstract, resume): " + ", ".join(map(str, front_chars)) + " characters")
+        for n in front_chars[1:]:
+            if n > MAX_ABSTRACT:
+                errors.append(f"abstract or resume: {n} characters > {MAX_ABSTRACT} (rule 2.3)")
     if s_text > MAX_CHARS:
         errors.append(f"main text: {s_text} characters > {MAX_CHARS}")
     elif s_text + s_note > MAX_CHARS:                   # the rules do not say whether footnotes count

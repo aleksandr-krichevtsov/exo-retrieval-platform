@@ -10,6 +10,8 @@
 | Ariel Data Challenge 2024 and 2025 [@kaggle2025adc] | CC BY-NC 4.0; the rules forbid redistribution | Not stored in the repository or on the server; the part of the project that needs them was deferred |
 | Seven articles in the knowledge base of the assistant | CC BY | Quoted with title and source |
 | React, NestJS, Express, FastAPI, TypeORM, TanStack Query, Zustand, Radix UI | MIT | Free use with the licence text |
+| translation-resilience 0.5.0, with one correction made by the author in the build | MIT | Delivered with the web interface, so that the page works when the browser translates it; the version is fixed |
+| KaTeX 0.19.8 | MIT | Draws the formulas in the answers of the assistant |
 | NumPy, scikit-learn, PyTorch | BSD and other permissive licences | Free use; only NumPy runs on the server |
 | MLflow, Qdrant client, Playwright | Apache 2.0 | Free use |
 | PostgreSQL | PostgreSQL Licence, similar to BSD and MIT | Free use |

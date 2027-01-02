@@ -26,7 +26,7 @@ K1 and K4 in @@tbl:kpi express value for users: the time for a survey sample and
 
 ## Stakeholders and users {#sec:stakeholders}
 
-The primary stakeholder, agreed with the supervisor, is the operator of a public archive, who decides whether published parameters are taken into the catalogue. Retrieval scientists need fast and trustworthy values for many spectra. The system has three roles. A *researcher* uploads spectra and sees only their own results until they share them. A *curator* searches shared results and exports them. An *administrator* manages models, datasets and users. Visitors without an account can open only the public pages of published results. @@app:stakeholders contains all stakeholders, two personas and the assumptions.
+The primary stakeholder, agreed with the supervisor, is the operator of a public archive, who decides whether published parameters are taken into the catalogue. Retrieval scientists need fast and trustworthy values for many spectra. The system has three roles. A *researcher* uploads spectra and sees only their own results until they share them. A *curator* searches shared results and exports them. An *administrator* is responsible for models, datasets and users. Visitors without an account can open only the public pages of published results. @@app:stakeholders contains all stakeholders, two personas and the assumptions.
 
 ## Project scope {#sec:scope}
 

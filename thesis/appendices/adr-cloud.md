@@ -42,7 +42,7 @@
 
 :::
 
-**What only the real cloud showed.** Seven faults passed all local tests. Among them were a region that refused new customers, another form of the identity that GitHub presents, and missing rights of the database administrator. The last one was found by the measurement of K1: large answers were cut between a service and the gateway, because the gateway closed each connection. All were corrected and, where possible, covered by a test.
+**What only the real cloud showed.** At least seven faults passed all local tests. Among them were a region that refused new customers, another form of the identity that GitHub presents, and missing rights of the database administrator. The last one was found by the measurement of K1: large answers were cut between a service and the gateway, because the gateway closed each connection. All were corrected and, where possible, covered by a test.
 
 **Consequences.** *Positive:* the platform can be created again from files; only one door is public. *Negative:* monthly cost, and dependence on one provider in the templates. *Neutral:* the images are the same as on the author's computer.
 

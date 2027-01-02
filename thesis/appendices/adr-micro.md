@@ -10,7 +10,7 @@
 
 The work of a retrieval is a chain of messages without a central coordinator (@@fig:messages). Commands go to one queue; events are published to every queue that subscribed. Each service reacts to events and announces its own. If the registry refuses a result, it says so in an event, and retrieval marks the job as failed. This is a saga by choreography: three steps with one compensation.
 
-**Safety of messages.** In retrieval and the registry, a message is stored in the same transaction as the change that causes it and sent afterwards (outbox). Both also store the numbers of handled messages (inbox), so a second delivery has no effect. Inference has no database: it derives the numbers of its answers from the request, so that a repeated answer is recognised. A message that cannot be handled returns after 5 seconds; after the fifth attempt it goes to a separate queue for the operator, and the job fails with a reason. A job without an answer for 15 minutes fails as well.
+**Safety of messages.** In retrieval and the registry, a message is stored in the same transaction as the change that causes it and sent afterwards (outbox). Both also store the numbers of handled messages (inbox), so a second delivery has no effect. Inference has no database: it derives the numbers of its answers from the request, so that a repeated answer is recognised. A message that cannot be handled returns after 5 seconds; after the fifth attempt it goes to a separate queue for the operator, and the job fails with a reason. A running job without an answer for 15 minutes fails as well.
 
 **Direct calls** remain where an answer is needed at once, for example whether a model may be used. Each has a time limit and repeats reading calls with growing pauses. After five failures in a row, a circuit breaker stops calling the service for 15 seconds, so that a broken service is not flooded and the caller answers immediately. At most ten calls to one service run at the same time. In the retrieval process no chain of direct calls contains more than three services. The assistant is an exception: it asks the platform through the gateway, so its chain has four steps (gateway, assistant, gateway, registry).
 
@@ -37,7 +37,7 @@ The work of a retrieval is a chain of messages without a central coordinator (@@
 | Limitation | Effect | Possible solution |
 |:-----------------------------|:-----------------------------|:-----------------------------|
 | One broker without a second copy | If it stops, jobs wait | Cluster or managed broker |
-| In the cloud, the broker has no permanent storage | A restart there loses waiting messages; such jobs must be started again | Permanent volume |
+| In the cloud, the broker has no permanent storage | A restart there loses waiting messages; their jobs stay in the state *queued*, and the user cannot start them again | Permanent volume |
 | The rate is limited only at the gateway | A faulty internal caller is limited only by the ten parallel calls | Limits in every service |
 | Failed messages are inspected by hand | The operator decides what to do | A small tool to send them again |
 

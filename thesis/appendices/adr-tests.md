@@ -1,6 +1,6 @@
 # Automated tests: decision record and checklist {.appendix #app:adr-tests}
 
-**Status.** Accepted. First tests on 16 November 2026; present strategy, limits and reports since 30 December 2026.
+**Status.** Accepted. First tests on 16 November 2026; present strategy and reports since 30 December 2026, present limits since 1 January 2027.
 
 **Context.** The most harmful errors of the platform are silent. A wrong value accepted from a file, a private result shown to another user or a result stored twice looks like normal operation. The risks of the project (@@app:risks) and these errors decide what is tested first. The project has one developer and runs its checks on free computers of GitHub, so the tests must be quick and must not depend on paid services.
 
@@ -12,11 +12,11 @@
 - *End-to-end tests* follow a complete retrieval through the gateway.
 - *Browser tests* follow the main scenarios on a desktop and a phone, against a simulated server. In this way errors such as "too many requests" can be produced at will. The same run checks the accessibility rules on all pages.
 
-**Limits.** Each component has its own minimum coverage, {{gate_range}} of the code. One common average would hide a badly tested component behind a well tested one. (The six services in Node.js and their common package still share one value.) A file that no test loads counts as 0%, so a new service without tests lowers the value: coverage = covered lines / (old lines + new lines). This was proven in a copy of the code. After an untested file had been added, the value fell below the limit and the check failed. Another check stops the pipeline if a new service is missing from the list of measured ones.
+**Limits.** Each component has its own minimum coverage, {{gate_range}} of the code. A limit lies a few points below the measured value: close enough that a small module without tests stops the pipeline, but far enough that a harmless change does not. One common average would hide a badly tested component behind a well tested one. (The six services in Node.js and their common package still share one value.) A file that no test loads counts as 0%, so a new service without tests lowers the value: coverage = covered lines / (old lines + new lines). This was proven in a copy of the code. After an untested file had been added, the value fell below the limit and the check failed. Another check stops the pipeline if a new service is missing from the list of measured ones.
 
 **Reports.** Every run stores the results of the tests, the coverage and the report of the browser tests for 90 days, also when it fails. For a failed or repeated browser test, a recording of each step is kept.
 
-**Tests of the tests.** Coverage shows which lines ran, not whether an error would be noticed. Therefore 24 artificial errors were put into three important modules. The tests found {{mutants}}; the remaining one does not change the behaviour. The first attempt had revealed a gap: the rounding of a waiting time was not checked although every line of the module was covered. A trial with the general tool StrykerJS created 199 errors in the compiled code, of which the tests found 139 (70%). It showed further gaps, for example the names of columns in an export. The tool was not added, because its packages contain known vulnerabilities that the pipeline would refuse.
+**Tests of the tests.** Coverage shows which lines ran, not whether an error would be noticed. Therefore 24 artificial errors were put into three important modules. The tests found {{mutants}}; the remaining one does not change the behaviour. The first attempt had revealed a gap: the rounding of a waiting time was not checked although every line of the module was covered. A trial with the general tool StrykerJS created 199 errors in the compiled code, of which the tests found 139 (70%). It showed further gaps, for example the names of columns in an export. The tool was not added, because its packages contain known vulnerabilities that the pipeline would refuse. On 1 January 2027, 25 unit tests were added for rules of the Node.js services that none had checked, such as the repetition of failed calls. To test them, 23 errors were put into the code by hand; the first version of the tests missed three, the corrected one finds all.
 
 @@tbl:te-num gives the numbers, @@tbl:te-alt the alternatives, @@tbl:te-lim the limitations and @@tbl:te-check the checklist.
 
@@ -58,7 +58,8 @@ Further checks in every build: {{db_checks}} of the database rules, {{contract_c
 |:-----------------------------|:-----------------------------|:-----------------------------|
 | Browser tests use only Chromium | Errors in Safari and Firefox stay unknown | Nightly run with two more engines |
 | Tests with stopped services, load tests and artificial errors run only by hand | A new weakness is noticed late | Weekly run |
-| The unit tests of the services in Node.js reach only slightly more than their minimum | A small untested change stops the pipeline; the measured value also depends on the version of Node.js | More tests of the identity service and the repositories |
+| The measured coverage of the services depends on the version of Node.js | Version 24 shows about four points more than version 22 for the same tests | All numbers and limits refer to version 22, which the pipeline uses |
+| One integration test failed once in 20 runs after a restart of the broker | The cause is unknown; it did not return | Keep the output of every failed run |
 | The six services in Node.js share one minimum | A badly tested service can be hidden by the others | One minimum for each service |
 | Rows of the export, eviction of old entries and some limits are checked weakly (StrykerJS) | A change there could stay unnoticed | Additional comparisons |
 
@@ -84,7 +85,7 @@ Further checks in every build: {{db_checks}} of the database rules, {{contract_c
 | Generated input, artificial errors, contracts | Met | spectrum-csv.property.test.ts; scripts/mutation-check.mjs; docs/api/tools/contract-test.mjs | docs/testing/advanced-checks.md |
 | Quality gates | Met | Limits in ci.yml | Remove a test and run npm run coverage |
 | Reasons, effect on quality, future work | Met | docs/testing/strategy.md, metrics.md | Read |
-| Stable runs | Partly | Two runs of 18 December failed on slow browser tests; repetition and longer limits since then | ci runs 21, 22 and 34 |
+| Stable runs | Partly | Two runs of 18 December failed on slow browser tests; repetition and longer limits since then. One integration test failed once in 20 local runs | ci runs 21, 22 and 34; docs/testing/evidence/stack-run-2026-12-31.txt |
 | Load tests | Met | scripts/load-test-platform.mjs | docs/testing/evidence/load-test-results.md |
 
 :::

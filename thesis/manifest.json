@@ -2,8 +2,9 @@
   "_comment": "Order of the thesis. Section, table, figure and appendix numbers are always computed over the whole list, so a part build shows the same numbers as the full build. Appendices are numbered by their first reference in the main text; those named in appendices_last go to the end.",
   "title": "Neural Surrogate Models for Exoplanet Atmospheric Retrieval from Transit Spectra: A Comparison with Classical Bayesian Inference",
   "author": "Aleksandr Krichevtsov",
-  "front": ["front/title.md"],
+  "front": ["front/title.md", "front/declaration.md", "front/abstract.md", "front/resume-ru.md"],
   "main": [
+    "front/abbreviations.md",
     "parts/00-introduction.md",
     "parts/11-current-state.md",
     "parts/12-sources.md",
@@ -19,12 +20,20 @@
     "parts/313-microservices.md",
     "parts/314-api.md",
     "parts/315-analytics.md",
+    "parts/316-assistant.md",
     "parts/321-frontend.md",
     "parts/322-adaptive.md",
+    "parts/323-refined-ux.md",
     "parts/331-cryptography.md",
     "parts/332-cloud.md",
     "parts/333-cicd.md",
-    "parts/341-autotests.md"
+    "parts/334-containerization.md",
+    "parts/341-autotests.md",
+    "parts/342-testing.md",
+    "parts/351-deployment.md",
+    "parts/359-summary.md",
+    "parts/41-retrospective.md",
+    "parts/51-conclusion.md"
   ],
   "appendices": [
     "appendices/sources.md",
@@ -47,14 +56,20 @@
     "appendices/adr-crypto.md",
     "appendices/adr-cloud.md",
     "appendices/adr-cicd.md",
-    "appendices/adr-tests.md"
+    "appendices/adr-tests.md",
+    "appendices/adr-assistant.md",
+    "appendices/adr-ux.md",
+    "appendices/adr-container.md",
+    "appendices/adr-testing.md",
+    "appendices/guide.md",
+    "appendices/status.md"
   ],
-  "appendices_last": [],
-  "texts": {"paths": "File names in the table refer to the public repository github.com/aleksandr-krichevtsov/exo-retrieval-platform, commit {{numbers_commit}}."},
-  "budgets": {"INTRODUCTION": 3000, "ANALYTICAL PART": 9000, "SYSTEM REQUIREMENTS": 10000, "TECHNICAL IMPLEMENTATION": 24250, "RETROSPECTIVE": 3000, "CONCLUSION": 2000},
+  "appendices_last": ["appendices/statements.md"],
+  "texts": {"paths": "File names in the table refer to the public repository github.com/aleksandr-krichevtsov/exo-retrieval-platform, commit {{numbers_commit}}; the evidence of 1 and 2 January 2027 was added by the commits after it."},
+  "budgets": {"INTRODUCTION": 4500, "ANALYTICAL PART": 9000, "SYSTEM REQUIREMENTS": 10000, "TECHNICAL IMPLEMENTATION": 24000, "RETROSPECTIVE": 3600, "CONCLUSION": 2400},
   "builds": {
-    "part1": {"file": "Krichevtsov_Thesis_part1", "main": ["parts/0*", "parts/1*", "parts/2*"]},
-    "part2": {"file": "Krichevtsov_Thesis_part2", "main": ["parts/3*"]},
-    "full": {"file": "Krichevtsov_Thesis", "main": ["parts/*"]}
+    "part1": {"file": "Krichevtsov_Thesis_part1", "front": ["front/title.md"], "main": ["parts/0*", "parts/1*", "parts/2*"]},
+    "part2": {"file": "Krichevtsov_Thesis_part2", "front": ["front/title.md"], "main": ["parts/3*"]},
+    "full": {"file": "Krichevtsov_Thesis", "main": ["front/abbreviations.md", "parts/*"]}
   }
 }

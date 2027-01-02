@@ -1,6 +1,6 @@
 # Full backlog {.appendix .landscape #app:backlog}
 
-@@tbl:backlog lists the 21 user stories as approved in the revision of the business analysis of 11 November 2026; only in US-6.1 the definition of K4 was aligned with section 2.1. "ML engineer" is the project author, ADC is the Ariel Data Challenge, and OOD means "out of distribution". One fact found later changes how US-1.1, US-4.1 and US-4.2 are checked: the public release of the ABC database does not contain the official test set of 2,997 spectra, so K3b, a part of US-4.1 and US-4.2, cannot be measured; 3,529 spectra of unseen planets serve as a second test of K2 (section 2.1). The implementation status of each story is assessed in section 4.
+@@tbl:backlog lists the 21 user stories as approved in the revision of the business analysis of 11 November 2026; only in US-6.1 the definition of K4 was aligned with section 2.1. "ML engineer" is the project author, ADC is the Ariel Data Challenge, and OOD means "out of distribution". One fact found later changes how US-1.1, US-4.1 and US-4.2 are checked: the public release of the ABC database does not contain the official test set of 2,997 spectra, so K3b, a part of US-4.1 and US-4.2, cannot be measured; 3,529 spectra of unseen planets serve as a second test of K2 (section 2.1). The status of each story is in @@app:status.
 
 :::table tbl:backlog User stories with priorities and acceptance criteria
 
